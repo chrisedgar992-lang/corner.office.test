@@ -4818,19 +4818,19 @@ function renderInterior() {
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
     const g = { ...f, x: I.ox + f.x, y: I.oy + f.y };
     if (S.h > 1.4 || f.t === 'glasswall') bigs.push({ r, d: distRect(r), draw: () => drawFurn(g), box: bigBox(r, S.h) });
-    else smalls.push({ x: g.x, y: g.y - (f.t === 'chair' || f.t === 'officechair' ? .12 : f.t === 'rug' || S.h < .15 ? 50 : 0), hgt: S.h, rad: Math.max(w, d) / 2, draw: () => drawFurn(g) });
+    else smalls.push({ x: g.x, y: g.y, dk: -(f.t === 'chair' || f.t === 'officechair' ? .12 : f.t === 'rug' || S.h < .15 ? 50 : 0), hgt: S.h, rad: Math.max(w, d) / 2, draw: () => drawFurn(g) });
   }
   if ((event === 'december' || event === 'nye') && I.xtree) { const T = { x: I.ox + I.xtree[0], y: I.oy + I.xtree[1], sc: I.xtree[2] }; bigs.push({ r: { x0: T.x - 1, y0: T.y - 1, x1: T.x + 1, y1: T.y + 1 }, d: Math.hypot(T.x - cx, T.y - cy), draw: () => drawXmasTree(T), box: bigBox({ x0: T.x - 2, y0: T.y - 2, x1: T.x + 2, y1: T.y + 2 }, 14 * T.sc) }); }
   if (event === 'halloween' && I.pumpkins) for (const [px, py] of I.pumpkins) { const pk = { x: I.ox + px, y: I.oy + py, s: 1, seed: px * 10 | 0 }; smalls.push({ x: pk.x, y: pk.y, hgt: .4, rad: .3, draw: () => drawPumpkin(pk) }); }
-  for (const p of I.npcs) if (!p.hidden || p.sleep) smalls.push({ x: p.x, y: p.y + (p.sleep ? 2.2 : p.sit ? .5 : 0), hgt: 1.9, rad: .5, draw: () => drawPed(p) }); // seated people sort after their seat
-  smalls.push({ x: player.x, y: player.y + (player.sleep ? 2.2 : player.sit ? .5 : 0), hgt: 1.9, rad: .5, draw: () => drawPed(player, true), isPlayer: true });
+  for (const p of I.npcs) if (!p.hidden || p.sleep) smalls.push({ x: p.x, y: p.y, dk: p.sleep ? 2.2 : p.sit ? .5 : 0, hgt: 1.9, rad: .5, draw: () => drawPed(p) }); // seated people sort after their seat
+  smalls.push({ x: player.x, y: player.y, dk: player.sleep ? 2.2 : player.sit ? .5 : 0, hgt: 1.9, rad: .5, draw: () => drawPed(player, true), isPlayer: true });
   bigs.sort((a, b) => b.d - a.d);
   const slots = bigs.map(() => []); slots.push([]);
   for (const s of smalls) {
     const a = P(s.x - s.rad, s.y - s.rad, 0), b = P(s.x + s.rad, s.y + s.rad, s.hgt);
     const bx0 = Math.min(a[0], b[0]) - 8, by0 = Math.min(a[1], b[1]) - 40, bx1 = Math.max(a[0], b[0]) + 8, by1 = Math.max(a[1], b[1]) + 4;
     let lo = -1; for (let i = 0; i < bigs.length; i++) { const B = bigs[i].box; if (bx1 < B[0] || bx0 > B[2] || by1 < B[1] || by0 > B[3]) continue; if (inFront(s.x, s.y, bigs[i].r)) lo = i; }
-    s.key = screenY(s.x, s.y); slots[lo + 1].push(s);
+    s.key = screenY(s.x, s.y) + (s.dk || 0); slots[lo + 1].push(s);
   }
   for (let i = 0; i <= bigs.length; i++) { slots[i].sort((a, b) => a.key - b.key); for (const s of slots[i]) s.draw(); if (i < bigs.length) bigs[i].draw(); }
   // ceiling light fittings
