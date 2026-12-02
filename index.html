@@ -7123,7 +7123,7 @@ window.GAME = (() => {
     let jobLine = ''; if (L) { const h = gHour(); jobLine = S.mode === 'college' ? `Final year, week ${S.week || 1} of 12 · study ${Math.round(S.player.study || 0)}${J.co ? ` · offer from ${empName()}` : ''}` : J.co ? `${L.t}, ${empName()}` : S.gig ? `${GIGS[S.gig.id].t}, ${S.gig.name}` : 'Unemployed'; if (J.co && S.mode !== 'college' && isWeekday() && h < 9.25 && J.lastShiftDay !== Math.floor(S.time / 1440) && Math.floor(S.time / 1440) >= (J.startDay || 0) && !(J.leaveUntil > Math.floor(S.time / 1440))) jobLine += ` <span style="color:var(--acc)">· shift at 9:00</span>`; } tutShow();
     const wx = { clear: 'Clear', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[weather];
     $('ghud').innerHTML = `<div class="t"><span class="clock">${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}</span><span class="date">${CR.fmtDate(S.time)}</span></div>
-      <div class="t"><span class="money">${money(P0.cash)}</span><span class="date">Bank ${money(P0.bank)}</span></div>${bar('Energy', N.energy)}${bar('Fed', 100 - N.hunger)}${bar('Mood', N.mood)}${N.health != null && N.health < 85 ? bar('Health', N.health) : ''}
+      <div class="t"><span class="money">${money(P0.cash)}</span><span class="date">Bank ${money(P0.bank)}</span></div>${bar('Energy', N.energy)}${bar('Hunger', N.hunger, N.hunger > 75 ? 'var(--bad)' : N.hunger > 50 ? 'var(--warn)' : 'var(--good)')}${bar('Mood', N.mood)}${N.health != null && N.health < 85 ? bar('Health', N.health) : ''}
       <div class="where">${where} · ${wx}</div>${jobLine ? `<div class="job">${jobLine}</div>` : ''}`;
   }
 
