@@ -3495,8 +3495,7 @@ const PEOPLE_LEAN = 1.2, TILT = .74;
 let people3D = true;
 function PP(x, y, z, bx, by) {
   const dx = bx - cx, dy = by - cy, d = Math.hypot(dx, dy) || 1;
-  let off = d * z * PEOPLE_LEAN / (INSIDE ? 60 : LEAN); const cap = (INSIDE ? .12 : .25) * z; if (off > cap) off = cap;
-  const q = P(x + dx / d * off, y + dy / d * off, z); q[1] -= z * k * (INSIDE ? .42 : TILT); return q;
+  const q = P(x, y, 0); q[1] -= z * k * (INSIDE ? .42 : TILT); return q;
 }
 function hullPts(pts) {
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -4490,7 +4489,7 @@ function mkInterior(def) {
   for (const w of I.walls) { w.h = w.h || def.wallH || 2.7; I.solids.push(w); }
   return I;
 }
-function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); const S = FURN[t]; if (S && S.solid !== false) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push({ x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
+function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); const S = FURN[t]; if (S && (S.solid !== false || o.solid)) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push({ x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
 // furniture: footprint size, height, and a draw function. Dimensions are real-world metres.
 const FURN = {
   bed: { size: f => [f.double ? 1.55 : 1.0, 2.05], h: .55 },
@@ -5149,11 +5148,11 @@ function buildDealer(ox) { const I = vroom('Circuit Prestige Motors', ox, 30, 18
 function buildLecture(ox) { const I = vroom('Lecture Theatre', ox, 20, 16, { door: [9.0, 11.0], wh: 6, frontWin: false, wallC: [176, 132, 96], wallTop: [70, 52, 40], floors: [{ x0: 0, y0: 0, x1: 20, y1: 16, m: 'gcarpet' }, { x0: 0, y0: 0, x1: 20, y1: 3.4, m: 'walnut', like: 'oak' }] });
   for (let r = 0; r < 10; r++) { const y = 4.0 + r * 1.05, c = 70 + r * 6; F(I, 'flat', 10, y + .5, { w: 20, d: 1.0, col: [c, c - 8, c - 16] }); }
   F(I, 'tall', 10, .12, { w: 10, d: .1, h: 3.6, z0: 1.0, col: [236, 238, 240] }); F(I, 'blk', 10, 2.0, { w: .8, d: .6, h: 1.15, col: [110, 80, 56], top: [140, 104, 72] }); F(I, 'blk', 14.5, 1.8, { w: 3.0, d: .9, h: .95, col: [180, 184, 188], top: [70, 74, 80] });
-  F(I, 'blk', 10, 15.4, { w: 3.0, d: 1.0, h: 1.2, col: [60, 50, 44], top: [90, 80, 70] });
+  F(I, 'blk', 18.6, 15.2, { w: 2.0, d: 1.0, h: 1.2, col: [60, 50, 44], top: [90, 80, 70] });
   I.lectureSeats = [];
   for (let r = 0; r < 10; r++) { const y = 4.65 + r * 1.05; for (const [x0, x1] of [[2.6, 9.0], [11.0, 17.4]]) for (let x = x0; x <= x1 + .01; x += .71) {
     const mine = r === 4 && Math.abs(x - 9.0) < .05; if (mine) { svcF(I, 'chair', x, y, { rot: 0, col: [120, 50, 44] }, 'Your seat for the lecture', 'college').ck = 'lecture'; I.mySeat = [x, y]; continue; }
-    F(I, 'chair', x, y, { rot: 0, col: [120, 50, 44] }); } }
+    F(I, 'chair', x, y, { rot: 0, col: [120, 50, 44], solid: true, nosit: true }); } }
   staff(I, 'lecture', 10, 1.4, 0, 1, 'Professor.');
   patrons(I, .55, ['casual', 'casual', 'coat']); for (const n of I.npcs) if (n.sit && n.sit.y > 4) n.class = true; return I; }
 // Residence hall, 16 x 12: your shared room with Rob along the back, a kitchenette, and the ground floor lounge

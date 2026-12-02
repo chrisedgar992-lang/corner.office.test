@@ -3652,8 +3652,7 @@ const PEOPLE_LEAN = 1.2, TILT = .74;
 let people3D = true;
 function PP(x, y, z, bx, by) {
   const dx = bx - cx, dy = by - cy, d = Math.hypot(dx, dy) || 1;
-  let off = d * z * PEOPLE_LEAN / (INSIDE ? 60 : LEAN); const cap = (INSIDE ? .12 : .25) * z; if (off > cap) off = cap;
-  const q = P(x + dx / d * off, y + dy / d * off, z); q[1] -= z * k * (INSIDE ? .42 : TILT); return q;
+  const q = P(x, y, 0); q[1] -= z * k * (INSIDE ? .42 : TILT); return q;
 }
 function hullPts(pts) {
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -4647,7 +4646,7 @@ function mkInterior(def) {
   for (const w of I.walls) { w.h = w.h || def.wallH || 2.7; I.solids.push(w); }
   return I;
 }
-function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); const S = FURN[t]; if (S && S.solid !== false) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push({ x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
+function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); const S = FURN[t]; if (S && (S.solid !== false || o.solid)) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push({ x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
 // furniture: footprint size, height, and a draw function. Dimensions are real-world metres.
 const FURN = {
   bed: { size: f => [f.double ? 1.55 : 1.0, 2.05], h: .55 },
@@ -5306,11 +5305,11 @@ function buildDealer(ox) { const I = vroom('Circuit Prestige Motors', ox, 30, 18
 function buildLecture(ox) { const I = vroom('Lecture Theatre', ox, 20, 16, { door: [9.0, 11.0], wh: 6, frontWin: false, wallC: [176, 132, 96], wallTop: [70, 52, 40], floors: [{ x0: 0, y0: 0, x1: 20, y1: 16, m: 'gcarpet' }, { x0: 0, y0: 0, x1: 20, y1: 3.4, m: 'walnut', like: 'oak' }] });
   for (let r = 0; r < 10; r++) { const y = 4.0 + r * 1.05, c = 70 + r * 6; F(I, 'flat', 10, y + .5, { w: 20, d: 1.0, col: [c, c - 8, c - 16] }); }
   F(I, 'tall', 10, .12, { w: 10, d: .1, h: 3.6, z0: 1.0, col: [236, 238, 240] }); F(I, 'blk', 10, 2.0, { w: .8, d: .6, h: 1.15, col: [110, 80, 56], top: [140, 104, 72] }); F(I, 'blk', 14.5, 1.8, { w: 3.0, d: .9, h: .95, col: [180, 184, 188], top: [70, 74, 80] });
-  F(I, 'blk', 10, 15.4, { w: 3.0, d: 1.0, h: 1.2, col: [60, 50, 44], top: [90, 80, 70] });
+  F(I, 'blk', 18.6, 15.2, { w: 2.0, d: 1.0, h: 1.2, col: [60, 50, 44], top: [90, 80, 70] });
   I.lectureSeats = [];
   for (let r = 0; r < 10; r++) { const y = 4.65 + r * 1.05; for (const [x0, x1] of [[2.6, 9.0], [11.0, 17.4]]) for (let x = x0; x <= x1 + .01; x += .71) {
     const mine = r === 4 && Math.abs(x - 9.0) < .05; if (mine) { svcF(I, 'chair', x, y, { rot: 0, col: [120, 50, 44] }, 'Your seat for the lecture', 'college').ck = 'lecture'; I.mySeat = [x, y]; continue; }
-    F(I, 'chair', x, y, { rot: 0, col: [120, 50, 44] }); } }
+    F(I, 'chair', x, y, { rot: 0, col: [120, 50, 44], solid: true, nosit: true }); } }
   staff(I, 'lecture', 10, 1.4, 0, 1, 'Professor.');
   patrons(I, .55, ['casual', 'casual', 'coat']); for (const n of I.npcs) if (n.sit && n.sit.y > 4) n.class = true; return I; }
 // Residence hall, 16 x 12: your shared room with Rob along the back, a kitchenette, and the ground floor lounge
@@ -7544,8 +7543,8 @@ window.GAME = (() => {
     if (f.t === 'sofa') { const w = f.w || 2.1; return [-w / 3, 0, w / 3].map(u => at(u, 0, .44)); }
     if (f.t === 'stool' || f.t === 'bench2') return seatsOfF(f).map(s2 => Object.assign(s2, { f })); return []; }
   function nearSeat() { const I = INSIDE; let best = null, bd = 1.25;
-    for (const f of I.furn) for (const st of seatsOf(f)) { const x = I.ox + st.x, y = I.oy + st.y, d = Math.hypot(x - player.x, y - player.y); if (d >= bd) continue;
-      if (I.npcs.some(n => n.sit && !n.hidden && Math.hypot(n.sit.x - x, n.sit.y - y) < .45)) continue; bd = d; best = Object.assign({}, st, { x, y }); } return best; }
+    for (const f of I.furn) { if (f.nosit) continue; for (const st of seatsOf(f)) { const x = I.ox + st.x, y = I.oy + st.y, d = Math.hypot(x - player.x, y - player.y); if (d >= bd) continue;
+      if (I.npcs.some(n => n.sit && !n.hidden && Math.hypot(n.sit.x - x, n.sit.y - y) < .45)) continue; bd = d; best = Object.assign({}, st, { x, y }); } } return best; }
   function benchNear() { let best = null, bd = 1.7; for (const p of props) { if (!(p.t === 'bench' || (p.t === 'pobj' && p.k === 'bench'))) continue; const d = Math.hypot(p.x - player.x, p.y - player.y); if (d < bd) { bd = d; best = p; } } if (!best) return null;
     if (best.t === 'bench') { const side = player.x > best.x ? 1 : -1, v = Math.max(-.6, Math.min(.6, player.y - best.y)); return { x: best.x + side * .05, y: best.y + v, z: .5, hx: side, hy: 0, bench: true }; }
     const a = best.a, ux = Math.cos(a), uy = Math.sin(a), u = Math.max(-.45, Math.min(.45, (player.x - best.x) * ux + (player.y - best.y) * uy)); return { x: best.x + ux * u, y: best.y + uy * u, z: .46, hx: Math.sin(a), hy: -Math.cos(a), bench: true }; }
@@ -8529,9 +8528,9 @@ window.GAME = (() => {
   function lecture() { const C = S.col, L = C.classes[colSem() - 1]; if (!L.length) return enrol(); const p = CR.parts(S.time), h = p.h + p.mi / 60;
     if (EXAMWK[S.week]) return toast('No lectures this week. Exams are in the Great Hall.', 3);
     if (C.att[S.week]) return toast('You have been to a lecture this week.', 2.5);
-    if (p.dow !== 1 || h < 9.5 || h > 10.5) return toast(`Lectures are on Mondays at 10:00. ${h > 10.5 ? 'You missed this week’s.' : ''}`, 3);
-    menu('Lecture Theatre', 'Three of your classes have a lecture at 10. Which one do you sit in on?', L.map(k => ({ t: course(k), s: `${STATN[k]} ${Math.floor(stat(k))}`, fn: () => { closeMenu(); attend(k); } }))); }
-  function attend(k) { const C = S.col, p = CR.parts(S.time), h = p.h + p.mi / 60, s = INSIDE.mySeat; if (h < 10) CR.passMinutes(S, Math.round((10 - h) * 60));
+    if (h < 8 || h >= 20) return toast('The lectures run from 8 am to 8 pm.', 3);
+    menu('Lecture Theatre', 'Your three classes all have a lecture today. Which one do you sit in on?', L.map(k => ({ t: course(k), s: `${STATN[k]} ${Math.floor(stat(k))}`, fn: () => { closeMenu(); attend(k); } }))); }
+  function attend(k) { const C = S.col, s = INSIDE.mySeat;
     C.att[S.week] = k; ffwd(90, { label: `Lecture: ${course(k)}`, pose: poseAt(s[0], s[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * 1.1, true); need('energy', -1.5 * m / 60); } }).then(() => toast(`${course(k)} done. ${STATN[k]} ${Math.floor(stat(k))}, study ${Math.round(S.player.study || 0)}.`, 3.5)); }
   // ---------- exams ----------
   // Finals follow the design: the study stat decides the paper. Well prepared (70 or more) you get the easy recall version of each
@@ -8575,7 +8574,7 @@ window.GAME = (() => {
   function weekStart() { const C = S.col; if (C.gradDay) return toast('Graduation day. The ceremony starts at 11 in the Great Hall. Gowns are at the door.', 8);
     if (S.week === 7 && !C.classes[1].length) return enrol(weekStart);
     const ex = EXAMWK[S.week];
-    let t = ex ? `Finals this morning at 9 in the Great Hall. Study ${Math.round(S.player.study || 0)}.` : `Week ${S.week}. Lectures at 10 in the Lecture Theatre, for any of your classes.`;
+    let t = ex ? `Finals this morning at 9 in the Great Hall. Study ${Math.round(S.player.study || 0)}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
     if (S.week === RECRUIT[0]) t += ' Graduate recruiting has opened. Firms are taking applications on the Jobs app.'; else if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
     toast(t, 8); }
   // ---------- Rob, your roommate ----------
@@ -8706,7 +8705,7 @@ window.GAME = (() => {
   const hospDoor = placeDoor(buildings.find(b => b.name === 'City General Hospital'), { k: 'place', to: 'hospital', name: 'City General Hospital', sub: 'Main entrance, open 24 hours' });
   const hallDoor = placeDoor(buildings.find(b => b.name === 'Great Hall'), { k: 'place', to: 'hall', name: 'Great Hall', sub: 'College dining hall', front: true });
   const libraryDoor = placeDoor(buildings.find(b => b.name === 'College Library'), { k: 'place', to: 'library', name: 'College Library', sub: 'Open 7 am to 11 pm' });
-  const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures on Mondays at 10' });
+  const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures from 8 am to 8 pm' });
   const dormDoor = placeDoor(buildings.find(b => b.name === 'Residence Hall'), { k: 'place', to: 'dorm', name: 'Residence Hall', sub: 'Residents only' });
 
   // ---------- where to go next: the objective marker ----------
@@ -8718,16 +8717,18 @@ window.GAME = (() => {
     if (S.mode === 'college' && C) {
       if (C.gradDay && !C.graduated && h < 14) return hallDoor && { d: hallDoor, t: 'Graduation, 11:00' };
       if (EXAMWK[S.week] && p.dow === 1 && h < 9.5 && !C.examDone) return hallDoor && { d: hallDoor, t: 'Final exam, 9:00' };
-      if (!EXAMWK[S.week] && p.dow === 1 && h < 10.5 && !C.att[S.week] && C.classes[colSem() - 1].length) return lectureDoor && { d: lectureDoor, t: 'Lecture, 10:00' };
+      if (!EXAMWK[S.week] && h >= 8 && h < 20 && !C.att[S.week] && C.classes[colSem() - 1].length) return lectureDoor && { d: lectureDoor, t: 'Lecture, any time today' };
       if (C.tips && C.tips.study === 'shown' && h >= 7 && h < 22) return libraryDoor && { d: libraryDoor, t: 'College Library' }; }
     if (S.mode === 'main' && J && J.co && !J.shifts && isWeekday() && h >= 6 && h < 9.25 && Math.floor(S.time / 1440) >= (J.startDay || 0)) { const d = empDoor(); if (d) return { d, t: `First day at ${empName()}, 9:00` }; }
     return null; }
   let objWas = null;
-  function drawObjective(g) { const o = objective(); if (!o || INSIDE || FF) { if (!o) objWas = null; return; }
-    if (objWas !== o.d && typeof setRoute === 'function') { objWas = o.d; try { setRoute(o.d.x, o.d.y); } catch (e) { } }
-    const me = player.driving ? PCAR : player, dist = Math.hypot(o.d.x - me.x, o.d.y - me.y); if (dist < 3) return;
-    const [x, y] = P(o.d.x, o.d.y, 6), vw = innerWidth, vh = innerHeight, m = 46, on = x > m && x < vw - m && y > m && y < vh - m, bob = Math.sin(performance.now() / 300) * 4;
-    const label = `${o.t} · ${dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1) + ' km'}`;
+  function drawObjective(g) { let o = objective(); if (!o || FF) { if (!o) objWas = null; return; }
+    if (INSIDE) { const rk = roomKey(), I = INSIDE, spot = o.d === lectureDoor && rk === 'lecture' ? I.mySeat : o.d === hallDoor && rk === 'hallexam' ? I.myDesk : null; if (!spot) return;
+      o = { d: { x: I.ox + spot[0], y: I.oy + spot[1] }, t: o.d === lectureDoor ? 'Your seat' : 'Your exam desk', inside: true }; }
+    if (!o.inside && objWas !== o.d && typeof setRoute === 'function') { objWas = o.d; try { setRoute(o.d.x, o.d.y); } catch (e) { } }
+    const me = player.driving ? PCAR : player, dist = Math.hypot(o.d.x - me.x, o.d.y - me.y); if (dist < (o.inside ? .9 : 3) || (o.inside && seated)) return;
+    const [x, y] = P(o.d.x, o.d.y, o.inside ? 1.6 : 6), vw = innerWidth, vh = innerHeight, m = 46, on = x > m && x < vw - m && y > m && y < vh - m, bob = Math.sin(performance.now() / 300) * 4;
+    const label = `${o.t} · ${dist < 30 ? Math.round(dist) + ' m' : dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1) + ' km'}`;
     g.save(); g.font = '600 13px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (on) { g.translate(x, y + bob); g.fillStyle = '#e8b04a'; g.strokeStyle = 'rgba(20,18,14,.8)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(-11, -16); g.lineTo(0, -12); g.lineTo(11, -16); g.closePath(); g.stroke(); g.fill();
       g.beginPath(); g.arc(0, -30, 9, 0, Math.PI * 2); g.stroke(); g.fill(); g.lineWidth = 3; g.strokeText(label, 0, -52); g.fillStyle = '#fff'; g.fillText(label, 0, -52); }
@@ -8746,7 +8747,7 @@ window.GAME = (() => {
     if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
   const BUSY = { cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
     slice: h => h >= 21 || h < 3 ? .85 : h >= 11 && h < 14 ? .65 : .3, club: h => h >= 22 || h < 2 ? .95 : .45, gym: h => h >= 6 && h < 9 ? .75 : h >= 17 && h < 20 ? .85 : .35, market: h => h >= 17 && h < 19 ? .85 : h >= 10 && h < 17 ? .6 : .3,
-    conv: h => h >= 7 && h < 22 ? .55 : .2, hospital: () => .65, hall: h => (h >= 7.5 && h < 9) || (h >= 12 && h < 14) || (h >= 18 && h < 20) ? .8 : .15, library: h => h >= 9 && h < 22 ? .6 : .2, dealer: h => h >= 10 && h < 17 ? .55 : .3, lecture: h => CR.parts(S.time).dow === 1 && h >= 9.5 && h < 11.6 ? .95 : .08, dorm: h => h >= 8 && h < 23 ? .5 : .15, hallexam: () => 1, hallgrad: () => 1 };
+    conv: h => h >= 7 && h < 22 ? .55 : .2, hospital: () => .65, hall: h => (h >= 7.5 && h < 9) || (h >= 12 && h < 14) || (h >= 18 && h < 20) ? .8 : .15, library: h => h >= 9 && h < 22 ? .6 : .2, dealer: h => h >= 10 && h < 17 ? .55 : .3, lecture: h => h >= 8 && h < 21 ? .85 : .05, dorm: h => h >= 8 && h < 23 ? .5 : .15, hallexam: () => 1, hallgrad: () => 1 };
   function crowd() { const I = INSIDE, room = roomKey(); if (!I || !BUSY[room]) return; const b = BUSY[room](gHour());
     for (const n of I.npcs) { if (!n.patron || (talk && talk.p === n)) continue; const want = n.busy > b; if (n.pts && !n.pts0) n.pts0 = n.pts;
       if (want && !n.hidden) { n.hidden = true; if (n.pts0) { n.pts = null; n.route = []; } } else if (!want && n.hidden) { n.hidden = false; if (n.pts0) { n.pts = n.pts0; n.route = []; n.idle = Math.random() * 3; } } } }
