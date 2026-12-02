@@ -502,7 +502,10 @@ const C = (() => {
   return C;
 })();
 let LEAN = 84; // metres of height that double the distance from screen centre
-const LS = z => 1 + z / LEAN;
+// one projection per thing that can touch. Inside, everything rises straight up the screen by a fixed amount per metre.
+// Outside, buildings and what hangs off them lean out from the screen centre, and free-standing things (PFLAT) rise straight up like people
+let PFLAT = false;
+const LS = z => INSIDE || PFLAT ? 1 : 1 + z / LEAN;
 const CITY_W = C.W, CITY_H = C.H, WX0 = 0, WY0 = 0, WX1 = C.W, WY1 = C.H;
 const CBD = { x: 1560, y: 1500 };
 const PARK = C.PARK;
@@ -2245,7 +2248,9 @@ const PXM = 14;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; W2 = W / 2; H2 = H / 2; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); shCv.width = cv.width; shCv.height = cv.height; }
 addEventListener('resize', resize); resize();
 let ROT = 0, CT = 1, ST = 0;
-function P(x, y, z) { const s = k * LS(z), dx = x - cx, dy = y - cy; return [W2 + (dx * CT - dy * ST) * s, H2 + (dx * ST + dy * CT) * s]; }
+function P(x, y, z) { const dx = x - cx, dy = y - cy;
+  if (INSIDE || PFLAT) return [W2 + (dx * CT - dy * ST) * k, H2 + (dx * ST + dy * CT) * k - z * k * (INSIDE ? .42 : TILT)];
+  const s = k * (1 + z / LEAN); return [W2 + (dx * CT - dy * ST) * s, H2 + (dx * ST + dy * CT) * s]; }
 function screenToWorld(sx, sy) { const dx = (sx - W2) / k, dy = (sy - H2) / k; return [cx + dx * CT + dy * ST, cy - dx * ST + dy * CT]; }
 const screenY = (x, y) => (x - cx) * ST + (y - cy) * CT, screenX = (x, y) => (x - cx) * CT - (y - cy) * ST;
 
@@ -4711,8 +4716,8 @@ function drawFurn(f) {
     case 'stereo': { fbox(f, 0, 0, .8, .4, 0, .45, [60, 46, 36]); fbox(f, 0, .02, .46, .3, .45, .58, [26, 26, 28]); fbox(f, 0, -.135, .4, .005, .49, .55, f.on ? [120, 220, 150] : [44, 48, 52]); for (const sx of [-1, 1]) { fbox(f, sx * .31, 0, .16, .18, .45, .76, [30, 30, 32]); fbox(f, sx * .31, -.095, .1, .005, .55, .68, f.on ? [70, 70, 76] : [52, 52, 56]); } break; }
     case 'tvunit': { fbox(f, 0, 0, 1.8, .45, 0, .5, [54, 50, 48]); fbox(f, 0, .12, 1.4, .06, .5, 1.3, [18, 18, 20]); fbox(f, 0, .085, 1.34, .005, .54, 1.26, n > .1 ? [70, 110, 160] : [36, 40, 46]); break; }
     case 'fridge': { fbox(f, 0, 0, .75, .7, 0, 1.85, [214, 216, 218], [224, 226, 228]); fbox(f, 0, -.351, .74, .01, 1.2, 1.22, [140, 142, 146]); fbox(f, .28, -.36, .03, .03, .55, 1.1, [120, 122, 126]); fbox(f, .28, -.36, .03, .03, 1.3, 1.65, [120, 122, 126]); if (f.magnets) for (let i = 0; i < 4; i++) fbox(f, -.2 + i * .1, -.355, .05, .01, 1.4 + (i % 2) * .15, 1.45 + (i % 2) * .15, [[200, 60, 60], [60, 120, 200], [220, 190, 60], [80, 160, 90]][i]); break; }
-    case 'counter': { const w = f.w || 2.4; fbox(f, 0, 0, w, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, w + .02, .64, .88, .92, [80, 80, 82], [96, 96, 98]); if (f.kettle) drawCyl(f.x + (f.rot ? 0 : .5), f.y + (f.rot ? .5 : 0), .1, .92, 1.15, [60, 62, 66]); if (f.cabinets !== false) fbox(f, 0, .2, w, .35, 1.5, 2.3, [210, 206, 198]); break; }
-    case 'stove': { fbox(f, 0, 0, .62, .62, 0, .92, [60, 62, 66], [30, 30, 32]); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const p = f.rot ? [f.x + sy * .14, f.y + sx * .14] : [f.x + sx * .14, f.y + sy * .14]; const q = P(p[0], p[1], .93); ctx.strokeStyle = 'rgba(110,110,110,.9)'; ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.arc(q[0], q[1], k * LS(.93) * .08, 0, TAU); ctx.stroke(); } if (f.pot) drawCyl(f.x - (f.rot ? 0 : .14), f.y - (f.rot ? .14 : 0), .12, .93, 1.1, [150, 152, 156]); break; }
+    case 'counter': { const w = f.w || 2.4; fbox(f, 0, 0, w, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, w + .02, .64, .88, .92, [80, 80, 82], [96, 96, 98]); if (f.kettle) drawCyl(f.x + (f.rot % 2 ? 0 : .5), f.y + (f.rot % 2 ? .5 : 0), .1, .92, 1.15, [60, 62, 66]); if (f.cabinets !== false && !f.wallCut) fbox(f, 0, .2, w, .35, 1.5, 2.3, [210, 206, 198]); break; }
+    case 'stove': { fbox(f, 0, 0, .62, .62, 0, .92, [60, 62, 66], [30, 30, 32]); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const p = f.rot ? [f.x + sy * .14, f.y + sx * .14] : [f.x + sx * .14, f.y + sy * .14]; const q = P(p[0], p[1], .93); ctx.strokeStyle = 'rgba(110,110,110,.9)'; ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.arc(q[0], q[1], k * LS(.93) * .08, 0, TAU); ctx.stroke(); } if (f.pot) drawCyl(f.x - (f.rot % 2 ? 0 : .14), f.y - (f.rot % 2 ? .14 : 0), .12, .93, 1.1, [150, 152, 156]); break; }
     case 'sink': { fbox(f, 0, 0, .9, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, .92, .64, .88, .92, [80, 80, 82], [96, 96, 98]); fbox(f, 0, .02, .5, .38, .9, .925, [150, 156, 160], [110, 116, 120]); fbox(f, 0, .27, .04, .04, .92, 1.15, [170, 172, 176]); break; }
     case 'toilet': { fbox(f, 0, .22, .38, .2, 0, .78, [232, 232, 228]); fbox(f, 0, -.05, .36, .48, 0, .42, [236, 236, 232], [210, 214, 216]); break; }
     case 'shower': { fbox(f, 0, 0, .95, .95, 0, .06, [220, 222, 222], [190, 196, 200]); fbox(f, -.47, 0, .02, .95, .06, 2.0, [160, 190, 200], null, .25); fbox(f, 0, -.47, .95, .02, .06, 2.0, [160, 190, 200], null, .25); fbox(f, .3, .44, .06, .06, 1.7, 1.95, [180, 182, 186]); break; }
@@ -4979,11 +4984,20 @@ function renderInterior() {
   const add = (b, key, draw, extra) => items.push({ b, key, draw, ...(extra || {}) });
   const bx = (r, z0, z1) => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0, z1 });
   const SEATS = ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'], SLABS = ['desk', 'table', 'workdesk', 'mtable', 'carrel'];
-  for (const w of I.walls) { const r = wr(w); add(bx(r, 0, w.h), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => drawIWall(I, w, r), { d: distRect(r) }); }
+  // cutaway: a wall with the room on its far side, as seen from the camera, drops to a low kerb so it never hides the room behind it
+  const onFloor = (x, y) => I.floors.some(f => x > f.x0 && x < f.x1 && y > f.y0 && y < f.y1);
+  const cuts = [];
+  for (const w of I.walls) { const r = wr(w), horiz = w.x1 - w.x0 > w.y1 - w.y0, nu = horiz ? -CT : -ST; let cut = false;
+    if (Math.abs(nu) > .2) { const mx = (w.x0 + w.x1) / 2, my = (w.y0 + w.y1) / 2, o = .8 * Math.sign(nu), L2 = horiz ? w.x1 - w.x0 : w.y1 - w.y0;
+      for (const t of [.2, .5, .8]) { const px = horiz ? w.x0 + L2 * t : mx + o, py = horiz ? my + o : w.y0 + L2 * t; if (onFloor(px, py)) { cut = true; break; } } }
+    if (cut) cuts.push(w); const wh = cut ? CUTH : w.h; add(bx(r, 0, wh), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => drawIWall(I, w, r, cut), { d: distRect(r) }); }
   for (const f of I.furn) {
     const S = FURN[f.t], [w0, d0] = S.size(f), [w, d] = rotd(f, w0, d0);
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
-    const g = { ...f, x: I.ox + f.x, y: I.oy + f.y };
+    // things hung on a cut-away wall (wall cabinets, screens, boards) go with it
+    const onCut = cuts.some(c => f.x + w / 2 > c.x0 - .35 && f.x - w / 2 < c.x1 + .35 && f.y + d / 2 > c.y0 - .35 && f.y - d / 2 < c.y1 + .35);
+    if (onCut && (f.z0 || 0) >= 1) continue;
+    const g = { ...f, x: I.ox + f.x, y: I.oy + f.y, wallCut: onCut };
     if (f.t === 'rug' || S.h < .15) { flats.push({ key: screenY(g.x, g.y), draw: () => drawFurn(g) }); continue; }
     const z0 = f.z0 || 0, z1 = f.h && (f.t === 'blk' || f.t === 'tall') ? z0 + f.h : S.h;
     // desks and tables count as their top slab so legs and chairs fit under them, seats count to the cushion so sitters sit on them
@@ -5024,8 +5038,10 @@ function drawFloor(I, f) {
   else { ctx.globalAlpha = .4; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = patFill(TEX.concP, 40); ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   ctx.restore();
 }
-function drawIWall(I, w, r) {
+const CUTH = .4;
+function drawIWall(I, w, r, cut) {
   const h = w.h, col = I.wallC;
+  if (cut) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, CUTH, col, I.wallTop); return; }
   if (!w.ext || !w.win) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, h, col, I.wallTop); return; }
   // exterior wall with window bands: sill below, glass, header above
   const horiz = w.x1 - w.x0 > w.y1 - w.y0;
@@ -5337,7 +5353,7 @@ function buildDorm(ox) { const I = vroom('Residence Hall', ox, 16, 12, { door: [
   svcF(I, 'desk', 3.4, .45, { laptop: true, w: 1.2 }, 'Your laptop', 'college').ck = 'desk'; F(I, 'chair', 3.4, 1.0, {});
   svcF(I, 'wardrobe', .7, 4.8, { rot: 1 }, 'Your wardrobe', 'college').ck = 'ward';
   F(I, 'bed', 8.0, 1.6, { col: [120, 64, 56] }); F(I, 'bedside', 7.0, .45, { lamp: true }); F(I, 'desk', 5.6, .45, { monitor: true, w: 1.2 }); F(I, 'chair', 5.6, 1.0, {}); F(I, 'wardrobe', 8.3, 4.8, { rot: 3 }); F(I, 'rug', 4.5, 3.2, { w: 2.0, d: 1.3, col: [150, 120, 90] });
-  F(I, 'counter', 12.5, .4, { w: 4.0 }); F(I, 'fridge', 15.4, .5, {}); svcF(I, 'stove', 10.8, .4, {}, 'Cook something cheap', 'college').ck = 'cook'; F(I, 'sink', 13.4, .4, {}); F(I, 'table', 12.5, 3.0, { w: 1.6, d: .9 }); pair2(I, 12.5, 3.0, 1.0, [90, 100, 110]);
+  svcF(I, 'stove', 10.5, .4, { rot: 2 }, 'Cook something cheap', 'college').ck = 'cook'; F(I, 'counter', 11.88, .4, { w: 2.14, rot: 2, kettle: true }); F(I, 'sink', 13.4, .4, { rot: 2 }); F(I, 'counter', 14.43, .4, { w: 1.15, rot: 2 }); F(I, 'fridge', 15.4, .5, { rot: 2 }); F(I, 'table', 12.5, 3.0, { w: 1.6, d: .9 }); pair2(I, 12.5, 3.0, 1.0, [90, 100, 110]);
   F(I, 'sofa', 4.0, 10.9, { w: 2.6, rot: 0, col: [96, 110, 130] }); F(I, 'tvunit', 4.0, 7.0, { w: 2.0, rot: 2 }); F(I, 'armchair', 1.4, 9.0, { rot: 1, col: [130, 96, 80] }); F(I, 'table', 4.0, 9.0, { w: 1.2, d: .6 });
   F(I, 'table', 13.0, 8.5, { w: 1.6, d: 1.0 }); four(I, 13.0, 8.5, .8, .45, [150, 120, 90]); F(I, 'plant', 15.4, 11.4); F(I, 'plant', .5, 11.4); F(I, 'shelf', 15.7, 7.5, { rot: 3, w: 1.6 });
   I.robSeat = { x: 5.6, y: 1.05, z: .48, hx: 0, hy: -1 }; I.myBed = [1.0, 1.6];
@@ -5850,9 +5866,11 @@ function boxOrder(A, B) {
 }
 function drawBoxSorted(items) {
   const n = items.length;
-  for (const it of items) { const b = it.b; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const pf0 = PFLAT;
+  for (const it of items) { const b = it.b; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; PFLAT = !!it.flat;
     for (const X of [b.x0, b.x1]) for (const Y of [b.y0, b.y1]) for (const Z of [b.z0, b.z1]) { const q = P(X, Y, Z); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
     it.s = [x0 - 2, y0 - 2, x1 + 2, y1 + 2]; }
+  PFLAT = pf0;
   items.sort((A, B) => A.key - B.key);
   const before = items.map(() => []);
   for (let i = 0; i < n; i++) { const A = items[i], sa = A.s;
@@ -5861,7 +5879,7 @@ function drawBoxSorted(items) {
   const st = new Uint8Array(n), out = [];
   const visit = i => { if (st[i]) return; st[i] = 1; for (const j of before[i]) visit(j); out.push(i); };
   for (let i = 0; i < n; i++) visit(i);
-  for (const i of out) items[i].draw();
+  for (const i of out) { const it = items[i]; if (it.flat) { PFLAT = true; try { it.draw(); } finally { PFLAT = pf0; } } else it.draw(); }
 }
 function inFront(px, py, r, F) { let qx = cx, qy = cy; if (F) { [px, py] = toL(F, px, py); [qx, qy] = toL(F, cx, cy); } return (px < r.x0 && qx < r.x0) || (px > r.x1 && qx > r.x1) || (py < r.y0 && qy < r.y0) || (py > r.y1 && qy > r.y1); }
 function distRect(r, F) { const [qx, qy] = F ? toL(F, cx, cy) : [cx, cy]; const dx = Math.max(r.x0 - qx, 0, qx - r.x1), dy = Math.max(r.y0 - qy, 0, qy - r.y1); return Math.hypot(dx, dy); }
@@ -5909,25 +5927,25 @@ function renderScene() {
     else if (p.t === 'cart') { addSmall(p.x, p.y, 1.2, 1.1, () => drawProp(p)); addOver({ x0: p.x - 1.45, x1: p.x + 1.45, y0: p.y - 1.45, y1: p.y + 1.45 }, 2.8, () => drawCartUmbrella(p), true); }
     else if (p.t === 'kiosk') addSmall(p.x, p.y, 2.6, 2, () => drawProp(p));
     else if (p.t === 'palm') { addSmall(p.x, p.y, p.h, .3, () => drawPalmTrunk(p)); const tp = palmTop(p); addOver({ x0: tp[0] - p.r, x1: tp[0] + p.r, y0: tp[1] - p.r, y1: tp[1] + p.r }, p.h + 1, () => drawPalmCrown(p), true); }
-    else if (p.t === 'bunting') addOver({ x0: Math.min(...p.pts.map(q => q[0])), x1: Math.max(...p.pts.map(q => q[0])), y0: Math.min(...p.pts.map(q => q[1])), y1: Math.max(...p.pts.map(q => q[1])) }, 4.4, () => drawProp(p), true);
-    else if (p.t === 'slab') { const xs = p.poly.map(q => q[0]), ys = p.poly.map(q => q[1]); addOver({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, p.z + p.th, () => drawProp(p), true); }
+    else if (p.t === 'bunting') addOver({ x0: Math.min(...p.pts.map(q => q[0])), x1: Math.max(...p.pts.map(q => q[0])), y0: Math.min(...p.pts.map(q => q[1])), y1: Math.max(...p.pts.map(q => q[1])) }, 4.4, () => drawProp(p), true), smalls[smalls.length - 1].attached = true;
+    else if (p.t === 'slab') { const xs = p.poly.map(q => q[0]), ys = p.poly.map(q => q[1]); addOver({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, p.z + p.th, () => drawProp(p), true); smalls[smalls.length - 1].attached = true; }
     else if (p.t === 'parasol') { addSmall(p.x, p.y, .8, .6, () => drawProp(p)); addOver({ x0: p.x - 1.6, x1: p.x + 1.6, y0: p.y - 1.6, y1: p.y + 1.6 }, 2.6, () => drawParasol(p), true); }
-    else if (p.t === 'ccanopy') { const xs = p.poly.map(q => q[0]), ys = p.poly.map(q => q[1]); addOver({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, 6.2, () => drawProp(p), true); }
+    else if (p.t === 'ccanopy') { const xs = p.poly.map(q => q[0]), ys = p.poly.map(q => q[1]); addOver({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, 6.2, () => drawProp(p), true); smalls[smalls.length - 1].attached = true; }
     else if (p.t === 'shelter') { addSmall(p.x, p.y, 2.5, 1.9, () => drawProp(p)); addOver(p.rect, 2.7, () => drawShelterRoof(p)); }
     else addSmall(p.x, p.y, p.h || (p.t === 'sculpt' ? 8 : 1.4), p.rad || (p.t === 'sculpt' ? 1.2 : .5), () => drawProp(p));
   }
   for (const l of vLamps(vw)) if (near(l, vw)) { addSmall(l.x, l.y, 3, .2, () => drawLampBase(l)); const ex = l.x + l.ax * 1.25, ey = l.y + l.ay * 1.25; addOver({ x0: Math.min(l.x, ex) - .3, x1: Math.max(l.x, ex) + .3, y0: Math.min(l.y, ey) - .3, y1: Math.max(l.y, ey) + .3 }, 9.2, () => drawLamp(l)); }
   for (const s of vSig(vw)) if (near(s, vw)) { addSmall(s.x, s.y, 3, .2, () => drawSignalBase(s)); const ex = s.x + s.arm[0] * 5.4, ey = s.y + s.arm[1] * 5.4; addOver({ x0: Math.min(s.x, ex) - .3, x1: Math.max(s.x, ex) + .3, y0: Math.min(s.y, ey) - .3, y1: Math.max(s.y, ey) + .3 }, 6.6, () => drawSignal(s)); }
   const vis = new Set(bigs.map(g => g.bid));
-  for (const a of inView(awnings, vw, a => [a.rect.x0, a.rect.y0, a.rect.x1, a.rect.y1])) { if (!vis.has(a.b)) continue; const mx = (a.rect.x0 + a.rect.x1) / 2, my = (a.rect.y0 + a.rect.y1) / 2; if (!near({ x: mx, y: my }, vw)) continue; const f = a.f, [lx, ly] = toL(a.F, cx, cy); if (!(f.nx * (lx - f.ax) + f.ny * (ly - f.ay) > 0)) continue; addOver(a.rect, 4, () => drawAwning(a)); }
-  for (const d of DOORS) if (near(d, vw)) { const f = (cx - d.x) * d.nx + (cy - d.y) * d.ny; if (f > -1) { addOver({ x0: Math.min(d.x, d.x - d.nx * .9 - d.ny * 1.5, d.x - d.nx * .9 + d.ny * 1.5) - .1, x1: Math.max(d.x + d.nx * .8, d.x - d.nx * .9 - d.ny * 1.5, d.x - d.nx * .9 + d.ny * 1.5) + .1, y0: Math.min(d.y, d.y - d.ny * .9 + d.nx * 1.5, d.y - d.ny * .9 - d.nx * 1.5) - .1, y1: Math.max(d.y + d.ny * .8, d.y - d.ny * .9 + d.nx * 1.5, d.y - d.ny * .9 - d.nx * 1.5) + .1 }, 3.4, () => drawDoorway(d)); } }
+  for (const a of inView(awnings, vw, a => [a.rect.x0, a.rect.y0, a.rect.x1, a.rect.y1])) { if (!vis.has(a.b)) continue; const mx = (a.rect.x0 + a.rect.x1) / 2, my = (a.rect.y0 + a.rect.y1) / 2; if (!near({ x: mx, y: my }, vw)) continue; const f = a.f, [lx, ly] = toL(a.F, cx, cy); if (!(f.nx * (lx - f.ax) + f.ny * (ly - f.ay) > 0)) continue; addOver(a.rect, 4, () => drawAwning(a)); smalls[smalls.length - 1].attached = true; }
+  for (const d of DOORS) if (near(d, vw)) { const f = (cx - d.x) * d.nx + (cy - d.y) * d.ny; if (f > -1) { addOver({ x0: Math.min(d.x, d.x - d.nx * .9 - d.ny * 1.5, d.x - d.nx * .9 + d.ny * 1.5) - .1, x1: Math.max(d.x + d.nx * .8, d.x - d.nx * .9 - d.ny * 1.5, d.x - d.nx * .9 + d.ny * 1.5) + .1, y0: Math.min(d.y, d.y - d.ny * .9 + d.nx * 1.5, d.y - d.ny * .9 - d.nx * 1.5) - .1, y1: Math.max(d.y + d.ny * .8, d.y - d.ny * .9 + d.nx * 1.5, d.y - d.ny * .9 - d.nx * 1.5) + .1 }, 3.4, () => drawDoorway(d)); smalls[smalls.length - 1].attached = true; } }
   for (const b of PIGEONS) if (near(b, vw)) addSmall(b.x, b.y + (b.z > 0 ? 3 : 0), .3, .2, () => drawPigeon(b));
   if (event === 'halloween') { for (const pk of PUMPKINS) if (near(pk, vw)) addSmall(pk.x, pk.y, pk.s * .5, pk.s * .32, () => drawPumpkin(pk)); }
   if (event === 'december' || event === 'nye' || event === 'halloween') {
     for (const st of inView(STRINGS, vw, st => [Math.min(st.a[0], st.b[0]), Math.min(st.a[1], st.b[1]), Math.max(st.a[0], st.b[0]), Math.max(st.a[1], st.b[1])])) { const r = { x0: Math.min(st.a[0], st.b[0]) - .3, x1: Math.max(st.a[0], st.b[0]) + .3, y0: Math.min(st.a[1], st.b[1]) - .3, y1: Math.max(st.a[1], st.b[1]) + .3 }; if (!rectHit(r, vw)) continue; addOver(r, 8, () => drawString(st)); }
     if (event !== 'halloween') for (const T of XTREES) if (near(T, viewRect(12))) addSmall(T.x, T.y, 9, 3, () => drawXmasTree(T));
   }
-  for (const v of inView(vents, vw, RP, 30)) if (near(v, vw) && v.parts.length) addSmall(v.x, v.y, 14, 4, () => drawVent(v));
+  for (const v of inView(vents, vw, RP, 30)) if (near(v, vw) && v.parts.length) { addSmall(v.x, v.y, 14, 4, () => drawVent(v)); smalls[smalls.length - 1].attached = true; }
   // sort keys: an overhead piece sorts at its near (south) edge. Anything standing under it sorts before it,
   // anything beside it sorts after it so it is never painted over.
   const overs = smalls.filter(s => s.over);
@@ -5965,6 +5983,7 @@ function renderScene() {
     // inside a layer, order by 3D boxes. Overhead pieces start above head height, so people under them stay under
     for (const s of sl) { if (s.over) s.b = { x0: s.over.x0, x1: s.over.x1, y0: s.over.y0, y1: s.over.y1, z0: Math.min(s.hgt - .1, Math.max(s.hgt - 1.6, 2.15)), z1: s.hgt }; else if (s.car) { const c = s.car, a = c.a || c.ang || 0, L = (c.T.L || 4.6) / 2, Wd = (c.T.W || 1.84) / 2, hx = Math.abs(Math.cos(a)) * L + Math.abs(Math.sin(a)) * Wd, hy = Math.abs(Math.sin(a)) * L + Math.abs(Math.cos(a)) * Wd; s.b = { x0: s.x - hx, x1: s.x + hx, y0: s.y - hy, y1: s.y + hy, z0: 0, z1: s.hgt }; }
       else { const rr = s.bz ? s.bz[0] : Math.min(s.rad, 1.2); s.b = { x0: s.x - rr, x1: s.x + rr, y0: s.y - rr, y1: s.y + rr, z0: 0, z1: s.bz ? s.bz[1] : s.hgt }; } }
+    // free-standing street pieces keep the building lean. Tested with them rising straight up: a 9 m lamp then stood 6.7 m tall over the buildings beside it
     drawBoxSorted(sl);
     if (i < bigs.length) { if (bigs[i].fade) ctx.globalAlpha = .38; bigs[i].draw(); ctx.globalAlpha = 1; }
   }
