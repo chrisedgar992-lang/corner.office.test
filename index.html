@@ -4991,13 +4991,8 @@ function renderInterior() {
   const add = (b, key, draw, extra) => items.push({ b, key, draw, ...(extra || {}) });
   const bx = (r, z0, z1) => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0, z1 });
   const SEATS = ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'], SLABS = ['desk', 'table', 'workdesk', 'mtable', 'carrel'];
-  // a wall with the room on its far side, as seen from the camera, turns see-through so it never hides the room behind it.
-  // Nothing is ever removed, and the fade comes in gradually as the camera turns
-  const onFloor = (x, y) => I.floors.some(f => x > f.x0 && x < f.x1 && y > f.y0 && y < f.y1);
-  for (const w of I.walls) { const r = wr(w), horiz = w.x1 - w.x0 > w.y1 - w.y0, nu = horiz ? -CT : -ST; let cut = false;
-    if (Math.abs(nu) > .15) { const mx = (w.x0 + w.x1) / 2, my = (w.y0 + w.y1) / 2, o = .8 * Math.sign(nu), L2 = horiz ? w.x1 - w.x0 : w.y1 - w.y0;
-      for (const t of [.2, .5, .8]) { const px = horiz ? w.x0 + L2 * t : mx + o, py = horiz ? my + o : w.y0 + L2 * t; if (onFloor(px, py)) { cut = true; break; } } }
-    const fade = cut ? .75 * clamp((Math.abs(nu) - .15) / .35, 0, 1) : 0; add(bx(r, 0, w.h), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - fade); try { drawIWall(I, w, r); } finally { ctx.globalAlpha = a0; } }, { d: distRect(r) }); }
+  // walls are drawn low at every angle, so nothing in a room is ever hidden and nothing changes as the camera moves
+  for (const w of I.walls) { const r = wr(w); add(bx(r, 0, WALL_LOW), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => drawIWall(I, w, r), { d: distRect(r) }); }
   for (const f of I.furn) {
     const S = FURN[f.t], [w0, d0] = S.size(f), [w, d] = rotd(f, w0, d0);
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
@@ -5042,21 +5037,8 @@ function drawFloor(I, f) {
   else { ctx.globalAlpha = .4; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = patFill(TEX.concP, 40); ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   ctx.restore();
 }
-function drawIWall(I, w, r) {
-  const h = w.h, col = I.wallC;
-  if (!w.ext || !w.win) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, h, col, I.wallTop); return; }
-  // exterior wall with window bands: sill below, glass, header above
-  const horiz = w.x1 - w.x0 > w.y1 - w.y0;
-  const sill = I.highUp ? .15 : .9, head = I.highUp ? h - .25 : Math.min(h - .3, 2.3);
-  drawBox(r.x0, r.y0, r.x1, r.y1, 0, sill, col, I.wallTop);
-  // solid piers between windows
-  let a0 = horiz ? w.x0 : w.y0; const end = horiz ? w.x1 : w.y1;
-  const seg = (s0, s1, z0, z1, c, al) => horiz ? drawBox(I.ox + s0, r.y0, I.ox + s1, r.y1, z0, z1, c, z1 === h ? I.wallTop : null, al) : drawBox(r.x0, I.oy + s0, r.x1, I.oy + s1, z0, z1, c, z1 === h ? I.wallTop : null, al);
-  const wins = w.win.filter(([a, b]) => b > a0 && a < end).map(([a, b]) => [Math.max(a, a0), Math.min(b, end)]);
-  for (const [a, b] of wins) { if (a > a0) seg(a0, a, sill, h, col); const view = I.highUp ? [90, 120, 150] : ENV.night > .4 ? [30, 40, 60] : [160, 190, 210]; seg(a, b, sill, head, view, .3); a0 = b; }
-  if (end > a0) seg(a0, end, sill, h, col);
-  drawBox(r.x0, r.y0, r.x1, r.y1, head, h, col, I.wallTop);
-}
+const WALL_LOW = .5;
+function drawIWall(I, w, r) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, WALL_LOW, I.wallC, I.wallTop); }
 function drawSkyline(I) {
   // the city far below, seen out of the tower windows: haze plus thousands of lit windows at night
   const n = ENV.night, g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, n > .5 ? '#121827' : '#8d9aa6'); g.addColorStop(1, n > .5 ? '#1c1a22' : '#6f7a84'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
