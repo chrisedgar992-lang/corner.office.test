@@ -5889,11 +5889,11 @@ function renderScene() {
   const slots = bigs.map(() => []); slots.push([]);
   const smalls = [];
   const addSmall = (x, y, hgt, rad, draw) => smalls.push({ x, y, hgt, rad, draw });
-  for (const p of PEDS) if (near(p, vw)) addSmall(p.x, p.y, 2.2, .6, () => drawPed(p));
-  if (!player.driving) { addSmall(player.x, player.y, 2.2, .6, () => drawPed(player, true)); smalls[smalls.length - 1].isPlayer = true; }
-  if (near(PCAR, vw)) { addSmall(PCAR.x, PCAR.y, PCAR.T.hc + .4, PCAR.T.L / 2 + .3, () => drawCar(PCAR)); if (player.driving) smalls[smalls.length - 1].isPlayer = true; }
-  for (const c of CARS) if (near(c, vw)) addSmall(c.x, c.y, c.T.hc + .4, c.T.L / 2 + .3, () => drawCar(c));
-  for (const c of PARKED) if (near(c, vw)) { if (!c.T) c.T = CARTYPES[c.type]; addSmall(c.x, c.y, c.T.hc + .4, c.T.L / 2 + .3, () => drawCar(c)); }
+  for (const p of PEDS) if (near(p, vw)) { addSmall(p.x, p.y, 2.2, .6, () => drawPed(p)); smalls[smalls.length - 1].bz = [.25, personH(p)]; }
+  if (!player.driving) { addSmall(player.x, player.y, 2.2, .6, () => drawPed(player, true)); smalls[smalls.length - 1].isPlayer = true; smalls[smalls.length - 1].bz = [.25, personH(player)]; }
+  if (near(PCAR, vw)) { addSmall(PCAR.x, PCAR.y, PCAR.T.hc + .4, PCAR.T.L / 2 + .3, () => drawCar(PCAR)); smalls[smalls.length - 1].car = PCAR; if (player.driving) smalls[smalls.length - 1].isPlayer = true; }
+  for (const c of CARS) if (near(c, vw)) { addSmall(c.x, c.y, c.T.hc + .4, c.T.L / 2 + .3, () => drawCar(c)); smalls[smalls.length - 1].car = c; }
+  for (const c of PARKED) if (near(c, vw)) { if (!c.T) c.T = CARTYPES[c.type]; addSmall(c.x, c.y, c.T.hc + .4, c.T.L / 2 + .3, () => drawCar(c)); smalls[smalls.length - 1].car = c; }
   const addOver = (rect, hgt, draw, canopy) => { const x = (rect.x0 + rect.x1) / 2, y = (rect.y0 + rect.y1) / 2; addSmall(x, y, hgt, Math.max(rect.x1 - rect.x0, rect.y1 - rect.y0) / 2, draw); smalls[smalls.length - 1].over = rect; smalls[smalls.length - 1].canopy = canopy; };
   for (const p of vProps(vw)) if (near(p, vw)) {
     if (p.t === 'tree') { addSmall(p.x, p.y, 3, .3, () => drawTrunk(p)); addOver({ x0: p.x - p.r, x1: p.x + p.r, y0: p.y - p.r, y1: p.y + p.r }, 8, () => drawTree(p), true); }
@@ -5954,8 +5954,11 @@ function renderScene() {
   let pSlot = 0; for (let i = 0; i < slots.length; i++) if (slots[i].some(s => s.isPlayer)) pSlot = i;
   for (let i = pSlot; i < bigs.length; i++) { const B = bigs[i].box; bigs[i].fade = ps[0] > B[0] && ps[0] < B[2] && ps[1] - 30 > B[1] && ps[1] < B[3] && coversPlayer(bigs[i]); }
   for (let i = 0; i <= bigs.length; i++) {
-    const sl = slots[i]; sl.sort((a, b) => a.key - b.key);
-    for (const s of sl) s.draw();
+    const sl = slots[i];
+    // inside a layer, order by 3D boxes. Overhead pieces start above head height, so people under them stay under
+    for (const s of sl) { if (s.over) s.b = { x0: s.over.x0, x1: s.over.x1, y0: s.over.y0, y1: s.over.y1, z0: Math.min(s.hgt - .1, Math.max(s.hgt - 1.6, 2.15)), z1: s.hgt }; else if (s.car) { const c = s.car, a = c.a || c.ang || 0, L = (c.T.L || 4.6) / 2, Wd = (c.T.W || 1.84) / 2, hx = Math.abs(Math.cos(a)) * L + Math.abs(Math.sin(a)) * Wd, hy = Math.abs(Math.sin(a)) * L + Math.abs(Math.cos(a)) * Wd; s.b = { x0: s.x - hx, x1: s.x + hx, y0: s.y - hy, y1: s.y + hy, z0: 0, z1: s.hgt }; }
+      else { const rr = s.bz ? s.bz[0] : Math.min(s.rad, 1.2); s.b = { x0: s.x - rr, x1: s.x + rr, y0: s.y - rr, y1: s.y + rr, z0: 0, z1: s.bz ? s.bz[1] : s.hgt }; } }
+    drawBoxSorted(sl);
     if (i < bigs.length) { if (bigs[i].fade) ctx.globalAlpha = .38; bigs[i].draw(); ctx.globalAlpha = 1; }
   }
   drawBeams(vw);
