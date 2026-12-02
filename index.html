@@ -3987,9 +3987,11 @@ function drawCityMap(g, ox, oy, sc, rot, w, h, opts = {}) {
       if (pass === 0) { g.strokeStyle = '#c24a3c'; g.lineWidth = Math.max(e.w * 2 + 3, (opts.big ? 3.2 : 4.6) / sc); g.setLineDash([]); g.stroke(); }
       else if (pass === 1) { g.strokeStyle = '#ece8e0'; g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]); }
       else { g.strokeStyle = '#4a4d52'; g.lineWidth = Math.max(e.w * 2 - .6, (opts.big ? 2 : 3) / sc); g.stroke(); } } }
-  if (sc > .7) { // footprints nearby, dark against the plan
-    g.fillStyle = 'rgba(28,30,34,.55)';
-    for (const b of vBld(vw)) { if (b.bowl) continue; const T = b.tiers[0]; g.beginPath(); for (const [u, v] of (T.poly || [[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]])) { const p = toW(b.F, u, v); g.lineTo(p[0], p[1]); } g.closePath(); g.fill(); } }
+  // campus footpaths, so the paths you walk show on both maps
+  if (typeof CAMPUS !== 'undefined' && CAMPUS) { g.strokeStyle = '#b9b3a4'; for (const sg of CAMPUS.segs) { const [ax, ay, bx2, by2, w2] = sg; if (Math.max(ax, bx2) < vw.x0 || Math.min(ax, bx2) > vw.x1 || Math.max(ay, by2) < vw.y0 || Math.min(ay, by2) > vw.y1) continue; g.lineWidth = Math.max(w2, (opts.big ? 1.2 : 1.6) / sc); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx2, by2); g.stroke(); } }
+  // building footprints: always on the minimap, on the full map once zoomed in, and campus buildings at every zoom
+  { const all = !opts.big || sc > .7; g.fillStyle = 'rgba(28,30,34,.55)';
+    for (const b of (all ? vBld(vw) : (drawCityMap.camp || (drawCityMap.camp = buildings.filter(q => (LOTS.get(q.lot) || {}).kind === 'campus'))))) { if (b.bowl) continue; if (!all) g.fillStyle = 'rgba(70,62,92,.85)'; const T = b.tiers[0]; g.beginPath(); for (const [u, v] of (T.poly || [[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]])) { const p = toW(b.F, u, v); g.lineTo(p[0], p[1]); } g.closePath(); g.fill(); } }
   // parking: a blue P on every car park, garage and mall lot
   // street bays when zoomed in: blue where metered, grey where free
   if (filterOn('parking') && opts.big && sc > 1.1 && typeof BAYS !== 'undefined') { g.lineWidth = 2.4; for (const b of BAYS) { if (b.x < vw.x0 || b.x > vw.x1 || b.y < vw.y0 || b.y > vw.y1) continue; const c = Math.cos(b.ang) * 2.6, sn = Math.sin(b.ang) * 2.6; g.strokeStyle = b.car ? 'rgba(140,150,160,.35)' : b.metered ? 'rgba(90,150,230,.95)' : 'rgba(190,196,204,.9)'; g.beginPath(); g.moveTo(b.x - c, b.y - sn); g.lineTo(b.x + c, b.y + sn); g.stroke(); } }
