@@ -1628,6 +1628,28 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     shapes.push({ circ: [880, 1480, 4.2], c: [86, 140, 168], water: true, edge: { c: [210, 204, 192], w: .8 } });
     // the housing courtyards and the plaza in front of the student hub and the great hall are paved over
     for (const [x0, y0, x1, y1] of [[597, 1316, 623, 1352], [667, 1316, 693, 1352], [597, 1396, 623, 1432], [667, 1396, 693, 1432], [744, 1612, 818, 1641], [1012, 1396, 1098, 1419], [1012, 1541, 1098, 1567]]) { const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; shapes.push({ pts, c: [196, 190, 176], tex: 'gran' }); mapLot(pts); }
+    // the sports oval: a running track round a marked soccer pitch, goals at each end, bleachers on both long sides
+    { const OV = C.lots.find(l => l.kind === 'oval' && inside(l.cx, l.cy)); if (OV) { const ox = OV.cx, oy = OV.cy, rx = OV.hw - 2, ry = OV.hd - 2;
+      const ell = (a, b, n = 72) => Array.from({ length: n }, (_, i) => [ox + Math.cos(i / n * TAU) * a, oy + Math.sin(i / n * TAU) * b]);
+      shapes.push({ pts: ell(rx, ry), c: [172, 88, 68] });                               // the track
+      shapes.push({ pts: ell(rx - 7.5, ry - 7.5), c: [92, 132, 76], stripes: 4 });      // the infield, mown in bands
+      for (let ln = 1; ln < 6; ln++) { const e = ell(rx - ln * 1.25, ry - ln * 1.25, 90); for (let i = 0; i < e.length; i++) shapes.push({ line: [e[i], e[(i + 1) % e.length]], c: [236, 232, 224], w: .08 }); }
+      const W2 = rx - 9, hx = Math.min(40, W2 - 2), hy = Math.min(22, (ry - 9) * Math.sqrt(Math.max(0, 1 - (hx / W2) ** 2)) - 1);
+      const L = (a, b) => shapes.push({ line: [a, b], c: [244, 244, 240], w: .14 }), box = (x0, y0, x1, y1) => { L([x0, y0], [x1, y0]); L([x1, y0], [x1, y1]); L([x1, y1], [x0, y1]); L([x0, y1], [x0, y0]); };
+      box(ox - hx, oy - hy, ox + hx, oy + hy); L([ox, oy - hy], [ox, oy + hy]);
+      const cc = Array.from({ length: 40 }, (_, i) => [ox + Math.cos(i / 40 * TAU) * 6, oy + Math.sin(i / 40 * TAU) * 6]); for (let i = 0; i < 40; i++) L(cc[i], cc[(i + 1) % 40]);
+      for (const sgn of [-1, 1]) { const gx = ox + sgn * hx; box(Math.min(gx, gx - sgn * 12), oy - 13, Math.max(gx, gx - sgn * 12), oy + 13); box(Math.min(gx, gx - sgn * 4), oy - 6, Math.max(gx, gx - sgn * 4), oy + 6);
+        // goal: two posts and a bar
+        props.push({ t: 'pobj', k: 'goal', x: gx + sgn * .6, y: oy, a: sgn > 0 ? 0 : Math.PI, h: 2.5, rad: 4 }); }
+      for (const [by, a] of [[oy - ry - 6.5, 0], [oy + ry + 6.5, Math.PI]]) props.push({ t: 'pobj', k: 'bleacher', x: ox, y: by, a, len: 56, h: 2.4, rad: 28 }); } }
+    // benches and trees: round the fountain, along the quad walks and the spines
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + TAU / 16; props.push({ t: 'pobj', k: 'bench', x: 880 + Math.cos(a) * 15.5, y: 1480 + Math.sin(a) * 15.5, a: a + Math.PI / 2, h: 1, rad: 1.2 }); }
+    for (const [x, y, a] of [[840, 1428.5, 0], [920, 1428.5, 0], [840, 1531.5, Math.PI], [920, 1531.5, Math.PI], [803.5, 1455, -Math.PI / 2], [803.5, 1505, -Math.PI / 2], [956.5, 1455, Math.PI / 2], [956.5, 1505, Math.PI / 2]])
+      props.push({ t: 'pobj', k: 'bench', x, y, a, h: 1, rad: 1.2 });
+    for (const [x, y] of [[830, 1450], [930, 1450], [830, 1510], [930, 1510], [855, 1440], [905, 1520]]) props.push({ t: 'pobj', k: 'picnic', x, y, a: 0, h: 1, rad: 1.6 });
+    { let n = 0; const tree = (x, y) => props.push({ t: 'tree', x, y, r: 2.8 + ((n++ * 37) % 10) / 10, seed: 4000 + n * 17 });
+      for (let y = 1300; y < 1680; y += 16) { for (const x of [719, 731, 984, 996]) if (Math.abs(y - 1480) > 8 && Math.abs(y - 1407) > 6 && Math.abs(y - 1555) > 6 && Math.abs(y - 1367) > 6 && Math.abs(y - 1462) > 6 && Math.abs(y - 1585) > 6 && Math.abs(y - 1637) > 6) tree(x, y); }
+      for (let x = 812; x < 955; x += 18) for (const y of [1419, 1541]) tree(x, y); }
     GROUNDS.push(G);
     // the game calls this once it has placed its doors, so each door gets its own short path and a step of paving
     const doorLinks = new Map(); const linkDoor = d => { if (!inside(d.x, d.y) || doorLinks.has(d)) return; const r = attach(d.x, d.y); if (!r) return; doorLinks.set(d, r.n);
@@ -2068,7 +2090,7 @@ function recyclePeds(force) {
   const vr = viewR(), Rr = Math.min(300, vr + 60), px = player.x, py = player.y, R2 = (Rr + 60) ** 2;
   for (let i = PEDS.length - 1; i >= 0; i--) { const p = PEDS[i]; if (talk && talk.p === p) continue; if (p.plaza || p.gone || (p.x - px) ** 2 + (p.y - py) ** 2 > R2) PEDS.splice(i, 1); }
   // the plaza crowd joins the street crowd only while you are near enough to see it
-  if (!INSIDE) for (const p of PLAZAPEDS) if (Math.hypot(p.x - px, p.y - py) < Rr + 40) PEDS.push(p);
+  if (!INSIDE) for (const p of PLAZAPEDS) if (Math.hypot(p.x - px, p.y - py) < Rr + 40 && !(p.campus && (hour < 7 || hour > 22.5) && p.uid % 5)) PEDS.push(p);
   if (k < 7 || INSIDE) { if (!talk) PEDS.length = 0; return; }
   const nonPlaza = () => PEDS.reduce((a, p) => a + (p.plaza ? 0 : 1), 0); // too small to see: not simulated
   const nearS = PSEG.filter(s => (s.mx - px) ** 2 + (s.my - py) ** 2 < Rr * Rr), target = Math.min(420, nearS.reduce((a, s) => a + s.len * s.dens, 0));
@@ -2083,7 +2105,20 @@ function recyclePeds(force) {
       const f = Object.assign({}, p, { uid: PUID++, L: randomLook('police'), follow: p, cop: true, side: TR() < .5 ? 1 : -1, phase: R() * TAU, cross: null }); PEDS.push(f); }
   }
 }
-function spawnPeds() { recyclePeds(true); warm = true; spawnPlaza(); spawnCartVendors(); spawnTopher(); }
+function spawnPeds() { recyclePeds(true); warm = true; spawnPlaza(); spawnCartVendors(); spawnTopher(); spawnCampus(); }
+// students on campus: walkers on the paths, friends standing about the quad, a few on the bleachers and joggers on the track
+let campusSpawned = false;
+function spawnCampus() { if (campusSpawned || typeof CAMPUS === 'undefined' || !CAMPUS) return; campusSpawned = true; const Q = mulberry(4242);
+  const add = (x, y, extra) => { const L = randomLook(Q() < .15 ? 'coat' : 'casual'); L.age = 'young'; const p = Object.assign({ uid: PUID++, L, x, y, route: [], speed: .9 + Q() * .5, phase: Q() * TAU, moving: false, idle: Q() * 3, hx: 0, hy: 1, plaza: true, campus: true, job: 'Student' }, extra); PLAZAPEDS.push(p); return p; };
+  const live = CAMPUS.nodes.filter(n => n.adj.length);
+  for (let i = 0; i < 260; i++) { const n = live[Math.floor(Q() * live.length)], [m] = n.adj[Math.floor(Q() * n.adj.length)], t = Q(); add(n.x + (m.x - n.x) * t, n.y + (m.y - n.y) * t, { plazaW: true, cn: m, cprev: n, side: (Q() < .5 ? -1 : 1) * (.5 + Q() * .6) }); }
+  // groups of two to four on the quad lawns, facing in
+  for (const [gx, gy] of [[835, 1455], [925, 1460], [850, 1515], [915, 1508], [760, 1430], [1010, 1520], [700, 1395]]) { const n = 2 + Math.floor(Q() * 3);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + Q(), x = gx + Math.cos(a) * .75, y = gy + Math.sin(a) * .75; add(x, y, { fixed: true, hx: -Math.cos(a), hy: -Math.sin(a) }); } }
+  const OV = C.lots.find(l => l.kind === 'oval' && CAMPUS.inside(l.cx, l.cy));
+  if (OV) { for (let i = 0; i < 4; i++) add(OV.cx, OV.cy, { plazaW: true, jog: true, jc: [OV.cx, OV.cy], jr: [OV.hw - 4.5 - i * .9, OV.hd - 4.5 - i * .9], ja: i * 1.6, speed: 2.6 + Q() * .8 });
+    for (let i = 0; i < 6; i++) add(OV.cx - 20 + Q() * 40, OV.cy - OV.hd - 2.5 + Q(), { fixed: true, hx: 0, hy: 1 }); }
+}
 // ---------- the plaza: vendors, queues, chatting groups, strollers and pigeons, there whenever you are ----------
 const PIGEONS = [], PLAZAPEDS = [];
 function spawnPlaza() {
@@ -2115,14 +2150,17 @@ function updatePlazaPeds(dt) {
     if (talk && talk.p === p) { const dx = player.x - p.x, dy = player.y - p.y, m = Math.hypot(dx, dy) || 1; p.hx = dx / m; p.hy = dy / m; continue; }
     if (p.fixed || !p.plazaW) continue;
     if (p.idle > 0) { p.idle -= dt; continue; }
+    if (!p.route.length && p.campus) { // students wander the campus paths junction to junction; joggers lap the track
+      if (p.jog) { p.ja = (p.ja || 0) + .12; p.route = [[p.jc[0] + Math.cos(p.ja) * p.jr[0], p.jc[1] + Math.sin(p.ja) * p.jr[1]]]; p.pause = 0; }
+      else { const n = p.cn, opts = n.adj.filter(q => q[0] !== p.cprev); const nx = (opts.length ? opts : n.adj)[Math.floor(R() * (opts.length || n.adj.length))][0]; p.cprev = n; p.cn = nx; const side = p.side || .8; const ddx = nx.x - n.x, ddy = nx.y - n.y, dl = Math.hypot(ddx, ddy) || 1; p.route = [[nx.x - ddy / dl * side, nx.y + ddx / dl * side]]; p.pause = R() < .12 ? rnd(2, 8) : 0; } }
     if (!p.route.length) { const [x, y, stop] = plazaTarget(p); p.route = [[x, y]]; p.pause = (R() < .35 || stop) ? (stop ? rnd(6, 14) : rnd(1.5, 6)) : 0; }
     const [tx, ty] = p.route[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     if (d < .3) { p.route.shift(); p.idle = p.pause || 0; continue; }
     const hx = dx / d, hy = dy / d, step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
     // wait for the player to pass rather than walking through
     if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .7) { p.hx = hx; p.hy = hy; continue; }
-    if (blocked(nx, ny, .3)) { p.route = []; continue; }
-    p.x = nx; p.y = ny; p.hx = hx; p.hy = hy; p.moving = true; p.phase += dt * p.speed * 4.6;
+    if (!p.campus && blocked(nx, ny, .3)) { p.route = []; continue; }
+    p.x = nx; p.y = ny; p.hx = hx; p.hy = hy; p.moving = true; p.phase += dt * p.speed * (p.jog ? 3.2 : 4.6);
   }
 }
 // pigeons all over town: small flocks on footpaths, in parks and on the plaza; they lift off from anyone who comes close
@@ -3509,6 +3547,11 @@ function drawShrub(p) {
 function propBoxR(x, y, a, u0, u1, v0, v1, z0, z1, side, top) { const ca = Math.cos(a), sa = Math.sin(a); drawPrism([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), z0, z1, side, tone(top, z1)); }
 function propLineR(x, y, a, pts, col, wid) { const ca = Math.cos(a), sa = Math.sin(a); ctx.strokeStyle = tone(col, 1.5); ctx.lineWidth = Math.max(1, k * wid); ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([u, v, z], i) => { const r = P(x + ca * u - sa * v, y + sa * u + ca * v, z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }); ctx.stroke(); ctx.lineCap = 'butt'; }
 function drawParkObj(o) { const { x, y, a } = o;
+  if (o.k === 'goal') { const fr = [240, 240, 236]; for (const v of [-3.66, 3.66]) propLineR(x, y, a, [[0, v, 0], [0, v, 2.44]], fr, .12); propLineR(x, y, a, [[0, -3.66, 2.44], [0, 3.66, 2.44]], fr, .12);
+    for (const v of [-3.66, 3.66]) propLineR(x, y, a, [[0, v, 2.44], [1.6, v, 0]], [200, 200, 196], .05); return; }
+  if (o.k === 'picnic') { propBoxR(x, y, a, -1, 1, -.4, .4, .7, .76, [120, 88, 58], [150, 112, 76]); for (const v of [-.75, .75]) propBoxR(x, y, a, -1, 1, v - .15, v + .15, .4, .45, [112, 82, 54], [140, 104, 70]); for (const u of [-.8, .8]) propLineR(x, y, a, [[u, 0, 0], [u, 0, .7]], [70, 60, 50], .1); return; }
+  if (o.k === 'bleacher') { const L = (o.len || 30) / 2; for (let r = 0; r < 5; r++) propBoxR(x, y, a, -L, L, -r * 1.0 - 1, -r * 1.0, 0, .45 + r * .45, [150, 152, 156], [196, 198, 202]);
+    for (let u = -L; u <= L + .01; u += 8) propLineR(x, y, a, [[u, -5, 0], [u, -5, 3.2]], [110, 112, 116], .1); propLineR(x, y, a, [[-L, -5, 3.2], [L, -5, 3.2]], [110, 112, 116], .1); return; }
   if (o.k === 'bench') { propBoxR(x, y, a, -.9, .9, -.25, .25, .38, .46, [107, 79, 54], [138, 106, 74]); propBoxR(x, y, a, -.9, .9, .22, .3, .46, .9, [94, 69, 48], [123, 93, 64]); for (const u of [-.8, .8]) propLineR(x, y, a, [[u, 0, 0], [u, 0, .4]], [51, 48, 44], .08); return; }
   if (o.k === 'swing') { const fr = [47, 111, 158]; for (const u of [-2.2, 2.2]) propLineR(x, y, a, [[u, -.9, 0], [u, 0, 2.4], [u, .9, 0]], fr, .14); propLineR(x, y, a, [[-2.2, 0, 2.4], [2.2, 0, 2.4]], fr, .14);
     for (const u of [-1, 1]) { const sw = Math.sin(simT * 1.4 + u) * .25; propLineR(x, y, a, [[u - .25, 0, 2.4], [u - .25, sw, .5]], [138, 138, 138], .05); propLineR(x, y, a, [[u + .25, 0, 2.4], [u + .25, sw, .5]], [138, 138, 138], .05); propBoxR(x, y, a, u - .3, u + .3, sw - .15, sw + .15, .45, .52, [34, 34, 34], [196, 60, 50]); } return; }
@@ -4025,7 +4068,7 @@ function routeInfo() {
 }
 // ---------- the full map: wheel or buttons to zoom, drag to pan, click to set a route ----------
 const MAPCAT = {
-  home: { c: '#5aa05a', t: 'Home' }, work: { c: '#d6a347', t: 'Work' }, cafe: { c: '#9a6a44', t: 'Cafe' }, bar: { c: '#c78a2c', t: 'Bar' }, lounge: { c: '#8a5cb8', t: 'Cocktail and wine bar' },
+  home: { c: '#5aa05a', t: 'Home' }, college: { c: '#7a6fb0', t: 'College' }, work: { c: '#d6a347', t: 'Work' }, cafe: { c: '#9a6a44', t: 'Cafe' }, bar: { c: '#c78a2c', t: 'Bar' }, lounge: { c: '#8a5cb8', t: 'Cocktail and wine bar' },
   restaurant: { c: '#c0504a', t: 'Restaurant' }, takeout: { c: '#e07b2e', t: 'Takeout' }, club: { c: '#c8458e', t: 'Nightclub' }, dealer: { c: '#3f7fc4', t: 'Car dealer' }, parking: { c: '#2f6fd0', t: 'Parking' }, shop: { c: '#3a9a8a', t: 'Shop, opens later' } };
 const VK2 = { cafe: 'cafe', bar: 'bar', studentbar: 'bar', sportsbar: 'bar', cocktail: 'lounge', winebar: 'lounge', restaurant: 'restaurant', fine: 'restaurant', seafood: 'restaurant', cheapeats: 'takeout', takeout: 'takeout', foodcourt: 'takeout', fastfood: 'takeout', nightclub: 'club', club: 'club' };
 function doorCat(d) { if (window.mapRole) { const r = window.mapRole(d); if (r) return r; if (d.k === 'home' || d.to === 'house' || d.k === 'work' || d.to === 'lobby') return 'none'; } if (d.k === 'home' || d.to === 'house') return 'home'; if (d.k === 'work' || d.to === 'lobby') return 'work'; if (d.k === 'dealer' || d.dealer) return 'dealer'; return d.vk || VK2[d.use || d.venue] || 'shop'; }
@@ -5428,7 +5471,20 @@ function buildHallGrad(ox) { const I = hallShell('Great Hall', ox);
   staff(I, 'hall', 15.0, 2.6, 0, 1, 'The chancellor.'); I.guests = []; { const Q = mulberry(4242); for (let r = 0; r < 4; r++) for (const side of [-1, 1]) for (let c = 0; c < 8; c++) { if (Q() < .3) continue; const s = { x: 15 + side * (2.0 + c * .9), y: 11.5 + r * 1.3 - .05, z: .48, hx: 0, hy: -1 }; const p = roomNPC(I, null, Q() < .5 ? 'suit' : 'coat', {}, null, null, { sit: s }); I.npcs.push(p); } }
   return I; }
 
-const VBUILD = { cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
+// the Student Hub, 26 x 14: the campus cafeteria. Servery and coffee bar along the back, dining tables, and a lounge with sofas, a TV and a pool table
+function buildHub(ox) { const I = vroom('Student Hub', ox, 26, 14, { door: [11.5, 14.5], wh: 3.6, wallC: [206, 198, 184], floors: [{ x0: 0, y0: 0, x1: 16, y1: 14, m: 'latte', like: 'oak' }, { x0: 16, y0: 0, x1: 26, y1: 14, m: 'gcarpet' }], winE: [[3, 11]], winW: [[3, 11]] });
+  svcF(I, 'counter2', 6.5, 1.3, { rot: 2, w: 9.0, d: .8, col: [176, 150, 118], top: [92, 84, 76], reg: 1.4 }, 'Get food at the servery', 'hub');
+  svcF(I, 'counter2', 20.0, 1.3, { rot: 2, w: 5.0, d: .75, col: [120, 84, 60], top: [60, 54, 50], espresso: 0 }, 'Get a coffee', 'hubcoffee');
+  staff(I, 'cafe', 4.0, .45, 0, 1, 'Servery staff.'); staff(I, 'cafe', 9.0, .45, 0, 1, 'Servery staff.'); staff(I, 'cafe', 20.0, .45, 0, 1, 'Barista.');
+  F(I, 'vending', 24.9, 1.0, {}); F(I, 'vending', 25.4, 3.0, { rot: 3 });
+  for (const x of [2.6, 6.2, 9.8, 13.4]) for (const y of [4.8, 8.0, 11.2]) { F(I, 'table', x, y, { w: 1.8, d: .9, col: [150, 112, 70] }); for (const u of [-.45, .45]) { F(I, 'chair', x + u, y - .78, { rot: 2, col: [70, 110, 150] }); F(I, 'chair', x + u, y + .78, { rot: 0, col: [70, 110, 150] }); } }
+  F(I, 'rug', 21.0, 10.6, { w: 6.0, d: 4.2, col: [90, 70, 110] });
+  F(I, 'sofa', 21.0, 10.2, { w: 2.8, rot: 2, col: [70, 92, 120] }); F(I, 'sofa', 18.2, 11.6, { w: 1.6, rot: 1, col: [70, 92, 120] }); F(I, 'sofa', 23.8, 11.6, { w: 1.6, rot: 3, col: [70, 92, 120] });
+  svcF(I, 'tvunit', 21.0, 13.6, { w: 2.4, rot: 0 }, 'Hang out in the lounge', 'hang');
+  svcF(I, 'pooltable', 21.0, 6.0, {}, 'Play a game of pool', 'pool');
+  for (const [x, y] of [[.5, 13.4], [15.6, 13.4], [25.4, 13.4], [16.4, .5]]) F(I, 'plant', x, y, {});
+  patrons(I, .5, ['casual', 'casual', 'coat']); return I; }
+const VBUILD = { hub: buildHub, cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
 const VORDER = Object.keys(VBUILD);
 const _interiorFor0 = interiorFor;
 interiorFor = function (key) { if (VBUILD[key]) { if (!INTERIORS[key]) INTERIORS[key] = VBUILD[key](24000 + VORDER.indexOf(key) * 1000); return INTERIORS[key]; } return _interiorFor0(key); };
@@ -8803,6 +8859,12 @@ window.GAME = (() => {
   function tutRob() { }
   function tutDone(k) { const C = S && S.col; if (!C) return; C.tips = C.tips || {}; C.tips[k] = 'done'; }
   // the furniture you use at college
+  // the lounge at the Student Hub: an hour with whoever is around. Sometimes you leave with a new number
+  function hubHang() { const p = CR.parts(S.time);
+    menu('The lounge', 'Sofas, a TV nobody controls, and people putting off their reading.', [
+      { t: 'Talk to whoever is around', s: 'An hour. Mood up, and you might meet someone', fn: () => { closeMenu(); ffwd(60, { label: 'Hanging out at the Hub', each: m => need('mood', m / 60 * 6) }).then(() => {
+        const cand = (INSIDE && INSIDE.npcs || []).filter(n => n.patron && !n.cid); if (cand.length && Math.random() < .45) { const n = cand[Math.floor(Math.random() * cand.length)]; if (!n.name) { n.uid = n.uid != null ? n.uid : Math.floor(Math.random() * 1e6); ensureNPC(n); } n.job = 'Student, final year'; window.onTalkContact && window.onTalkContact(n); toast(`You got talking to ${n.name || 'someone from your year'} and swapped numbers.`, 4); } else toast('Good hour. Nobody new, but you feel better.', 3); }); } },
+      { t: 'Watch whatever is on TV', s: 'An hour, mood up a little', fn: () => { closeMenu(); ffwd(60, { label: 'Watching TV at the Hub', each: m => need('mood', m / 60 * 3) }); } }]); }
   function colSvc(f) { const k = f.ck;
     if (k === 'lecture') return lecture(); if (k === 'exam') return sitExam();
     if (k === 'bed') { if (!isCol()) return toast('Not your room any more.', 2); tutDone('sleep'); return colBed(); }
@@ -8880,6 +8942,8 @@ window.GAME = (() => {
   const libraryDoor = placeDoor(buildings.find(b => b.name === 'College Library'), { k: 'place', to: 'library', name: 'College Library', sub: 'Open 7 am to 11 pm' });
   const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures from 8 am to 8 pm' });
   const dormDoor = placeDoor(buildings.find(b => b.name === 'Residence Hall'), { k: 'place', to: 'dorm', name: 'Residence Hall', sub: 'Residents only' });
+  const hubDoor = placeDoor(buildings.find(b => b.name === 'Student Hub'), { k: 'place', to: 'hub', name: 'Student Hub', sub: 'Cafeteria, coffee and the student lounge', vk: 'cafe', front: true });
+  for (const d of [hallDoor, libraryDoor, lectureDoor, dormDoor]) if (d) d.vk = 'college';
   // every campus door gets its own short path onto the campus network
   if (typeof CAMPUS !== 'undefined' && CAMPUS) for (const d of DOORS) CAMPUS.linkDoor(d);
 
@@ -8919,8 +8983,8 @@ window.GAME = (() => {
   // which inside a door leads to, whether it is open, and how busy it is at this hour
   const intKey = d => d.k === 'venue' ? ({ cafe: 'cafe', bar: 'bar', lounge: 'lounge', restaurant: 'rest', takeout: 'slice', club: 'club' })[d.vk] : d.k === 'store' ? ({ gym: 'gym', super: 'market', conv: 'conv' })[d.sk] : d.k === 'dealer' ? 'dealer' : d.k === 'place' ? (d.to === 'hall' ? hallKey() : d.to) : null;
   const placeOpen = d => { const h = gHour(), vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23);
-    if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
-  const BUSY = { cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
+    if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hub') return h >= 7 && h < 22; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
+  const BUSY = { hub: h => h >= 11.5 && h < 14 ? .9 : h >= 17 && h < 20 ? .7 : .45, cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
     slice: h => h >= 21 || h < 3 ? .85 : h >= 11 && h < 14 ? .65 : .3, club: h => h >= 22 || h < 2 ? .95 : .45, gym: h => h >= 6 && h < 9 ? .75 : h >= 17 && h < 20 ? .85 : .35, market: h => h >= 17 && h < 19 ? .85 : h >= 10 && h < 17 ? .6 : .3,
     conv: h => h >= 7 && h < 22 ? .55 : .2, hospital: () => .65, hall: h => (h >= 7.5 && h < 9) || (h >= 12 && h < 14) || (h >= 18 && h < 20) ? .8 : .15, library: h => h >= 9 && h < 22 ? .6 : .2, dealer: h => h >= 10 && h < 17 ? .55 : .3, lecture: h => h >= 8 && h < 21 ? .85 : .05, dorm: h => h >= 8 && h < 23 ? .5 : .15, hallexam: () => 1, hallgrad: () => 1 };
   function crowd() { const I = INSIDE, room = roomKey(); if (!I || !BUSY[room]) return; const b = BUSY[room](gHour());
@@ -8937,6 +9001,9 @@ window.GAME = (() => {
     if (f.sk === 'darts') return menu('Dartboard', 'The chalkboard says 501.', [{ t: 'Throw a few rounds', s: 'Free, 20 minutes', fn: buy(0, 20, { need: { mood: 4 } }, 'Two tons and a bounce-out.') }]);
     if (f.sk === 'listen') return menu('Piano', 'Standards, played low.', [{ t: 'Sit and listen for a while', s: 'Free, half an hour, mood up', fn: buy(0, 30, [{ need: { mood: 7 } }, { need: { energy: 2 } }], 'The pianist plays something slow and you forget the day.') }]);
     if (f.sk === 'stretch') return menu('Stretching mats', 'Foam rollers and a mirror.', [{ t: 'Stretch it out', s: 'Free, 20 minutes, mood up', fn: buy(0, 20, [{ need: { mood: 4 } }, { need: { energy: -2 } }], 'Loosened up.') }]);
+    if (f.sk === 'hub') return menu('The servery', 'Trays, a queue and the smell of fries.', [{ t: 'Burger and fries', s: '$8, fills you up', fn: buy(800, 20, { need: { hunger: -40 } }, 'A burger the size of your fist and too many fries.') }, { t: 'Salad bowl', s: '$7, light but filling', fn: buy(700, 15, { need: { hunger: -30, mood: 1 } }, 'Greens, grains and a lot of dressing.') }, { t: 'Slice of pizza', s: '$3, quick', fn: buy(300, 8, { need: { hunger: -15 } }, 'Lukewarm. Still good.') }]);
+    if (f.sk === 'hubcoffee') return menu('Coffee bar', 'A chalkboard of drinks nobody can pronounce.', [{ t: 'Flat white', s: '$4, a lift', fn: buy(400, 8, { need: { energy: 10 } }, 'Strong enough to get you through the afternoon.') }, { t: 'Iced latte and a cookie', s: '$6', fn: buy(600, 12, { need: { energy: 8, hunger: -8, mood: 2 } }, 'Sugar and caffeine. The student diet.') }]);
+    if (f.sk === 'hang') return hubHang();
     if (f.sk === 'hall') return menu('Servery', 'Trays, steam and a long queue.', [{ t: 'A hot plate', s: '$9, fills you up', fn: buy(900, 25, { need: { hunger: -40 } }, 'Roast, potatoes and too much gravy.') }, { t: 'Tea and a muffin', s: '$4', fn: buy(400, 10, [{ need: { hunger: -10 } }, { need: { energy: 4 } }], 'Tea and a muffin.') }]);
     if (f.sk === 'nurse') return toast('The nurses are flat out. Reception and triage can help you.', 3);
     if (f.sk === 'help') return toast('The librarian points you to the carrels by the east windows. Quietest seats in the building.', 3.5);
