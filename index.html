@@ -7059,14 +7059,39 @@ window.GAME = (() => {
       + (c.locked || mine ? '' : sent ? '<span>Applied</span>' : `<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="phbtn" data-act="apply:${j.id}">Apply</button><span>${f > .65 ? 'Good chance' : f > .35 ? 'Worth a try' : 'Long shot'}</span></div>`) + '</div>'; }
   const jobFit = j => { const c = coById(j.co), J = S.player.job, mg = gateMargin(j.co, j.level), exp = bestLevel(J) + (J.co && coById(J.co).small && !c.small ? -1 : 0), d = Math.floor(S.time / 1440);
     let p = .7 + Math.max(-3, Math.min(1, mg / 6)) * .2 - Math.max(0, j.level - 1 - exp) * .35 + ((J.perf || 60) - 60) / 120 - (J.firedAt != null && d - J.firedAt < 60 ? .3 : 0) - (c.small ? -.1 : 0); return clampv(p, .05, .95); };
-  function applyJob(id) { const j = (S.jobs || []).find(q => q.id === id); if (!j) return; if (S.apps.some(a => a.co === j.co && ['sent', 'interview', 'offer'].includes(a.status))) return toast('You already have an application in with them.', 3);
-    S.apps.unshift({ id: 'a' + Date.now().toString(36), job: j.id, co: j.co, level: j.level, t: S.time, status: 'sent', reply: S.mode === 'college' ? S.time + 1440 * 2 : S.time + 1440 * (1 + Math.floor(Math.random() * 3)) + Math.round(Math.random() * 400) }); toast(S.mode === 'college' ? `Application sent to ${coById(j.co).name}. Replies come in over the week.` : `Application sent to ${coById(j.co).name}. They usually reply within a few days.`, 3.5); }
+  // bigger and more prestigious firms have more applicants to get through, so they reply later. In college a playable day is a week
+  function replyDelay(co) { const pr = prestigeOf(co), r = Math.random();
+    if (S.mode === 'college') return 1440 * (pr > 1.1 ? 14 + (r < .5 ? 0 : 7) : pr < .9 ? 2 : r < .5 ? 2 : 9) + Math.round(Math.random() * 300);
+    return 1440 * (pr > 1.1 ? 5 + Math.floor(r * 5) : pr < .9 ? 1 + Math.floor(r * 2) : 2 + Math.floor(r * 3)) + Math.round(Math.random() * 400); }
+  // travel between two firms, by cab, plus time to get in and out of the buildings
+  const ivDoor = co => DOORS.find(q => q.k === 'hq' && q.co === co);
+  function ivTravel(a, b) { const A = ivDoor(a), B = ivDoor(b); if (!A || !B) return 30; return Math.round(Math.hypot(A.x - B.x, A.y - B.y) * 1.3 / 1000 / 22 * 60) + 15; }
+  const IV_LEN = 60;
+  // the first time on or after `from` that leaves room for the interview itself and the trip to and from any other one already booked
+  function ivSlot(a, from) { const others = S.apps.filter(q => q !== a && ['invited', 'interview'].includes(q.status) && q.at);
+    const college = S.mode === 'college', times = college ? [570, 660, 750, 840, 930, 1020, 1110] : [480, 750, 1065];
+    let d = Math.floor(from / 1440);
+    for (let n = 0; n < 40; n++, d++) { if (!college && !tradingDay(d)) continue; if (college && CR.parts(d * 1440).dow !== 1) continue;
+      for (const m of times) { const t = d * 1440 + m; if (t < from) continue;
+        if (others.every(q => Math.abs(q.at - t) >= IV_LEN + ivTravel(a.co, q.co))) return t; } }
+    return null; }
+  function ivInvite(a, again) { const c = coById(a.co), L = ladderFor(a.co)[a.level]; a.status = 'invited'; a.reply2 = S.time;
+    S.mail = S.mail || []; S.mail.unshift({ t: S.time, app: a.id, read: false, subj: `${c.name}: interview`, text: again ? `No problem. How about ${dayWord(a.at)} at ${CR.fmtTime(a.at)} instead? Still in ${towerName(a.co)}.` : `Thanks for applying for ${L.t}. Could you come in ${dayWord(a.at)} at ${CR.fmtTime(a.at)}? We are in ${towerName(a.co)}. Please confirm or let us know if another time suits.` });
+    if (S.mail.length > 40) S.mail.length = 40; CR.note(S, `${c.name} invited you to interview.`); phoneBadge(); toast(`${c.name} wants to interview you. Reply in Messages.`, 5); }
+  function ivReply(id, yn) { const a = S.apps.find(q => q.id === id); if (!a || a.status !== 'invited') return; const c = coById(a.co);
+    if (yn === 'yes') { a.status = 'interview'; toast(`Confirmed. ${c.name}, ${dayWord(a.at)} at ${CR.fmtTime(a.at)}.`, 3.5); }
+    else if (yn === 'no') { a.status = 'declined'; toast(`You turned down the interview at ${c.name}.`, 3); }
+    else { if ((a.moves || 0) >= 2) return toast(`${c.name} cannot offer another time. Take this one or turn it down.`, 3.5); const t = ivSlot(a, a.at + IV_LEN);
+      if (t == null) return toast('They have no other times free.', 3); a.moves = (a.moves || 0) + 1; a.at = t; ivInvite(a, true); } }
+  function applyJob(id) { const j = (S.jobs || []).find(q => q.id === id); if (!j) return; if (S.apps.some(a => a.co === j.co && ['sent', 'invited', 'interview', 'offer'].includes(a.status))) return toast('You already have an application in with them.', 3);
+    S.apps.unshift({ id: 'a' + Date.now().toString(36) + '-' + (S.appN = (S.appN || 0) + 1), job: j.id, co: j.co, level: j.level, t: S.time, status: 'sent', reply: S.time + replyDelay(j.co) }); const pr = prestigeOf(j.co); toast(`Application sent to ${coById(j.co).name}. ${pr > 1.1 ? 'A firm this size gets a lot of applicants, so expect a slow reply.' : pr < .9 ? 'Smaller firms tend to reply quickly.' : 'Expect a reply in a while.'}`, 3.5); }
   // replies arrive by email; an interview is booked before or after work on the next weekday
   function checkApps() { if (!S.apps) return; const d = Math.floor(S.time / 1440);
     for (const a of S.apps) { const c = coById(a.co), L = ladderFor(a.co)[a.level];
-      if (a.status === 'sent' && S.time >= a.reply) { if (Math.random() < jobFit(a) + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * .12 : 0)) { let dd = d + 1; while (!tradingDay(dd)) dd++; a.at = dd * 1440 + (Math.random() < .5 ? 480 : 1065); if (S.mode === 'college') { const p0 = CR.parts(S.time); const day0 = p0.dow === 1 && p0.h < 10 ? d : d + ((8 - p0.dow) % 7 || 7), taken = S.apps.filter(q => q !== a && q.status === 'interview' && Math.floor(q.at / 1440) === day0).length; a.at = day0 * 1440 + [11 * 60 + 30, 14 * 60, 16 * 60 + 30, 18 * 60][Math.min(3, taken)]; } a.status = 'interview';
-          workMail(`${c.name}: interview`, `Thanks for applying for ${L.t}. Could you come in ${dayWord(a.at)} at ${CR.fmtTime(a.at)}? We are in ${towerName(a.co)}.`); toast(`${c.name} wants to interview you, ${dayWord(a.at)} at ${CR.fmtTime(a.at)}.`, 5); }
+      if (a.status === 'sent' && S.time >= a.reply) { if (Math.random() < jobFit(a) + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * .12 : 0)) { const t = ivSlot(a, S.mode === 'college' ? S.time + 240 : (d + 1) * 1440); if (t != null) { a.at = t; ivInvite(a); } else { a.status = 'rejected'; workMail(`${c.name}: your application`, 'Thank you for applying. We have filled our interview slots for this round.'); } }
         else { a.status = 'rejected'; workMail(`${c.name}: your application`, `Thank you for applying for ${L.t}. We have decided not to take your application further.`); } }
+      // an invite needs an answer a couple of hours before the slot, or they give it to someone else
+      if (a.status === 'invited' && S.time > a.at - 120) { a.status = 'lapsed'; workMail(`${c.name}: interview`, 'We did not hear back from you, so we have given the slot to another candidate.'); }
       if (a.status === 'interview' && S.time > a.at + 30) { a.status = 'missed'; workMail(`${c.name}: missed interview`, 'We expected you this morning and did not hear from you. We will not be taking your application further.'); }
       if (a.status === 'interview' && !a.warned && a.at - S.time < 75 && a.at > S.time) { a.warned = true; toast(`Interview at ${c.name} at ${CR.fmtTime(a.at)}, in ${towerName(a.co)}.`, 5); }
       if (a.status === 'offer' && S.time > a.until) { a.status = 'lapsed'; workMail(`${c.name}: offer withdrawn`, 'We did not hear back, so the offer has lapsed.'); } } }
@@ -7096,7 +7121,7 @@ window.GAME = (() => {
   function acceptOffer(id) { const a = S.apps.find(q => q.id === id); if (!a || a.status !== 'offer') return; const J = S.player.job, c = coById(a.co), L = ladderFor(a.co)[a.level]; let d = Math.floor(S.time / 1440) + 3; while (!tradingDay(d)) d++; if (S.mode === 'college') d = Math.floor(JOBSTART / 1440);
     if (J.co) CR.note(S, `Handed in notice at ${empName()}.`); J.best = bestLevel(J); a.status = 'accepted';
     Object.assign(J, { lad: undefined, pto: 1, leave: [], unplanned: 0, co: a.co, employer: c.name, level: a.level, perf: 60, shiftsAt: 0, since: d, roleSince: d, lastShiftDay: d - 1, miss: 0, warns: [], startDay: d, lastCo: a.co, firedAt: J.firedAt });
-    for (const o of S.apps) if (o !== a && ['sent', 'interview', 'offer'].includes(o.status)) o.status = 'withdrawn';
+    for (const o of S.apps) if (o !== a && ['sent', 'invited', 'interview', 'offer'].includes(o.status)) o.status = 'withdrawn';
     workMail(`${c.name}: welcome`, `Welcome aboard as ${L.t}. Your first day is ${CR.fmtDate(d * 1440)} at 9:00 in ${towerName(a.co)}.`, true); toast(`You accepted ${c.name}'s offer. You start ${CR.fmtDate(d * 1440)} at 9:00 in ${towerName(a.co)}.`, 6); }
   function resign() { const J = S.player.job; if (!J.co) return; CR.note(S, `Resigned from ${empName()}.`); J.best = bestLevel(J); J.lastCo = J.co; J.co = null; J.employer = null; toast('You resigned. Look for your next role on the Jobs app.', 5); }
   async function fired(why) { const J = S.player.job; if (!J.co) return; const nm = empName(), bn = bossName(); J.best = Math.max(0, bestLevel(J) - 1); J.lastCo = J.co; J.co = null; J.employer = null; J.firedAt = Math.floor(S.time / 1440); J.warns = [];
@@ -8141,7 +8166,7 @@ window.GAME = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const relWord = r => r <= -40 ? 'Dislikes you' : r <= -10 ? 'Cool toward you' : r < 15 ? 'Acquaintance' : r < 40 ? 'Friendly' : r < 70 ? 'Good terms' : 'Close';
   const contactList = () => [{ cid: 'rob', name: 'Rob', job: 'Housemate', rel: S.rels.rob.score, rob: true }, ...Object.values(S.contacts)].map(c => c.rob ? c : Object.assign({}, c));
-  const unread = () => S.msgs.filter(m => !m.me && !m.read).length + (S.mail || []).filter(m => !m.read && !m.emp).length;
+  const unread = () => { const ids = new Set(contactList().map(c => c.cid)); return S.msgs.filter(m => !m.me && !m.read && ids.has(m.cid)).length + (S.mail || []).filter(m => !m.read && !m.emp).length; };
   // too long without food: you collapse, lose the afternoon and get a bill
   async function faint() { const N = S.player.needs; N.health = 45; N.hunger = 35; N.energy = Math.max(N.energy, 40); await fadeTo('You collapse', 'You wake up at City General Hospital', () => { const t0 = S.time; CR.passMinutes(S, 240); dailyThings(t0, S.time); wakeInWard(); }, 1400);
     S.player.bank -= 45000; txn('Urgent care bill', -45000); need('mood', -15); CR.note(S, 'Collapsed from hunger. Urgent care, $450.'); toast('You come round in the ward. Low blood sugar, the doctor says. Eat properly. The visit cost $450 after insurance. Your car is where you left it.', 6); }
@@ -8241,7 +8266,10 @@ window.GAME = (() => {
     else if (app === 'messages') { title = 'Messages'; const seen = new Set(), rows = [];
       for (const m of S.msgs) { if (seen.has(m.cid)) continue; seen.add(m.cid); const c = contactList().find(q => q.cid === m.cid); if (!c) continue; const n = S.msgs.filter(q => q.cid === m.cid && !q.me && !q.read).length;
         rows.push(`<button class="phrow" data-go="contacts:${m.cid}"><b>${esc(c.name)}${n ? ` <em class="dot">${n}</em>` : ''}</b><span>${m.me ? 'You: ' : ''}${esc(m.text)}</span></button>`); }
-      html = rows.join('') || '<p class="phnote">No messages yet.</p>'; }
+      // email from recruiters and employers lands here too, so everything that raises the badge is readable in one place
+      const ml = (S.mail || []).filter(m => !m.emp).slice(0, 12), mrows = ml.map(m => { const ap = m.app && S.apps.find(q => q.id === m.app), live = ap && ap.status === 'invited' && S.mail.find(q => q.app === m.app) === m; return `<div class="phrow" style="cursor:default"><span>${m.read ? '' : '<em class="dot">new</em> '}${dayWord(m.t)}, ${CR.fmtTime(m.t)}</span><b>${esc(m.subj)}</b><span style="white-space:normal">${esc(m.text)}</span>${live ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="phbtn" data-act="iv:${ap.id}.yes">Accept</button><button class="phbtn" data-act="iv:${ap.id}.alt">Ask for another time</button><button class="phbtn" data-act="iv:${ap.id}.no">Decline</button></div>` : ap && m === S.mail.find(q => q.app === m.app) ? `<span>${ap.status === 'interview' ? 'Confirmed' : ap.status === 'declined' ? 'You declined' : ap.status === 'lapsed' ? 'Slot given away' : ''}</span>` : ''}</div>`; });
+      for (const m of ml) m.read = true; setTimeout(phoneBadge, 0);
+      html = (mrows.length ? '<p class="phsec">Email</p>' + mrows.join('') : '') + (rows.length ? (mrows.length ? '<p class="phsec">Texts</p>' : '') + rows.join('') : '') || '<p class="phnote">No messages yet.</p>'; }
     else if (app === 'taxi') { title = 'Taxi'; const T = S.taxi;
       if (T) { const st = T.state === 'here' ? 'Your cab is waiting at the kerb. Walk up to it to get in.' : `On its way, about ${Math.max(1, T.eta - S.time)} min.`;
         html = `<div class="phbal"><span>Booked to</span><b>${esc(T.to.name)}</b><span>${st}</span><b></b></div><button class="phbtn" data-act="taxicancel">${T.state === 'here' ? `Cancel, ${money(TAXI.noshow)} fee` : 'Cancel booking'}</button>`; }
@@ -8340,7 +8368,7 @@ window.GAME = (() => {
       html = (live.length ? '<p class="phsec">Your applications</p>' + live.map(a => { const c = coById(a.co), L = ladderFor(a.co)[a.level]; return `<div class="phrow" style="cursor:default"><b>${esc(L.t)}, ${esc(c.name)}</b><span style="white-space:normal">${esc(st(a))}</span>${a.status === 'offer' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><button class="phbtn" data-act="offer:${a.id}.yes">Accept, ${salary(L.pay * 100)}</button><button class="phbtn" data-act="offer:${a.id}.no">Decline</button></div>` : ''}</div>`; }).join('') : '')
         + '<p class="phsec">Openings this week</p>' + ((S.jobs || []).filter(j => j.closes > d && !coById(j.co).nohire).sort((a, b) => (coById(a.co).locked ? 1 : 0) - (coById(b.co).locked ? 1 : 0) || jobFit(b) - jobFit(a)).map(j => jobAd(j)).join('') || '<p class="phnote">Nothing this week. New roles are posted on Mondays.</p>')
         + '<p class="phnote">Interviews are at the company’s tower, before or after work. Look smart and arrive on time.</p>' + gigSection()
-        + (() => { const ml = (S.mail || []).filter(m => !m.emp).slice(0, 12); for (const m of ml) m.read = true; setTimeout(phoneBadge, 0); return ml.length ? '<p class="phsec">Email from employers</p>' + ml.map(m => `<div class="phrow" style="cursor:default"><span>${dayWord(m.t)}, ${CR.fmtTime(m.t)}</span><b>${esc(m.subj)}</b><span style="white-space:normal">${esc(m.text)}</span></div>`).join('') : ''; })(); }
+; }
     else if (app === 'study') { title = 'Study';
       html = STATS.map(([k, n]) => { const v = stat(k), capped = v >= STUDY_CAP; return `<div class="phrow" style="cursor:default"><b>${n} <span style="float:right">${Math.floor(v)}</span></b>${capped ? '<span>Past what study can teach. Grows on the job.</span>' : `<div style="display:flex;gap:8px;margin-top:6px"><button class="phbtn" data-act="study:${k}.1">1 hour</button><button class="phbtn" data-act="study:${k}.3">3 hours</button></div>`}</div>`; }).join('')
         + `<p class="phnote">0 is a layman, about 20 a new graduate, 100 a top CEO. Study takes a stat to ${STUDY_CAP}. Past that it grows from work, and every point costs more than the last.</p>`; }
@@ -8376,6 +8404,7 @@ window.GAME = (() => {
     if (k === 'marg') { if (arg === 'on') { S.acct.margin = true; toast('Margin account open. You can now borrow against your shares and sell short.', 3.5); } else if (!S.acct.loan && !Object.values(S.port).some(h => h.q < 0)) { S.acct.margin = false; toast('Margin account closed.', 2.5); } return refreshApps(); }
     if (k === 'repay') { const a = Math.min(dollars(OF.rep) || 0, S.acct.loan, Math.max(0, S.player.bank)); if (!(a > 0)) return toast('Enter an amount you have in the bank.', 2.5); S.player.bank -= a; S.acct.loan -= a; txn('Margin loan repaid', -a); OF.rep = ''; toast(`Repaid ${money(a)}.`, 2.5); return refreshApps(); }
     if (k === 'apply') { applyJob(arg); return refreshApps(); }
+    if (k === 'iv') { const [id, yn] = arg.split('.'); ivReply(id, yn); return refreshApps(); }
     if (k === 'offer') { const [id, yn] = arg.split('.'), a = S.apps.find(q => q.id === id); if (a && yn === 'yes') acceptOffer(id); else if (a) { a.status = 'declined'; toast('Offer declined.', 2.5); } return refreshApps(); }
     if (k === 'resign') { if (arg === '1') S.resignAsk = Math.floor(S.time / 1440); else { S.resignAsk = -1; if (arg === '2') resign(); } return refreshApps(); }
     if (k === 'ipo') { const I = S.mkt.ipo, amt = dollars(OF.ipoamt); if (!I || Math.floor(S.time / 1440) > I.close) return toast('Applications have closed.', 2.5); if (!(amt >= 50000)) return toast('The minimum is $500.', 2.5); if (S.player.bank < amt) return toast('Not enough in your bank account.', 2.5);
