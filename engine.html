@@ -4500,7 +4500,14 @@ function mkInterior(def) {
   for (const w of I.walls) { w.h = w.h || def.wallH || 2.7; I.solids.push(w); }
   return I;
 }
-function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); const S = FURN[t]; if (S && (S.solid !== false || o.solid)) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push({ x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
+// anything placed a few cm into a wall is moved out until it sits flush, so no piece of furniture ever shares space with a wall
+function settleOffWalls(I, f) { const S = FURN[f.t]; if (!S || !I.walls || f.t === 'glasswall' || f.t === 'dartboard' || f.t === 'rug' || S.h < .15) return;
+  const [w0, d0] = S.size(f), odd = f.rot === 1 || f.rot === 3, hw = (odd ? d0 : w0) / 2, hd = (odd ? w0 : d0) / 2;
+  for (let pass = 0; pass < 4; pass++) { let moved = false; for (const W of I.walls) { const px = Math.min(f.x + hw, W.x1) - Math.max(f.x - hw, W.x0), py = Math.min(f.y + hd, W.y1) - Math.max(f.y - hd, W.y0);
+    if (px <= 0 || py <= 0) continue;
+    // push across the wall's thin side, never along its length
+    if (W.x1 - W.x0 < W.y1 - W.y0) { if (px <= .7) { f.x += f.x < (W.x0 + W.x1) / 2 ? -px : px; moved = true; } } else if (py <= .7) { f.y += f.y < (W.y0 + W.y1) / 2 ? -py : py; moved = true; } } if (!moved) break; } }
+function F(I, t, x, y, o = {}) { const f = { t, x, y, rot: 0, ...o }; I.furn.push(f); settleOffWalls(I, f); x = f.x; y = f.y; const S = FURN[t]; if (S && (S.solid !== false || o.solid)) { const [w, d] = S.size(f); const odd = f.rot === 1 || f.rot === 3, rw = odd ? d : w, rd = odd ? w : d; I.solids.push(f._sol = { x0: x - rw / 2, y0: y - rd / 2, x1: x + rw / 2, y1: y + rd / 2 }); } return f; }
 // furniture: footprint size, height, and a draw function. Dimensions are real-world metres.
 const FURN = {
   bed: { size: f => [f.double ? 1.55 : 1.0, 2.05], h: .55 },
@@ -4558,7 +4565,7 @@ function drawFurn(f) {
     case 'stereo': { fbox(f, 0, 0, .8, .4, 0, .45, [60, 46, 36]); fbox(f, 0, .02, .46, .3, .45, .58, [26, 26, 28]); fbox(f, 0, -.135, .4, .005, .49, .55, f.on ? [120, 220, 150] : [44, 48, 52]); for (const sx of [-1, 1]) { fbox(f, sx * .31, 0, .16, .18, .45, .76, [30, 30, 32]); fbox(f, sx * .31, -.095, .1, .005, .55, .68, f.on ? [70, 70, 76] : [52, 52, 56]); } break; }
     case 'tvunit': { fbox(f, 0, 0, 1.8, .45, 0, .5, [54, 50, 48]); fbox(f, 0, .12, 1.4, .06, .5, 1.3, [18, 18, 20]); fbox(f, 0, .085, 1.34, .005, .54, 1.26, n > .1 ? [70, 110, 160] : [36, 40, 46]); break; }
     case 'fridge': { fbox(f, 0, 0, .75, .7, 0, 1.85, [214, 216, 218], [224, 226, 228]); fbox(f, 0, -.351, .74, .01, 1.2, 1.22, [140, 142, 146]); fbox(f, .28, -.36, .03, .03, .55, 1.1, [120, 122, 126]); fbox(f, .28, -.36, .03, .03, 1.3, 1.65, [120, 122, 126]); if (f.magnets) for (let i = 0; i < 4; i++) fbox(f, -.2 + i * .1, -.355, .05, .01, 1.4 + (i % 2) * .15, 1.45 + (i % 2) * .15, [[200, 60, 60], [60, 120, 200], [220, 190, 60], [80, 160, 90]][i]); break; }
-    case 'counter': { const w = f.w || 2.4; fbox(f, 0, 0, w, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, w + .02, .64, .88, .92, [80, 80, 82], [96, 96, 98]); if (f.kettle) drawCyl(f.x + (f.rot % 2 ? 0 : .5), f.y + (f.rot % 2 ? .5 : 0), .1, .92, 1.15, [60, 62, 66]); if (f.cabinets !== false && !f.wallCut) fbox(f, 0, .2, w, .35, 1.5, 2.3, [210, 206, 198]); break; }
+    case 'counter': { const w = f.w || 2.4; fbox(f, 0, 0, w, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, w + .02, .64, .88, .92, [80, 80, 82], [96, 96, 98]); if (f.kettle) drawCyl(f.x + (f.rot % 2 ? 0 : .5), f.y + (f.rot % 2 ? .5 : 0), .1, .92, 1.15, [60, 62, 66]); if (f.cabinets !== false) fbox(f, 0, .2, w, .35, 1.5, 2.3, [210, 206, 198]); break; }
     case 'stove': { fbox(f, 0, 0, .62, .62, 0, .92, [60, 62, 66], [30, 30, 32]); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const p = f.rot ? [f.x + sy * .14, f.y + sx * .14] : [f.x + sx * .14, f.y + sy * .14]; const q = P(p[0], p[1], .93); ctx.strokeStyle = 'rgba(110,110,110,.9)'; ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.arc(q[0], q[1], k * LS(.93) * .08, 0, TAU); ctx.stroke(); } if (f.pot) drawCyl(f.x - (f.rot % 2 ? 0 : .14), f.y - (f.rot % 2 ? .14 : 0), .12, .93, 1.1, [150, 152, 156]); break; }
     case 'sink': { fbox(f, 0, 0, .9, .62, 0, .88, [204, 200, 192]); fbox(f, 0, 0, .92, .64, .88, .92, [80, 80, 82], [96, 96, 98]); fbox(f, 0, .02, .5, .38, .9, .925, [150, 156, 160], [110, 116, 120]); fbox(f, 0, .27, .04, .04, .92, 1.15, [170, 172, 176]); break; }
     case 'toilet': { fbox(f, 0, .22, .38, .2, 0, .78, [232, 232, 228]); fbox(f, 0, -.05, .36, .48, 0, .42, [236, 236, 232], [210, 214, 216]); break; }
@@ -4826,20 +4833,17 @@ function renderInterior() {
   const add = (b, key, draw, extra) => items.push({ b, key, draw, ...(extra || {}) });
   const bx = (r, z0, z1) => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0, z1 });
   const SEATS = ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'], SLABS = ['desk', 'table', 'workdesk', 'mtable', 'carrel'];
-  // cutaway: a wall with the room on its far side, as seen from the camera, drops to a low kerb so it never hides the room behind it
+  // a wall with the room on its far side, as seen from the camera, turns see-through so it never hides the room behind it.
+  // Nothing is ever removed, and the fade comes in gradually as the camera turns
   const onFloor = (x, y) => I.floors.some(f => x > f.x0 && x < f.x1 && y > f.y0 && y < f.y1);
-  const cuts = [];
   for (const w of I.walls) { const r = wr(w), horiz = w.x1 - w.x0 > w.y1 - w.y0, nu = horiz ? -CT : -ST; let cut = false;
-    if (Math.abs(nu) > .2) { const mx = (w.x0 + w.x1) / 2, my = (w.y0 + w.y1) / 2, o = .8 * Math.sign(nu), L2 = horiz ? w.x1 - w.x0 : w.y1 - w.y0;
+    if (Math.abs(nu) > .15) { const mx = (w.x0 + w.x1) / 2, my = (w.y0 + w.y1) / 2, o = .8 * Math.sign(nu), L2 = horiz ? w.x1 - w.x0 : w.y1 - w.y0;
       for (const t of [.2, .5, .8]) { const px = horiz ? w.x0 + L2 * t : mx + o, py = horiz ? my + o : w.y0 + L2 * t; if (onFloor(px, py)) { cut = true; break; } } }
-    if (cut) cuts.push(w); const wh = cut ? CUTH : w.h; add(bx(r, 0, wh), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => drawIWall(I, w, r, cut), { d: distRect(r) }); }
+    const fade = cut ? .75 * clamp((Math.abs(nu) - .15) / .35, 0, 1) : 0; add(bx(r, 0, w.h), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - fade); try { drawIWall(I, w, r); } finally { ctx.globalAlpha = a0; } }, { d: distRect(r) }); }
   for (const f of I.furn) {
     const S = FURN[f.t], [w0, d0] = S.size(f), [w, d] = rotd(f, w0, d0);
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
-    // things hung on a cut-away wall (wall cabinets, screens, boards) go with it
-    const onCut = cuts.some(c => f.x + w / 2 > c.x0 - .35 && f.x - w / 2 < c.x1 + .35 && f.y + d / 2 > c.y0 - .35 && f.y - d / 2 < c.y1 + .35);
-    if (onCut && (f.z0 || 0) >= 1) continue;
-    const g = { ...f, x: I.ox + f.x, y: I.oy + f.y, wallCut: onCut };
+    const g = { ...f, x: I.ox + f.x, y: I.oy + f.y };
     if (f.t === 'rug' || S.h < .15) { flats.push({ key: screenY(g.x, g.y), draw: () => drawFurn(g) }); continue; }
     const z0 = f.z0 || 0, z1 = f.h && (f.t === 'blk' || f.t === 'tall') ? z0 + f.h : S.h;
     // desks and tables count as their top slab so legs and chairs fit under them, seats count to the cushion so sitters sit on them
@@ -4880,10 +4884,8 @@ function drawFloor(I, f) {
   else { ctx.globalAlpha = .4; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = patFill(TEX.concP, 40); ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   ctx.restore();
 }
-const CUTH = .4;
-function drawIWall(I, w, r, cut) {
+function drawIWall(I, w, r) {
   const h = w.h, col = I.wallC;
-  if (cut) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, CUTH, col, I.wallTop); return; }
   if (!w.ext || !w.win) { drawBox(r.x0, r.y0, r.x1, r.y1, 0, h, col, I.wallTop); return; }
   // exterior wall with window bands: sill below, glass, header above
   const horiz = w.x1 - w.x0 > w.y1 - w.y0;
@@ -5033,7 +5035,7 @@ function buildBar(ox) { const I = vroom('Bar', ox, 18, 12, { door: [6.0, 8.0], w
   for (const x of [3.42, 4.56, 5.7, 6.84, 7.98, 9.1, 10.26, 11.4, 12.5, 13.67]) F(I, 'stool', x, 3.86, { face: [0, -1], col: [150, 80, 70] });
   for (const y of [4.7, 6.5, 8.27, 10.05]) { F(I, 'sofa', .76, y, { w: 1.3, rot: 1, col: [150, 76, 70] }); F(I, 'table', 1.92, y, { w: .9, d: .65, col: [100, 90, 80] }); }
   for (const [x, y] of [[5.47, 6.4], [8.49, 6.4], [5.47, 8.83], [8.49, 8.83]]) { F(I, 'blk', x, y, { w: .8, d: .7, h: 1.05, col: [110, 100, 92], top: [80, 70, 62] }); F(I, 'stool', x, y - .72, { face: [0, 1], col: [160, 170, 130] }); F(I, 'stool', x, y + .72, { face: [0, -1], col: [160, 170, 130] }); }
-  svcF(I, 'pooltable', 13.05, 7.93, {}, 'Play a game of pool', 'pool'); svcF(I, 'dartboard', .12, 2.8, { rot: 1 }, 'Throw some darts', 'darts');
+  svcF(I, 'pooltable', 13.05, 7.93, {}, 'Play a game of pool', 'pool'); svcF(I, 'dartboard', .2, 2.8, { rot: 0 }, 'Throw some darts', 'darts');
   F(I, 'toilet', 17.0, .5); F(I, 'basin', 17.2, 2.2, { rot: 3 });
   staff(I, 'bar', 6.2, 1.9, 0, 1, 'Bartender.'); staff(I, 'bar', 11.5, 1.9, 0, 1, 'Bartender.');
   patrons(I, .75, NIGHT); browsers(I, 3, [[13.05, 9.2], [11.6, 7.9], [10.4, 4.6], [3.5, 5.6], [7.0, 10.6]], NIGHT, 21); return I; }
@@ -5154,7 +5156,7 @@ function buildHall(ox) { const I = vroom('Great Hall', ox, 30, 20, { door: [13.7
 // 12 College Library, 24 x 16: help desk, security gates, study tables, book stacks, quiet carrels, glass group room, mezzanine shelves
 function buildLibrary(ox) { const I = vroom('College Library', ox, 24, 16, { door: [10.67, 13.3], wh: 4.5, wallC: [214, 200, 176], floors: [{ x0: 0, y0: 0, x1: 24, y1: 16, m: 'latte', like: 'oak' }, { x0: 20.35, y0: 0, x1: 24, y1: 3.28, m: 'gcarpet' }], winE: [[4, 12]],
     wH: [[3.28, 21.68, 24]], wV: [[20.35, 0, 3.4]] });
-  F(I, 'backbar', 10.3, .55, { w: 20.1, d: .9, books: true, col: [120, 90, 64] }); F(I, 'hrail', 10.3, 1.2, { w: 20.1 });
+  F(I, 'backbar', 10.18, .55, { w: 20.0, d: .9, books: true, col: [120, 90, 64] }); F(I, 'hrail', 10.18, 1.2, { w: 20.0 });
   for (const x of [3.74, 7.18, 10.58, 14.0, 17.45]) F(I, 'gondola', x, 4.6, { w: .93, d: 5.67, books: true, hh: 1.9 });
   F(I, 'glasswall', 22.9, 3.28, { w: 2.3, d: .06 }); F(I, 'mtable', 22.2, 1.58, { w: 2.0, d: .85 }); for (const x of [21.68, 22.67]) { F(I, 'chair', x, .9, { rot: 2 }); F(I, 'chair', x, 2.3, { rot: 0 }); }
   for (const y of [3.26, 5.15, 7.07, 9.0, 10.9]) { svcF(I, 'carrel', 23.4, y, { rot: 3 }, 'Study at a quiet carrel', 'study'); }
@@ -5221,6 +5223,9 @@ const VBUILD = { cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buil
 const VORDER = Object.keys(VBUILD);
 const _interiorFor0 = interiorFor;
 interiorFor = function (key) { if (VBUILD[key]) { if (!INTERIORS[key]) INTERIORS[key] = VBUILD[key](24000 + VORDER.indexOf(key) * 1000); return INTERIORS[key]; } return _interiorFor0(key); };
+// a last pass once a room is built, for walls added after the furniture: move anything still inside a wall out, collision box with it
+function settleRoom(I) { for (const f of I.furn) { const x = f.x, y = f.y; settleOffWalls(I, f); if (f._sol && (f.x !== x || f.y !== y)) { const dx = f.x - x, dy = f.y - y; f._sol.x0 += dx; f._sol.x1 += dx; f._sol.y0 += dy; f._sol.y1 += dy; } } }
+{ const _iF1 = interiorFor; interiorFor = function (key) { const I = _iF1(key); if (I && !I.settled) { settleRoom(I); I.settled = true; } return I; }; }
 // ================= sound =================
 // Everything here is synthesised in the browser with Web Audio: no sound files yet.
 // Layers: district background beds crossfaded by where you stand, positioned sounds for nearby cars,
@@ -5703,6 +5708,14 @@ function boxOrder(A, B) {
   if (best) return -best; // -1 means A draws first
   if (a.z1 <= b.z0 + e) return -1;
   if (b.z1 <= a.z0 + e) return 1;
+  // the boxes overlap. When the overlap is shallow (furniture a few cm into a wall, a chair tucked under a table), treat them as
+  // touching along the axis they overlap least and order them by that axis, so a long wall can never jump in front of what stands against it
+  const px = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), py = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0), pz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
+  let ax = null, pm = .3;
+  if (px < pm && Math.abs(ST) > .05) { ax = 'x'; pm = px; } if (py < pm && Math.abs(CT) > .05) { ax = 'y'; pm = py; } if (pz < pm) ax = 'z';
+  if (ax === 'x') return ((a.x0 + a.x1) - (b.x0 + b.x1)) * ST < 0 ? -1 : 1;
+  if (ax === 'y') return ((a.y0 + a.y1) - (b.y0 + b.y1)) * CT < 0 ? -1 : 1;
+  if (ax === 'z') return (a.z0 + a.z1) - (b.z0 + b.z1) < 0 ? -1 : 1;
   if (A.d != null && B.d != null) return B.d - A.d < 0 ? -1 : 1;
   return A.key - B.key < 0 ? -1 : 1;
 }
