@@ -6945,7 +6945,7 @@ window.GAME = (() => {
   const stat = k => (S.player.skills && S.player.skills[k]) || 0;
   // each point costs more than the last: half an hour at 0, about 1.4 hours at 30, 2.8 at 50, 5.7 at 70, 11 at 90
   const hrsTo = p => 14.427 * (Math.pow(2, p / 20) - 1), ptsFrom = h => 20 * Math.log2(h / 14.427 + 1);
-  function gainSkill(k, hrs, study, noPrep) { if (study && S.mode === 'college') { if (!noPrep) prep(hrs * 5); hrs *= .3; } const sk = S.player.skills, p = sk[k] || 0; if (study && p >= STUDY_CAP) return 0; let n = Math.min(100, ptsFrom(hrsTo(p) + hrs)); if (study) n = Math.min(n, STUDY_CAP); sk[k] = n; return n - p; }
+  function gainSkill(k, hrs, study, noPrep) { if (study && S.mode === 'college') { if (!noPrep) prep(hrs * 5, k); hrs *= .3; } const sk = S.player.skills, p = sk[k] || 0; if (study && p >= STUDY_CAP) return 0; let n = Math.min(100, ptsFrom(hrsTo(p) + hrs)); if (study) n = Math.min(n, STUDY_CAP); sk[k] = n; return n - p; }
   const ladOf = co => (S.player.job && S.player.job.co === co && S.player.job.lad) || (coById(co) || COS[0]).lad;
   // prestige sets the bar. The top firms ask for more at every step, the challengers ask the standard amount, the small firms ask less
   // company logos, cut from the brand sheets. Main logo is on white, the icon is a rounded tile. Firms without art keep a colored letter tile
@@ -7214,7 +7214,7 @@ window.GAME = (() => {
     const p = CR.parts(S.time), P0 = S.player, N = P0.needs, J = P0.job, L = J && LAD()[J.level];
     const bar = (n, v, c) => `<div class="need">${n}<i><b style="width:${Math.round(v)}%;background:${c || (v < 25 ? 'var(--bad)' : v < 50 ? 'var(--warn)' : 'var(--good)')}"></b></i></div>`;
     const room = roomKey(), where = room ? roomName(room) : (DNAME[districtAt(player.x, player.y)] || '');
-    let jobLine = ''; if (L) { const h = gHour(); jobLine = S.mode === 'college' ? `Final year, week ${S.week || 1} of 12 · study ${Math.round(S.player.study || 0)}${J.co ? ` · offer from ${empName()}` : ''}` : J.co ? `${L.t}, ${empName()}` : S.gig ? `${GIGS[S.gig.id].t}, ${S.gig.name}` : 'Unemployed'; if (J.co && S.mode !== 'college' && isWeekday() && h < 9.25 && J.lastShiftDay !== Math.floor(S.time / 1440) && Math.floor(S.time / 1440) >= (J.startDay || 0) && !(J.leaveUntil > Math.floor(S.time / 1440))) jobLine += ` <span style="color:var(--acc)">· shift at 9:00</span>`; } tutShow();
+    let jobLine = ''; if (L) { const h = gHour(); jobLine = S.mode === 'college' ? `Final year, week ${S.week || 1} of 12${S.col && S.col.classes[colSem() - 1].length ? `<br>Prep ${prepLine()}` : ''}${J.co ? ` · offer from ${empName()}` : ''}` : J.co ? `${L.t}, ${empName()}` : S.gig ? `${GIGS[S.gig.id].t}, ${S.gig.name}` : 'Unemployed'; if (J.co && S.mode !== 'college' && isWeekday() && h < 9.25 && J.lastShiftDay !== Math.floor(S.time / 1440) && Math.floor(S.time / 1440) >= (J.startDay || 0) && !(J.leaveUntil > Math.floor(S.time / 1440))) jobLine += ` <span style="color:var(--acc)">· shift at 9:00</span>`; } tutShow();
     const wx = { clear: 'Clear', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[weather];
     $('ghud').innerHTML = `<div class="t"><span class="clock">${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}</span><span class="date">${CR.fmtDate(S.time)}</span></div>
       <div class="t"><span class="money">${money(P0.cash)}</span><span class="date">Bank ${money(P0.bank)}</span></div>${bar('Energy', N.energy)}${bar('Hunger', N.hunger, N.hunger > 75 ? 'var(--bad)' : N.hunger > 50 ? 'var(--warn)' : 'var(--good)')}${bar('Mood', N.mood)}${N.health != null && N.health < 85 ? bar('Health', N.health) : ''}
@@ -7694,7 +7694,7 @@ window.GAME = (() => {
 
   // Sleep for as long as you choose, half an hour to twelve hours. Every hour asleep restores 12 energy and adds 2 hunger,
   // so seven to eight hours from tired gets you to full, and you can cut a night short to be up early.
-  const study = (k, hrs) => () => { closeMenu(); if (stat(k) >= STUDY_CAP) return toast(`${STATN[k]} is past what books can teach. It grows on the job now.`, 3); const dk = INSIDE && INSIDE.furn.find(f => f.ck === 'desk'), sp = dk ? [dk.x, dk.y + .55] : [10.6, 1.0]; ffwd(hrs * 60, { label: `Studying ${STATN[k].toLowerCase()}`, pose: poseAt(sp[0], sp[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * (1 + (S.owned.lamp ? .12 : 0) + (S.owned.monitor ? .15 : 0)), true); need('energy', -4 * m / 60); } }); };
+  const study = (k, hrs) => () => { closeMenu(); if (stat(k) >= STUDY_CAP && S.mode !== 'college') return toast(`${STATN[k]} is past what books can teach. It grows on the job now.`, 3); const dk = INSIDE && INSIDE.furn.find(f => f.ck === 'desk'), sp = dk ? [dk.x, dk.y + .55] : [10.6, 1.0]; ffwd(hrs * 60, { label: `Studying ${STATN[k].toLowerCase()}`, pose: poseAt(sp[0], sp[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * (1 + (S.owned.lamp ? .12 : 0) + (S.owned.monitor ? .15 : 0)), true); need('energy', -4 * m / 60); } }); };
   function sleepPanel() {
     modalOpen = true; G.hold = true; const N = S.player.needs, P2 = $('panel'); let hrs = clampv(Math.round((100 - N.energy) / 12 * 2) / 2, 1, 9);
     { const h = gHour(); if (h >= 18 || h < 4) { const to7 = ((7 - h) + 24) % 24; hrs = clampv(Math.round(to7 * 2) / 2, .5, 12); } }
@@ -8543,7 +8543,10 @@ window.GAME = (() => {
   const DEGREE = { finance: 'Bachelor of Science in Finance', strategy: 'Bachelor of Arts in Economics', management: 'Bachelor of Business Administration', coding: 'Bachelor of Science in Computer Science', persuasion: 'Bachelor of Arts in Political Science' };
   const EXAMWK = { 6: 'final', 12: 'final' }, RECRUIT = [4, 10], JOBSTART = CR.fromParts(2026, 7, 6, 9, 0), GRADDAY = CR.fromParts(2026, 5, 16, 9, 0), MOVEIN = CR.fromParts(2026, 7, 5, 10, 0);
   // the study stat, 0 to 100, is your preparation for finals. Class and study raise it, and skipping them lets it slide
-  const prep = v => { S.player.study = Math.max(0, Math.min(100, (S.player.study || 0) + v)); };
+  // preparation is per course. Lectures and study for one course only help that course's final. With no course named, it applies to all of this semester's classes
+  const prepOf = k => ((S.col && S.col.prep) || {})[course(k)] || 0;
+  const prep = (v, k) => { const C = S.col; if (!C) return; C.prep = C.prep || {}; for (const q of k ? [k] : (C.classes[colSem() - 1] || [])) { const n = course(q); C.prep[n] = Math.max(0, Math.min(100, (C.prep[n] || 0) + v)); } };
+  const prepLine = () => ((S.col && S.col.classes[colSem() - 1]) || []).map(k => `${STATN[k]} ${Math.round(prepOf(k))}`).join(' · ');
   const isCol = () => S && S.mode === 'college', colSem = () => (S.week || 1) <= 6 ? 1 : 2, course = k => COURSES[k][colSem() - 1];
   const weekClass = () => { const C = S.col, L = C.classes[colSem() - 1]; return L.length ? L[((S.week || 1) - 1) % L.length] : 'finance'; };
   const recruiting = () => isCol() && S.week >= RECRUIT[0] && S.week <= RECRUIT[1];
@@ -8631,21 +8634,22 @@ window.GAME = (() => {
     if (h < 8 || h >= 20) return toast('The lectures run from 8 am to 8 pm.', 3);
     menu('Lecture Theatre', 'Your three classes all have a lecture today. Which one do you sit in on?', L.map(k => ({ t: course(k), s: `${STATN[k]} ${Math.floor(stat(k))}`, fn: () => { closeMenu(); attend(k); } }))); }
   function attend(k) { const C = S.col, s = INSIDE.mySeat;
-    C.att[S.week] = k; ffwd(90, { label: `Lecture: ${course(k)}`, pose: poseAt(s[0], s[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * 1.1, true); need('energy', -1.5 * m / 60); } }).then(() => toast(`${course(k)} done. ${STATN[k]} ${Math.floor(stat(k))}, study ${Math.round(S.player.study || 0)}.`, 3.5)); }
+    C.att[S.week] = k; ffwd(90, { label: `Lecture: ${course(k)}`, pose: poseAt(s[0], s[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * 1.1, true); need('energy', -1.5 * m / 60); } }).then(() => toast(`${course(k)} done. Preparation for this course ${Math.round(prepOf(k))}.`, 3.5)); }
   // ---------- exams ----------
-  // Finals follow the design: the study stat decides the paper. Well prepared (70 or more) you get the easy recall version of each
+  // Finals follow the design, with preparation kept per course: each question's course decides how it reads. Well prepared (70 or more) you get the easy recall version of each
   // topic, poorly prepared the hard applied version, and in between it could be either. Under 40 the words start to scramble, and with
   // no prep at all the paper is gibberish, though the right answer is still there. At 85 or more one wrong answer is struck out and you get extra time.
   async function sitExam() { const C = S.col, kind = EXAMWK[S.week], p = CR.parts(S.time), h = p.h + p.mi / 60;
     if (!kind || p.dow !== 1) return toast('There is no exam today.', 2); if (C.examDone) return toast('You have sat this one.', 2); if (h > 9.5) return toast('The doors closed at 9:30. You missed the exam.', 3.5);
-    if (h < 9) CR.passMinutes(S, Math.round((9 - h) * 60)); const classes = C.classes[colSem() - 1], P0 = S.player.study || 0;
-    const easyOdds = P0 >= 70 ? 1 : P0 < 50 ? 0 : (P0 - 50) / 20, fog = Math.max(0, Math.min(1, (40 - P0) / 40)), strike = P0 >= 85, secs = strike ? 30 : 22, rnd = rngFor(S.time + S.week * 7);
+    if (h < 9) CR.passMinutes(S, Math.round((9 - h) * 60)); const classes = C.classes[colSem() - 1], rnd = rngFor(S.time + S.week * 7);
+    // each question is set by your preparation for its own course
+    const easyOf = P0 => P0 >= 70 ? 1 : P0 < 50 ? 0 : (P0 - 50) / 20, fogOf = P0 => Math.max(0, Math.min(1, (40 - P0) / 40)); let fog = 0;
     const qs = []; for (const k of classes) { const used = C.used = C.used || {}, pool = QB[k].map((q, i) => i).filter(i => !(used[k] || []).includes(i)).sort(() => Math.random() - .5).slice(0, 3); used[k] = [...(used[k] || []), ...pool];
-      for (const i of pool) qs.push([k, QB[k][i][Math.random() < easyOdds ? 0 : 1]]); }
+      for (const i of pool) qs.push([k, QB[k][i][Math.random() < easyOf(prepOf(k)) ? 0 : 1]]); }
     qs.sort(() => Math.random() - .5); const right = {}, asked = {}; for (const k of classes) { right[k] = 0; asked[k] = 0; }
     const jumble = t => t.split(' ').map(w => { const m = w.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/); if (!m || m[2].length < 3 || rnd() >= fog) return w; const L = m[2].split(''); for (let j = L.length - 1; j > 0; j--) { const r = Math.floor(rnd() * (j + 1)); [L[j], L[r]] = [L[r], L[j]]; } return m[1] + L.join('') + m[3]; }).join(' ');
     G.hold = true; const box = document.createElement('div'); box.id = 'exam'; document.body.appendChild(box);
-    for (let i = 0; i < qs.length; i++) { const [k, q] = qs[i], wrong = q.slice(2).sort(() => Math.random() - .5).slice(0, strike ? 2 : 3), opts = [q[1], ...wrong].sort(() => Math.random() - .5); asked[k]++;
+    for (let i = 0; i < qs.length; i++) { const [k, q] = qs[i], P0 = prepOf(k), strike = P0 >= 85, secs = strike ? 30 : 22; fog = fogOf(P0); const wrong = q.slice(2).sort(() => Math.random() - .5).slice(0, strike ? 2 : 3), opts = [q[1], ...wrong].sort(() => Math.random() - .5); asked[k]++;
       const ok = await new Promise(res => { let left = secs; box.innerHTML = `<div class="exbox"><div class="exhead"><b>Final exam</b><span>Question ${i + 1} of ${qs.length} · ${esc(course(k))}</span></div><h3>${esc(jumble(q[0]))}</h3><div class="exopts">${opts.map((o, j) => `<button data-i="${j}">${esc(jumble(o))}</button>`).join('')}</div><div class="extime"><i style="width:100%"></i></div></div>`;
         const bar = box.querySelector('.extime i'), t = setInterval(() => { left -= .1; bar.style.width = Math.max(0, left / secs * 100) + '%'; if (left <= 0) { clearInterval(t); res(false); } }, 100);
         box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { clearInterval(t); const good = opts[+b.dataset.i] === q[1]; b.classList.add(good ? 'ok' : 'no'); setTimeout(() => res(good), 450); }); });
@@ -8664,7 +8668,7 @@ window.GAME = (() => {
       ...(hasGig ? [{ t: 'Pick up extra shifts', s: `More hours as ${GIGS[S.gig.id].t.toLowerCase()}, less study`, fn: go({ hrs: 2, mood: -3, shifts: 3, prep: 4 }) }] : [])]); }
   async function endWeek(o) { const C = S.col, classes = C.classes[colSem() - 1], wk = S.week;
     await fadeTo(wk === 12 ? 'Finals are done' : 'The rest of the week', wk === 12 ? 'Graduation is in May' : `Week ${wk + 1}${wk === 6 ? ' after the break' : ''}`, () => {
-      for (const k of classes) gainSkill(k, o.hrs + (C.att[wk] === k ? 1 : .4), true, true); prep((o.prep || 0) - 5 - (C.att[wk] || EXAMWK[wk] ? 0 : 6)); need('mood', o.mood || 0); if (o.rob) S.rels.rob.score = Math.min(100, S.rels.rob.score + o.rob);
+      for (const k of classes) gainSkill(k, o.hrs + (C.att[wk] === k ? 1 : .4), true, true); prep((o.prep || 0) - 5); need('mood', o.mood || 0); if (o.rob) S.rels.rob.score = Math.min(100, S.rels.rob.score + o.rob);
       if (o.shifts && S.gig) { const G2 = GIGS[S.gig.id], pay = Math.round(G2.rate * 5 * o.shifts + (G2.tips[0] + G2.tips[1]) / 2 * o.shifts); S.player.bank += pay; txn(`${G2.t} shifts`, pay); S.gig.shifts += o.shifts; S.gig.earned += pay; }
       S.player.bank += 15000; txn('Allowance from home', 15000);
       const t0 = S.time; if (wk === 12) { CR.passMinutes(S, GRADDAY - S.time, { asleep: true, drift: false }); C.gradDay = true; } else { CR.sleep(S); if (wk === 6) CR.passMinutes(S, 14 * 1440, { asleep: true, drift: false }); }
@@ -8674,7 +8678,7 @@ window.GAME = (() => {
   function weekStart() { const C = S.col; if (C.gradDay) return toast('Graduation day. The ceremony starts at 11 in the Great Hall. Gowns are at the door.', 8);
     if (S.week === 7 && !C.classes[1].length) return enrol(weekStart);
     const ex = EXAMWK[S.week];
-    let t = ex ? `Finals this morning at 9 in the Great Hall. Study ${Math.round(S.player.study || 0)}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
+    let t = ex ? `Finals this morning at 9 in the Great Hall. Preparation: ${prepLine()}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
     if (S.week === RECRUIT[0]) t += ' Graduate recruiting has opened. Firms are taking applications on the Jobs app.'; else if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
     toast(t, 8); }
   // ---------- Rob, your roommate ----------
