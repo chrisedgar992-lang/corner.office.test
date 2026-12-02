@@ -1730,10 +1730,16 @@ function assignGarment(L) { if (L.garment) return L; const hh = Math.abs(((L.top
   if (L.garment === 'denim_jacket') L.top = hp(DENIM);
   const G = GARM[L.garment] || {}; if ((G.open || G.arms === 'shirt') && !L.shirt) L.shirt = hp(INNER);
   return L; }
+// body height. The figure stands .23 + 1.56 h metres tall, so h = 1 is 1.79 m. US adults average about 1.75 m for men
+// and 1.62 m for women with a spread of about 7 cm. bodyH draws from that, seeded when a seed is given so set characters keep theirs
+const H_OF = m => (m - .23) / 1.56, M_OF = h => .23 + 1.56 * h;
+function bodyH(fem, seed) { const u = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const u1 = seed == null ? R() : u(seed), u2 = seed == null ? R() : u(seed + 17.3), z = clamp(Math.sqrt(-2 * Math.log(Math.max(u1, 1e-6))) * Math.cos(TAU * u2), -2.4, 2.4);
+  return H_OF((fem ? 1.62 : 1.75) + .07 * z); }
 function randomLook(kind) {
   const fem = R() < .48;
   kind = kind || (() => { const r = R(); return r < .44 ? 'suit' : r < .64 ? 'coat' : r < .8 ? 'casual' : r < .86 ? 'hivis' : r < .9 ? 'jog' : r < .95 ? 'courier' : 'tourist'; })();
-  const L = { kind, fem, h: rnd(.93, 1.07) * (fem ? .95 : 1), skin: pick(SKIN), hairC: pick(HAIRC), shoes: pick([[22, 20, 20], [40, 30, 24], [60, 58, 56], [24, 24, 30]]), umb: pick(UMB), skirt: false, bag: null, glasses: R() < .18, beard: !fem && R() < .28 ? pick(['stubble', 'beard', 'mous']) : null };
+  const L = { kind, fem, h: bodyH(fem), skin: pick(SKIN), hairC: pick(HAIRC), shoes: pick([[22, 20, 20], [40, 30, 24], [60, 58, 56], [24, 24, 30]]), umb: pick(UMB), skirt: false, bag: null, glasses: R() < .18, beard: !fem && R() < .28 ? pick(['stubble', 'beard', 'mous']) : null };
   L.hair = fem ? pick(['long', 'long', 'bun', 'pony', 'bob', 'short', 'curly']) : pick(['short', 'short', 'side', 'buzz', 'bald', 'curly', 'side', 'long']);
   // an age band that suits what they wear: a suit is often a graduate, a long coat is often senior. Seniors are often grey,
   // young people never are. The band picks their job and their portrait's face, so a CEO never has a student's face.
@@ -4675,7 +4681,7 @@ const JOBLINE = {
   Tom: "Security. Mostly I watch people forget their passes.",
 };
 function roomNPC(I, name, kind, look, route, job, extra = {}) {
-  const L = randomLook(kind); Object.assign(L, look); if (look.fem !== undefined) L.h = look.fem ? .95 : 1;
+  const L = randomLook(kind); Object.assign(L, look); if (look.fem !== undefined) L.h = bodyH(look.fem, look.seed != null ? look.seed : name ? [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) : undefined);
   const p = { uid: 5000 + Math.floor(R() * 90000), L, x: 0, y: 0, hx: 0, hy: 1, phase: R() * TAU, moving: false, idle: rnd(0, 4), route: [], pts: route, speed: rnd(1, 1.35), name: name || null, job: job || null, ...extra };
   if (extra.sit) { p.x = extra.sit.x; p.y = extra.sit.y; p.hx = extra.sit.hx; p.hy = extra.sit.hy; }
   else if (extra.fixedAt) { p.x = extra.fixedAt[0]; p.y = extra.fixedAt[1]; p.hx = extra.fixedAt[2]; p.hy = extra.fixedAt[3]; p.fixed = true; }
@@ -5667,7 +5673,7 @@ spawnCars(); spawnPeds();
 const umbrellaOf = new WeakMap();
 function viewRect(m) { const rr = ROT ? Math.hypot(W2, H2) / k : 0, hw = (rr || W2 / k) + m, hh = (rr || H2 / k) + m; return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh }; }
 // r is a rectangle in frame F (a building's own coordinates) or in world coordinates when F is null
-function personH(p) { return .09 + 1.78 * ((p.L && p.L.h) || 1); }
+function personH(p) { return M_OF((p.L && p.L.h) || 1); }
 // painter's order from 3D boxes. Two boxes that overlap on screen are ordered by whichever axis separates them in the world:
 // side by side on the floor, the one nearer the camera draws later. Stacked, the lower one draws first. Otherwise by depth key
 function boxOrder(A, B) {
@@ -5927,7 +5933,7 @@ const LINE = [
   ['Jogger', 'jog', { fem: false, hair: 'bald' }],
   ['Executive', 'suit', { fem: true, hair: 'bob', glasses: true }],
 ];
-const LOOKS = LINE.map(([n, kind, o], i) => { const L = randomLook(kind); Object.assign(L, o); L.h = o.fem || L.fem ? .95 : 1; L.skin = SKIN[[1, 2, 0, 4, 3, 5, 4, 1, 2, 0][i]]; if (o.hairC) L.hairC = o.hairC; return [n, L]; });
+const LOOKS = LINE.map(([n, kind, o], i) => { const L = randomLook(kind); Object.assign(L, o); L.h = bodyH(!!(o.fem || L.fem), 900 + i * 7.1); L.skin = SKIN[[1, 2, 0, 4, 3, 5, 4, 1, 2, 0][i]]; if (o.hairC) L.hairC = o.hairC; return [n, L]; });
 function drawLineup(now) {
   const dpr = DPR, w = innerWidth, h = innerHeight;
   if (lc.width !== Math.round(w * dpr)) { lc.width = Math.round(w * dpr); lc.height = Math.round(h * dpr); }

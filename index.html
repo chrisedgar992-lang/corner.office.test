@@ -168,6 +168,7 @@ img.adlogo{display:inline-block;object-fit:cover;padding:0}img.nlogo{display:inl
 .ccpane{max-height:52vh;overflow:auto;padding-right:4px}.ccsec{margin-bottom:14px}.ccsec>b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#93a2b3;margin-bottom:6px}
 .ccchips{display:flex;flex-wrap:wrap;gap:6px}.ccchips button{padding:6px 11px;border-radius:8px;border:1px solid #344152;background:#18202a;color:#dde4ec;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}.ccchips button.on{border-color:#e8b04a;background:#3a3020;color:#fff}
 .ccchips i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.3)}
+.cch{display:flex;align-items:center;gap:12px}.cch input{flex:1;accent-color:#e8b04a}.cch span{min-width:150px;font:600 14px system-ui;color:#d8dee6}
 .ccsw{display:flex;flex-wrap:wrap;gap:8px}.ccsw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}.ccsw button.on{border-color:#e8b04a;box-shadow:0 0 0 2px #14181e inset}
 .ccnote{font-size:12px;color:#93a2b3;margin:4px 0 0}.ccfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;border-top:1px solid #2c3746;padding-top:12px}.ccfoot span{font-size:12px;color:#93a2b3}
 #ccgo{padding:10px 26px;border-radius:10px;border:0;background:#e8b04a;color:#14181e;font:700 15px system-ui;cursor:pointer}.ccghost{padding:8px;border-radius:9px;border:1px solid #3a4655;background:none;color:#cfd8e2;cursor:pointer}
@@ -1887,10 +1888,16 @@ function assignGarment(L) { if (L.garment) return L; const hh = Math.abs(((L.top
   if (L.garment === 'denim_jacket') L.top = hp(DENIM);
   const G = GARM[L.garment] || {}; if ((G.open || G.arms === 'shirt') && !L.shirt) L.shirt = hp(INNER);
   return L; }
+// body height. The figure stands .23 + 1.56 h metres tall, so h = 1 is 1.79 m. US adults average about 1.75 m for men
+// and 1.62 m for women with a spread of about 7 cm. bodyH draws from that, seeded when a seed is given so set characters keep theirs
+const H_OF = m => (m - .23) / 1.56, M_OF = h => .23 + 1.56 * h;
+function bodyH(fem, seed) { const u = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const u1 = seed == null ? R() : u(seed), u2 = seed == null ? R() : u(seed + 17.3), z = clamp(Math.sqrt(-2 * Math.log(Math.max(u1, 1e-6))) * Math.cos(TAU * u2), -2.4, 2.4);
+  return H_OF((fem ? 1.62 : 1.75) + .07 * z); }
 function randomLook(kind) {
   const fem = R() < .48;
   kind = kind || (() => { const r = R(); return r < .44 ? 'suit' : r < .64 ? 'coat' : r < .8 ? 'casual' : r < .86 ? 'hivis' : r < .9 ? 'jog' : r < .95 ? 'courier' : 'tourist'; })();
-  const L = { kind, fem, h: rnd(.93, 1.07) * (fem ? .95 : 1), skin: pick(SKIN), hairC: pick(HAIRC), shoes: pick([[22, 20, 20], [40, 30, 24], [60, 58, 56], [24, 24, 30]]), umb: pick(UMB), skirt: false, bag: null, glasses: R() < .18, beard: !fem && R() < .28 ? pick(['stubble', 'beard', 'mous']) : null };
+  const L = { kind, fem, h: bodyH(fem), skin: pick(SKIN), hairC: pick(HAIRC), shoes: pick([[22, 20, 20], [40, 30, 24], [60, 58, 56], [24, 24, 30]]), umb: pick(UMB), skirt: false, bag: null, glasses: R() < .18, beard: !fem && R() < .28 ? pick(['stubble', 'beard', 'mous']) : null };
   L.hair = fem ? pick(['long', 'long', 'bun', 'pony', 'bob', 'short', 'curly']) : pick(['short', 'short', 'side', 'buzz', 'bald', 'curly', 'side', 'long']);
   // an age band that suits what they wear: a suit is often a graduate, a long coat is often senior. Seniors are often grey,
   // young people never are. The band picks their job and their portrait's face, so a CEO never has a student's face.
@@ -4832,7 +4839,7 @@ const JOBLINE = {
   Tom: "Security. Mostly I watch people forget their passes.",
 };
 function roomNPC(I, name, kind, look, route, job, extra = {}) {
-  const L = randomLook(kind); Object.assign(L, look); if (look.fem !== undefined) L.h = look.fem ? .95 : 1;
+  const L = randomLook(kind); Object.assign(L, look); if (look.fem !== undefined) L.h = bodyH(look.fem, look.seed != null ? look.seed : name ? [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) : undefined);
   const p = { uid: 5000 + Math.floor(R() * 90000), L, x: 0, y: 0, hx: 0, hy: 1, phase: R() * TAU, moving: false, idle: rnd(0, 4), route: [], pts: route, speed: rnd(1, 1.35), name: name || null, job: job || null, ...extra };
   if (extra.sit) { p.x = extra.sit.x; p.y = extra.sit.y; p.hx = extra.sit.hx; p.hy = extra.sit.hy; }
   else if (extra.fixedAt) { p.x = extra.fixedAt[0]; p.y = extra.fixedAt[1]; p.hx = extra.fixedAt[2]; p.hy = extra.fixedAt[3]; p.fixed = true; }
@@ -5824,7 +5831,7 @@ spawnCars(); spawnPeds();
 const umbrellaOf = new WeakMap();
 function viewRect(m) { const rr = ROT ? Math.hypot(W2, H2) / k : 0, hw = (rr || W2 / k) + m, hh = (rr || H2 / k) + m; return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh }; }
 // r is a rectangle in frame F (a building's own coordinates) or in world coordinates when F is null
-function personH(p) { return .09 + 1.78 * ((p.L && p.L.h) || 1); }
+function personH(p) { return M_OF((p.L && p.L.h) || 1); }
 // painter's order from 3D boxes. Two boxes that overlap on screen are ordered by whichever axis separates them in the world:
 // side by side on the floor, the one nearer the camera draws later. Stacked, the lower one draws first. Otherwise by depth key
 function boxOrder(A, B) {
@@ -6084,7 +6091,7 @@ const LINE = [
   ['Jogger', 'jog', { fem: false, hair: 'bald' }],
   ['Executive', 'suit', { fem: true, hair: 'bob', glasses: true }],
 ];
-const LOOKS = LINE.map(([n, kind, o], i) => { const L = randomLook(kind); Object.assign(L, o); L.h = o.fem || L.fem ? .95 : 1; L.skin = SKIN[[1, 2, 0, 4, 3, 5, 4, 1, 2, 0][i]]; if (o.hairC) L.hairC = o.hairC; return [n, L]; });
+const LOOKS = LINE.map(([n, kind, o], i) => { const L = randomLook(kind); Object.assign(L, o); L.h = bodyH(!!(o.fem || L.fem), 900 + i * 7.1); L.skin = SKIN[[1, 2, 0, 4, 3, 5, 4, 1, 2, 0][i]]; if (o.hairC) L.hairC = o.hairC; return [n, L]; });
 function drawLineup(now) {
   const dpr = DPR, w = innerWidth, h = innerHeight;
   if (lc.width !== Math.round(w * dpr)) { lc.width = Math.round(w * dpr); lc.height = Math.round(h * dpr); }
@@ -6992,7 +6999,7 @@ window.GAME = (() => {
   const bossName = () => { const c = coById(S.player.job && S.player.job.co) || COS[0]; return c.boss[0]; };
   const bossMale = () => { const c = coById(S.player.job && S.player.job.co) || COS[0]; return !c.boss[1]; };
   const bossLook = () => { const co = (S.player.job && S.player.job.co) || 'meridian'; if (co === 'meridian') return BOSSL; S.bossL = S.bossL || {}; const c = coById(co);
-    return S.bossL[co] || (S.bossL[co] = Object.assign(randomLook('suit'), { fem: !!c.boss[1], h: c.boss[1] ? .95 : 1, seed: hash(co) % 99999 })); };
+    return S.bossL[co] || (S.bossL[co] = Object.assign(randomLook('suit'), { fem: !!c.boss[1], h: bodyH(!!c.boss[1], hash(co) % 99999), seed: hash(co) % 99999 })); };
   const bossify = (s, who) => { if (!s || typeof s !== 'string') return s; let o = s.replace(/Ms Calder/g, bossName()); if (bossMale() && (who === 'boss' || who === 'At work')) o = o.replace(/\bShe\b/g, 'He').replace(/\bshe\b/g, 'he').replace(/Ask her\b/g, 'Ask him'); return o; };
   const BOSSW = () => bossName() + ', your manager';
   // promotion: everything the next step needs, and who senior is on your side
@@ -8429,7 +8436,7 @@ window.GAME = (() => {
     feminine: [['pixie_crop_11', 'Pixie crop', 6500], ['chin_bob_12', 'Chin bob', 6500], ['wavy_bob_13', 'Wavy bob', 7000], ['shoulder_wavy_15', 'Shoulder length waves', 7000], ['long_straight_16', 'Long and straight', 6000], ['long_wavy_17', 'Long waves', 7000], ['long_curly_18', 'Long curls', 7500], ['high_ponytail_19', 'High ponytail', 5000], ['braided_bun_20', 'Braided bun', 8000], ['short_curls_05', 'Short curls', 5500], ['rounded_coils_06', 'Rounded coils', 6000], ['tied_back_09', 'Tied back', 5000], ['none', 'Shaved head', 3000]] };
   const SHAVES = [['none', 'Clean shave', 2000], ['stubble_01', 'Stubble, kept short', 1500], ['short_beard_02', 'Short beard, shaped', 2500], ['full_beard_03', 'Full beard, trimmed', 3000], ['moustache_04', 'Moustache', 2000], ['fancy_moustache_05', 'Waxed moustache', 3000]];
   function applyOutfit() { const L = player.L, c = clothFor(S.wearing), G = GARM[c.g] || {}, st = S.style || {};
-    const ch = S.char; if (ch) Object.assign(L, { fem: ch.fem, skin: ch.skin, hairC: ch.hairC, face: ch.face, age: 'young' }); else { L.fem = false; L.face = null; }
+    const ch = S.char; if (ch) { Object.assign(L, { fem: ch.fem, skin: ch.skin, hairC: ch.hairC, face: ch.face, age: 'young' }); if (ch.hcm) L.h = H_OF(ch.hcm / 100); } else { L.fem = false; L.face = null; }
     Object.assign(L, { garment: c.g, top: c.top, bot: c.bot, shirt: c.shirt, tie: c.tie, coat: !!G.coat, hood: c.g === 'hoodie', kind: G.jacket && !G.coat ? 'suit' : G.coat ? 'coat' : 'casual', pr: null });
     const h = S.hatOn && WEAR[S.hatOn]; L.hatId = h ? h.id : 'none'; L.hatC = h ? WEARC[h.col] : null; L.hat = !!h;
     const gl = S.glassesOn && WEAR[S.glassesOn]; L.glassesId = gl ? gl.id : 'none'; L.glasses = !!gl; L.lens = gl ? gl.col : 'clear';
@@ -8447,13 +8454,14 @@ window.GAME = (() => {
       skins: O.ENGSKIN, hairCols: Object.entries(O.HAIRC), cuts: CUTS[g].map(([id, n]) => [id, n]), shaves: fem ? [] : SHAVES.map(([id, n]) => [id, n]),
       outfits: Object.values(WEAR).filter(w => w.cat === 'clothes' && w.p <= 9000 && (w.cut === 'b' || (w.cut === 'f') === fem)), frames: [['_none', 'No glasses'], ...WEARDEF.glasses.filter(w => w[5] === 'b' || (w[5] === 'f') === fem).map(w => [w[0], w[1]])], lenses: LENSES.map(l => [l, LENSN[l][0].toUpperCase() + LENSN[l].slice(1)]) }; }
   const ccPick = a => a[Math.floor(Math.random() * a.length)];
+  const ccHgt = cm => { const inch = Math.round(cm / 2.54); return `${Math.floor(inch / 12)} ft ${inch % 12} in (${cm} cm)`; };
   function ccRandom(C, keepFem) { const fem = keepFem ? C.fem : Math.random() < .5, O = ccOpts(fem), tone = 1 + Math.floor(Math.random() * 6);
     Object.assign(C, { fem, tone, head: ccPick(O.heads.slice(0, 3))[0], eye: ccPick(O.eyes)[0], eyeCol: ccPick(tone >= 4 ? O.eyeCols.filter(([k]) => /brown|black/.test(k)) : O.eyeCols)[0], brow: ccPick(O.brows)[0], nose: ccPick(O.noses)[0], mouth: ccPick(O.mouths)[0],
       hairId: ccPick(O.cuts.filter(c => c[0] !== 'none'))[0], hairCol: ccPick(O.hairCols.filter(([n]) => n !== 'Gray' && n !== 'White' && (tone < 4 || /Black|brown/i.test(n))))[0], fhId: fem ? 'none' : ccPick(['none', 'none', 'stubble_01', 'short_beard_02']),
-      outfit: ccPick(O.outfits).k, frame: Math.random() < .2 ? ccPick(O.frames.slice(1))[0] : '_none', lens: 'clear' }); }
+      outfit: ccPick(O.outfits).k, frame: Math.random() < .2 ? ccPick(O.frames.slice(1))[0] : '_none', lens: 'clear', hcm: Math.round(M_OF(bodyH(fem, Math.random() * 99991)) * 100) }); }
   // the choices go straight onto the save, so the preview is the real thing
   function ccApply(C) { const O = PORTRAIT.opts; S.player.name = C.name.trim() || 'Alex'; if (!ccOpts(C.fem).frames.some(f => f[0] === C.frame)) C.frame = '_none'; C.glasses = C.frame === '_none' ? '_none' : `${C.frame}.${C.lens}`;
-    S.char = { fem: C.fem, skin: O.ENGSKIN[C.tone - 1].slice(), hairC: O.HAIRC[C.hairCol].slice(), hairCol: C.hairCol, face: { head: C.head, eye: C.eye, eyeCol: C.eyeCol, brow: C.brow, nose: C.nose, mouth: C.mouth } };
+    S.char = { fem: C.fem, hcm: C.hcm, skin: O.ENGSKIN[C.tone - 1].slice(), hairC: O.HAIRC[C.hairCol].slice(), hairCol: C.hairCol, face: { head: C.head, eye: C.eye, eyeCol: C.eyeCol, brow: C.brow, nose: C.nose, mouth: C.mouth } };
     S.style = { hairId: C.hairId, fhId: C.fem ? 'none' : C.fhId };
     S.wardrobe = [...new Set(['open_collar.white', C.outfit, ...(C.glasses !== '_none' ? [C.glasses] : [])])]; S.owned = S.owned || {}; for (const k of S.wardrobe) S.owned[k] = true;
     S.wearing = C.outfit; S.glassesOn = C.glasses === '_none' ? null : C.glasses; applyOutfit(); }
@@ -8463,7 +8471,7 @@ window.GAME = (() => {
     const swatch = (k, list, val) => `<div class="ccsw">${list.map(([id, rgb]) => `<button data-cc="${k}:${id}" class="${String(val) === String(id) ? 'on' : ''}" style="background:rgb(${rgb.join(',')})" title="${esc(String(id))}"></button>`).join('')}</div>`;
     const sec = (t, h) => `<div class="ccsec"><b>${t}</b>${h}</div>`;
     function pane() { const O = ccOpts(C.fem);
-      if (C.tab === 'body') return sec('Presentation', chips('fem', [['0', 'Masculine'], ['1', 'Feminine']], C.fem ? '1' : '0')) + sec('Skin tone', swatch('tone', O.skins.map((c, i) => [i + 1, c]), C.tone)) + sec('Face shape', chips('head', O.heads, C.head));
+      if (C.tab === 'body') return sec('Presentation', chips('fem', [['0', 'Masculine'], ['1', 'Feminine']], C.fem ? '1' : '0')) + sec('Skin tone', swatch('tone', O.skins.map((c, i) => [i + 1, c]), C.tone)) + sec('Face shape', chips('head', O.heads, C.head)) + sec('Height', `<div class="cch"><input id="cchgt" type="range" min="147" max="203" step="1" value="${C.hcm}"><span id="cchv">${ccHgt(C.hcm)}</span></div>`);
       if (C.tab === 'face') return sec('Eyes', chips('eye', O.eyes, C.eye)) + sec('Eye color', chips('eyeCol', O.eyeCols, C.eyeCol)) + sec('Eyebrows', chips('brow', O.brows, C.brow)) + sec('Nose', chips('nose', O.noses, C.nose)) + sec('Mouth', chips('mouth', O.mouths, C.mouth));
       if (C.tab === 'hair') return sec('Hairstyle', chips('hairId', O.cuts, C.hairId)) + sec('Hair color', swatch('hairCol', O.hairCols, C.hairCol)) + (O.shaves.length ? sec('Facial hair', chips('fhId', O.shaves, C.fhId)) : '');
       return sec('What you wear', `<div class="ccchips">${O.outfits.map(w => `<button data-cc="outfit:${w.k}" class="${C.outfit === w.k ? 'on' : ''}"><i style="background:rgb(${WEARC[w.col].join(',')})"></i>${esc(w.n)}</button>`).join('')}</div>`)
@@ -8474,7 +8482,8 @@ window.GAME = (() => {
       box.innerHTML = `<div class="ccbox"><div class="ccl"><canvas id="ccpv" width="440" height="550"></canvas><label>Your name<input id="ccname" maxlength="18" value="${esc(C.name)}" placeholder="Alex"></label><button id="ccrnd" class="ccghost">Surprise me</button></div>
         <div class="ccr"><h2>Who are you?</h2><div class="cctabs">${[['body', 'Body'], ['face', 'Face'], ['hair', 'Hair'], ['style', 'Clothes']].map(([k, n]) => `<button data-tab="${k}" class="${C.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="ccpane">${pane()}</div><div class="ccfoot"><span>You can change your hair and clothes later. Your face is yours for good.</span><button id="ccgo">Start</button></div></div></div>`;
-      paintPv(); const nm = box.querySelector('#ccname'); nm.oninput = () => { C.name = nm.value; }; }
+      paintPv(); const nm = box.querySelector('#ccname'); nm.oninput = () => { C.name = nm.value; };
+      const hg = box.querySelector('#cchgt'); if (hg) hg.oninput = () => { C.hcm = +hg.value; box.querySelector('#cchv').textContent = ccHgt(C.hcm); ccApply(C); }; }
     box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tab) { C.tab = b.dataset.tab; return draw(); }
       if (b.id === 'ccrnd') { ccRandom(C); return draw(); }
