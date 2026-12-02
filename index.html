@@ -4967,40 +4967,40 @@ function renderInterior() {
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // sorted draw: walls and tall furniture as boxes, everything else by screen depth
-  const bigs = [], smalls = [], flats = [];
+  const items = [], flats = [];
   const wr = r => ({ x0: I.ox + r.x0, y0: I.oy + r.y0, x1: I.ox + r.x1, y1: I.oy + r.y1 });
-  for (const w of I.walls) { const r = wr(w); bigs.push({ r, d: distRect(r), draw: () => drawIWall(I, w, r), box: bigBox(r, w.h) }); }
+  const add = (b, key, draw, extra) => items.push({ b, key, draw, ...(extra || {}) });
+  const bx = (r, z0, z1) => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0, z1 });
+  const SEATS = ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'], SLABS = ['desk', 'table', 'workdesk', 'mtable', 'carrel'];
+  for (const w of I.walls) { const r = wr(w); add(bx(r, 0, w.h), screenY((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), () => drawIWall(I, w, r), { d: distRect(r) }); }
   for (const f of I.furn) {
     const S = FURN[f.t], [w0, d0] = S.size(f), [w, d] = rotd(f, w0, d0);
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
     const g = { ...f, x: I.ox + f.x, y: I.oy + f.y };
-    if (S.h > 1.4 || f.t === 'glasswall') bigs.push({ r, d: distRect(r), draw: () => drawFurn(g), box: bigBox(r, S.h) });
-    else if (f.t === 'rug' || S.h < .15) flats.push({ key: screenY(g.x, g.y), draw: () => drawFurn(g) });
-    else smalls.push({ x: g.x, y: g.y, dk: ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'].includes(f.t) ? -.12 : 0, hgt: S.h, rad: Math.max(w, d) / 2, draw: () => drawFurn(g) });
+    if (f.t === 'rug' || S.h < .15) { flats.push({ key: screenY(g.x, g.y), draw: () => drawFurn(g) }); continue; }
+    const z0 = f.z0 || 0, z1 = f.h && (f.t === 'blk' || f.t === 'tall') ? z0 + f.h : S.h;
+    // desks and tables count as their top slab so legs and chairs fit under them, seats count to the cushion so sitters sit on them
+    const b = SLABS.includes(f.t) ? bx(r, z1 - .07, z1) : SEATS.includes(f.t) ? bx(r, 0, Math.min(z1, .45)) : bx(r, z0, z1);
+    add(b, screenY(g.x, g.y) + (SEATS.includes(f.t) ? -.12 : 0), () => drawFurn(g), z1 > 1.4 ? { d: distRect(r) } : null);
   }
-  if ((event === 'december' || event === 'nye') && I.xtree) { const T = { x: I.ox + I.xtree[0], y: I.oy + I.xtree[1], sc: I.xtree[2] }; bigs.push({ r: { x0: T.x - 1, y0: T.y - 1, x1: T.x + 1, y1: T.y + 1 }, d: Math.hypot(T.x - cx, T.y - cy), draw: () => drawXmasTree(T), box: bigBox({ x0: T.x - 2, y0: T.y - 2, x1: T.x + 2, y1: T.y + 2 }, 14 * T.sc) }); }
-  if (event === 'halloween' && I.pumpkins) for (const [px, py] of I.pumpkins) { const pk = { x: I.ox + px, y: I.oy + py, s: 1, seed: px * 10 | 0 }; smalls.push({ x: pk.x, y: pk.y, hgt: .4, rad: .3, draw: () => drawPumpkin(pk) }); }
-  // seated people sort just after their seat. At a desk or table they split: legs before it, body after it
-  const TOPS = ['desk', 'table', 'workdesk', 'counter', 'mtable'];
-  const pushPerson = (p, me) => { const base = { x: p.x, y: p.y, hgt: 1.9, rad: .5, isPlayer: me };
-    if (p.sit && !p.sleep) { const hx = p.sit.hx || 0, hy = p.sit.hy || 0; let top = null, bd = 1.2;
-      for (const f of I.furn) { if (!TOPS.includes(f.t)) continue; const fx = I.ox + f.x - p.x, fy = I.oy + f.y - p.y, d = Math.hypot(fx, fy); if (d < bd && fx * hx + fy * hy > .05) { bd = d; top = f; } }
-      if (top) { const tk = screenY(I.ox + top.x, I.oy + top.y), pk = screenY(p.x, p.y) + .1;
-        smalls.push({ ...base, key0: tk - .001, draw: () => { PED_PASS = 'legs'; try { drawPed(p, me); } finally { PED_PASS = null; } } });
-        smalls.push({ ...base, key0: Math.max(pk, tk + .001), draw: () => { PED_PASS = 'upper'; try { drawPed(p, me); } finally { PED_PASS = null; } } }); return; } }
-    smalls.push({ ...base, dk: p.sleep ? 2.2 : p.sit ? .1 : 0, draw: () => drawPed(p, me) }); };
+  if ((event === 'december' || event === 'nye') && I.xtree) { const T = { x: I.ox + I.xtree[0], y: I.oy + I.xtree[1], sc: I.xtree[2] }; add({ x0: T.x - 1, x1: T.x + 1, y0: T.y - 1, y1: T.y + 1, z0: 0, z1: 14 * T.sc }, screenY(T.x, T.y), () => drawXmasTree(T)); }
+  if (event === 'halloween' && I.pumpkins) for (const [px, py] of I.pumpkins) { const pk = { x: I.ox + px, y: I.oy + py, s: 1, seed: px * 10 | 0 }; add({ x0: pk.x - .3, x1: pk.x + .3, y0: pk.y - .3, y1: pk.y + .3, z0: 0, z1: .4 }, screenY(pk.x, pk.y), () => drawPumpkin(pk)); }
+  // people are boxes up to their own height. Seated at a desk or table they split into legs (under the top) and body (above the seat)
+  const TOPS = ['desk', 'table', 'workdesk', 'counter', 'mtable', 'carrel'];
+  const pushPerson = (p, me) => { const H = personH(p), pb = (rx, z0, z1) => ({ x0: p.x - rx, x1: p.x + rx, y0: p.y - rx, y1: p.y + rx, z0, z1 }), pk = screenY(p.x, p.y);
+    if (p.sleep) return add({ x0: p.x - .3, x1: p.x + .3, y0: p.y - .3, y1: p.y + .3, z0: .5, z1: .8 }, pk + 2.2, () => drawPed(p, me));
+    if (p.sit) { const hx = p.sit.hx || 0, hy = p.sit.hy || 0; let top = null, bd = 1.2;
+      for (const f of I.furn) { if (!TOPS.includes(f.t)) continue; const fx = I.ox + f.x - p.x, fy = I.oy + f.y - p.y, dd = Math.hypot(fx, fy); if (dd < bd && fx * hx + fy * hy > .05) { bd = dd; top = f; } }
+      const body = pb(.15, .46, H * .74 + .02);
+      if (top) { const L = SLABS.includes(top.t) ? .55 : .3, ex = p.x + hx * L, ey = p.y + hy * L, tk = screenY(I.ox + top.x, I.oy + top.y);
+        add({ x0: Math.min(p.x, ex) - .18, x1: Math.max(p.x, ex) + .18, y0: Math.min(p.y, ey) - .18, y1: Math.max(p.y, ey) + .18, z0: 0, z1: .58 }, tk - .001, () => { PED_PASS = 'legs'; try { drawPed(p, me); } finally { PED_PASS = null; } });
+        add(body, pk + .1, () => { PED_PASS = 'upper'; try { drawPed(p, me); } finally { PED_PASS = null; } }); return; }
+      return add(body, pk + .1, () => drawPed(p, me)); }
+    add(pb(.22, 0, H), pk, () => drawPed(p, me)); };
   for (const p of I.npcs) if (!p.hidden || p.sleep) pushPerson(p, false);
   pushPerson(player, true);
   flats.sort((a, b) => a.key - b.key); for (const f of flats) f.draw();
-  bigs.sort((a, b) => b.d - a.d);
-  const slots = bigs.map(() => []); slots.push([]);
-  for (const s of smalls) {
-    const a = P(s.x - s.rad, s.y - s.rad, 0), b = P(s.x + s.rad, s.y + s.rad, s.hgt);
-    const bx0 = Math.min(a[0], b[0]) - 8, by0 = Math.min(a[1], b[1]) - 40, bx1 = Math.max(a[0], b[0]) + 8, by1 = Math.max(a[1], b[1]) + 4;
-    let lo = -1; for (let i = 0; i < bigs.length; i++) { const B = bigs[i].box; if (bx1 < B[0] || bx0 > B[2] || by1 < B[1] || by0 > B[3]) continue; if (inFront(s.x, s.y, bigs[i].r)) lo = i; }
-    s.key = s.key0 != null ? s.key0 : screenY(s.x, s.y) + (s.dk || 0); slots[lo + 1].push(s);
-  }
-  for (let i = 0; i <= bigs.length; i++) { slots[i].sort((a, b) => a.key - b.key); for (const s of slots[i]) s.draw(); if (i < bigs.length) bigs[i].draw(); }
+  drawBoxSorted(items);
   // ceiling light fittings
   for (const l of I.lights) { const q = P(I.ox + l.x, I.oy + l.y, (I.wallH || 2.7) - .05); beaconSoft(q, [255, 232, 196], k * .25 + 3); }
   // fade on lift rides
@@ -5824,6 +5824,38 @@ spawnCars(); spawnPeds();
 const umbrellaOf = new WeakMap();
 function viewRect(m) { const rr = ROT ? Math.hypot(W2, H2) / k : 0, hw = (rr || W2 / k) + m, hh = (rr || H2 / k) + m; return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh }; }
 // r is a rectangle in frame F (a building's own coordinates) or in world coordinates when F is null
+function personH(p) { return .09 + 1.78 * ((p.L && p.L.h) || 1); }
+// painter's order from 3D boxes. Two boxes that overlap on screen are ordered by whichever axis separates them in the world:
+// side by side on the floor, the one nearer the camera draws later. Stacked, the lower one draws first. Otherwise by depth key
+function boxOrder(A, B) {
+  const a = A.b, b = B.b, e = .002;
+  let best = 0, gap = 0;
+  const tx = a.x1 <= b.x0 + e ? b.x0 - a.x1 : b.x1 <= a.x0 + e ? -(a.x0 - b.x1) : null;
+  const ty = a.y1 <= b.y0 + e ? b.y0 - a.y1 : b.y1 <= a.y0 + e ? -(a.y0 - b.y1) : null;
+  // tx >= 0 means A has the lower x. Lower x is further away when ST > 0
+  if (tx !== null) { const g = (Math.abs(tx) + e) * Math.abs(ST); if (g > gap && Math.abs(ST) > .02) { gap = g; best = (tx >= 0 ? 1 : -1) * Math.sign(ST); } }
+  if (ty !== null) { const g = (Math.abs(ty) + e) * Math.abs(CT); if (g > gap && Math.abs(CT) > .02) { gap = g; best = (ty >= 0 ? 1 : -1) * Math.sign(CT); } }
+  if (best) return -best; // -1 means A draws first
+  if (a.z1 <= b.z0 + e) return -1;
+  if (b.z1 <= a.z0 + e) return 1;
+  if (A.d != null && B.d != null) return B.d - A.d < 0 ? -1 : 1;
+  return A.key - B.key < 0 ? -1 : 1;
+}
+function drawBoxSorted(items) {
+  const n = items.length;
+  for (const it of items) { const b = it.b; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const X of [b.x0, b.x1]) for (const Y of [b.y0, b.y1]) for (const Z of [b.z0, b.z1]) { const q = P(X, Y, Z); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+    it.s = [x0 - 2, y0 - 2, x1 + 2, y1 + 2]; }
+  items.sort((A, B) => A.key - B.key);
+  const before = items.map(() => []);
+  for (let i = 0; i < n; i++) { const A = items[i], sa = A.s;
+    for (let j = i + 1; j < n; j++) { const B = items[j], sb = B.s; if (sa[2] < sb[0] || sb[2] < sa[0] || sa[3] < sb[1] || sb[3] < sa[1]) continue;
+      if (boxOrder(A, B) < 0) before[j].push(i); else before[i].push(j); } }
+  const st = new Uint8Array(n), out = [];
+  const visit = i => { if (st[i]) return; st[i] = 1; for (const j of before[i]) visit(j); out.push(i); };
+  for (let i = 0; i < n; i++) visit(i);
+  for (const i of out) items[i].draw();
+}
 function inFront(px, py, r, F) { let qx = cx, qy = cy; if (F) { [px, py] = toL(F, px, py); [qx, qy] = toL(F, cx, cy); } return (px < r.x0 && qx < r.x0) || (px > r.x1 && qx > r.x1) || (py < r.y0 && qy < r.y0) || (py > r.y1 && qy > r.y1); }
 function distRect(r, F) { const [qx, qy] = F ? toL(F, cx, cy) : [cx, cy]; const dx = Math.max(r.x0 - qx, 0, qx - r.x1), dy = Math.max(r.y0 - qy, 0, qy - r.y1); return Math.hypot(dx, dy); }
 function bigBox(r, zt, F) {
