@@ -7213,7 +7213,7 @@ window.GAME = (() => {
   // replies arrive by email; an interview is booked before or after work on the next weekday
   function checkApps() { if (!S.apps) return; const d = Math.floor(S.time / 1440);
     for (const a of S.apps) { const c = coById(a.co), L = ladderFor(a.co)[a.level];
-      if (a.status === 'sent' && S.time >= a.reply) { if (Math.random() < jobFit(a) + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * .12 : 0)) { const t = ivSlot(a, S.mode === 'college' ? S.time + 240 : (d + 1) * 1440); if (t != null) { a.at = t; ivInvite(a); } else { a.status = 'rejected'; workMail(`${c.name}: your application`, 'Thank you for applying. We have filled our interview slots for this round.'); } }
+      if (a.status === 'sent' && S.time >= a.reply) { if (Math.random() < jobFit(a) + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * .12 : 0) + (S.col && S.col.ev ? (S.col.ev.fit || 0) + (S.col.ev.fitCo[a.co] || 0) : 0)) { const t = ivSlot(a, S.mode === 'college' ? S.time + 240 : (d + 1) * 1440); if (t != null) { a.at = t; ivInvite(a); } else { a.status = 'rejected'; workMail(`${c.name}: your application`, 'Thank you for applying. We have filled our interview slots for this round.'); } }
         else { a.status = 'rejected'; workMail(`${c.name}: your application`, `Thank you for applying for ${L.t}. We have decided not to take your application further.`); } }
       // an invite needs an answer a couple of hours before the slot, or they give it to someone else
       if (a.status === 'invited' && S.time > a.at - 120) { a.status = 'lapsed'; workMail(`${c.name}: interview`, 'We did not hear back from you, so we have given the slot to another candidate.'); }
@@ -8379,13 +8379,13 @@ window.GAME = (() => {
       html = L.map(c => `<button class="phrow" data-go="contacts:${c.cid}"><b>${esc(c.name)}</b><span>${esc(c.knownJob === false ? 'Job unknown' : c.job)} · ${relWord(c.rel)}</span><i class="rb"><em style="width:${(c.rel + 100) / 2}%"></em></i></button>`).join('') + (L.length < 2 ? '<p class="phnote">Get to know people around the city. Once they like you enough, ask to swap numbers or get a coffee and they will turn up here.</p>' : ''); }
     else if (app === 'contacts') { const c = contactList().find(q => q.cid === arg); if (!c) return null; title = c.name.split(' ')[0];
       const lastT = c.rob ? S.robMsg : c.last, today = Math.floor(S.time / 1440), texted = lastT != null && Math.floor(lastT / 1440) === today, plan = S.plans.find(pl => pl.cid === c.cid && !pl.done);
-      const facts = c.rob ? ['Your housemate. Between jobs.'] : [c.knownJob ? c.job : 'You have not asked what they do', c.traitKnown && c.trait ? TRAITS[c.trait].label : null, c.topics && c.topics.personal ? `Into ${c.hobby[0]}` : null, c.topics && c.topics.sport > 1 ? `Follows ${c.team}` : null].filter(Boolean);
+      const facts = c.rob ? [S.mode === 'college' ? 'Your roommate. Final year, Communications.' : 'Your housemate. Between jobs.'] : [c.knownJob ? c.job : 'You have not asked what they do', c.traitKnown && c.trait ? TRAITS[c.trait].label : null, c.topics && c.topics.personal ? `Into ${c.hobby[0]}` : null, c.topics && c.topics.sport > 1 ? `Follows ${c.team}` : null].filter(Boolean);
       html = `<div class="phcard"><canvas class="phpt"></canvas><div><b>${esc(c.name)}</b><span>${relWord(c.rel)}</span><i class="rb"><em style="width:${(c.rel + 100) / 2}%"></em></i></div></div><ul class="phfacts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
         <button class="phbtn" data-act="hi:${c.cid}" ${texted ? 'disabled' : ''}>${texted ? 'You have messaged today' : 'Send a message'}</button>
         ${c.rob ? '' : `<button class="phbtn" data-act="coffee:${c.cid}" ${plan || texted ? 'disabled' : ''}>${plan ? `Coffee ${CR.fmtTime(plan.t)} ${dayWord(plan.t)}` : 'Ask them to get a coffee'}</button>`}
         ${plan ? `<button class="phbtn" data-act="route:${plan.door}">Show ${esc(plan.place)} on the map</button>` : ''}
         <button class="phbtn" data-act="tip:${c.cid}" ${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'disabled' : ''}>${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'Asked about the market today' : 'Ask if they have heard anything about the market'}</button>
-        <div class="phthread">${S.msgs.filter(m => m.cid === c.cid).slice(0, 6).reverse().map(m => `<p class="${m.me ? 'me' : ''}">${esc(m.text)}</p>`).join('')}</div>`;
+        <div class="phthread">${S.msgs.filter(m => m.cid === c.cid).slice(0, 6).reverse().map(m => `<p class="${m.me ? 'me' : ''}">${esc(m.text)}</p>${colEvButtons(m)}`).join('')}</div>`;
       for (const m of S.msgs) if (m.cid === c.cid) m.read = true;
       setTimeout(() => { const cv = body.querySelector('.phpt'); if (cv) drawPortrait(cv, c.rob ? robLook() : c.L, c.rel > 25 ? 'smile' : 'neutral', true); }, 0); }
     else if (app === 'messages') { title = 'Messages'; const seen = new Set(), rows = [];
@@ -8529,6 +8529,7 @@ window.GAME = (() => {
     if (k === 'marg') { if (arg === 'on') { S.acct.margin = true; toast('Margin account open. You can now borrow against your shares and sell short.', 3.5); } else if (!S.acct.loan && !Object.values(S.port).some(h => h.q < 0)) { S.acct.margin = false; toast('Margin account closed.', 2.5); } return refreshApps(); }
     if (k === 'repay') { const a = Math.min(dollars(OF.rep) || 0, S.acct.loan, Math.max(0, S.player.bank)); if (!(a > 0)) return toast('Enter an amount you have in the bank.', 2.5); S.player.bank -= a; S.acct.loan -= a; txn('Margin loan repaid', -a); OF.rep = ''; toast(`Repaid ${money(a)}.`, 2.5); return refreshApps(); }
     if (k === 'apply') { applyJob(arg); return refreshApps(); }
+    if (k === 'cev') { const [id, i] = arg.split('.'); colEvReply(id, +i); return refreshApps(); }
     if (k === 'iv') { const [id, yn] = arg.split('.'); ivReply(id, yn); return refreshApps(); }
     if (k === 'offer') { const [id, yn] = arg.split('.'), a = S.apps.find(q => q.id === id); if (a && yn === 'yes') acceptOffer(id); else if (a) { a.status = 'declined'; toast('Offer declined.', 2.5); } return refreshApps(); }
     if (k === 'resign') { if (arg === '1') S.resignAsk = Math.floor(S.time / 1440); else { S.resignAsk = -1; if (arg === '2') resign(); } return refreshApps(); }
@@ -8770,18 +8771,19 @@ window.GAME = (() => {
     // each question is set by your preparation for its own course
     const easyOf = P0 => P0 >= 70 ? 1 : P0 < 50 ? 0 : (P0 - 50) / 20, fogOf = P0 => Math.max(0, Math.min(1, (40 - P0) / 40)); let fog = 0;
     const qs = []; for (const k of classes) { const used = C.used = C.used || {}, pool = QB[k].map((q, i) => i).filter(i => !(used[k] || []).includes(i)).sort(() => Math.random() - .5).slice(0, 3); used[k] = [...(used[k] || []), ...pool];
-      for (const i of pool) qs.push([k, QB[k][i][Math.random() < easyOf(prepOf(k)) ? 0 : 1]]); }
+      const bought = C.ev && C.ev.f.cheat != null && k === (C.classes[colSem() - 1] || [])[2]; for (const i of pool) qs.push([k, QB[k][i][bought || Math.random() < easyOf(prepOf(k)) ? 0 : 1]]); }
     qs.sort(() => Math.random() - .5); const right = {}, asked = {}; for (const k of classes) { right[k] = 0; asked[k] = 0; }
     const jumble = t => t.split(' ').map(w => { const m = w.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/); if (!m || m[2].length < 3 || rnd() >= fog) return w; const L = m[2].split(''); for (let j = L.length - 1; j > 0; j--) { const r = Math.floor(rnd() * (j + 1)); [L[j], L[r]] = [L[r], L[j]]; } return m[1] + L.join('') + m[3]; }).join(' ');
     G.hold = true; const box = document.createElement('div'); box.id = 'exam'; document.body.appendChild(box);
-    for (let i = 0; i < qs.length; i++) { const [k, q] = qs[i], P0 = prepOf(k), strike = P0 >= 85, secs = strike ? 30 : 22; fog = fogOf(P0); const wrong = q.slice(2).sort(() => Math.random() - .5).slice(0, strike ? 2 : 3), opts = [q[1], ...wrong].sort(() => Math.random() - .5); asked[k]++;
+    for (let i = 0; i < qs.length; i++) { const [k, q] = qs[i], P0 = (C.ev && C.ev.f.cheat != null && k === classes[2]) ? 90 : prepOf(k), strike = P0 >= 85, secs = strike ? 30 : 22; fog = fogOf(P0); const wrong = q.slice(2).sort(() => Math.random() - .5).slice(0, strike ? 2 : 3), opts = [q[1], ...wrong].sort(() => Math.random() - .5); asked[k]++;
       const ok = await new Promise(res => { let left = secs; box.innerHTML = `<div class="exbox"><div class="exhead"><b>Final exam</b><span>Question ${i + 1} of ${qs.length} · ${esc(course(k))}</span></div><h3>${esc(jumble(q[0]))}</h3><div class="exopts">${opts.map((o, j) => `<button data-i="${j}">${esc(jumble(o))}</button>`).join('')}</div><div class="extime"><i style="width:100%"></i></div></div>`;
         const bar = box.querySelector('.extime i'), t = setInterval(() => { left -= .1; bar.style.width = Math.max(0, left / secs * 100) + '%'; if (left <= 0) { clearInterval(t); res(false); } }, 100);
         box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { clearInterval(t); const good = opts[+b.dataset.i] === q[1]; b.classList.add(good ? 'ok' : 'no'); setTimeout(() => res(good), 450); }); });
       if (ok) right[k]++; }
     box.remove(); C.examDone = true; CR.passMinutes(S, 150);
-    const out = []; for (const k of classes) { const g = asked[k] ? right[k] / asked[k] * 4 : 0, key = course(k); C.results[key] = { k, final: g }; out.push(`${key}: ${letter(g)}`); }
-    G.hold = false; await say('Invigilator', 'none', `Pens down. Results: ${out.join(', ')}.`, [{ text: 'Hand in the paper' }]); CR.note(S, `Finals, semester ${colSem()}: ${out.join(', ')}.`); }
+    const out = [], caught = C.ev && C.ev.f.cheat != null && Math.random() < .35 ? classes[2] : null; if (caught) { C.ev.f.caught = S.week; CR.note(S, `Caught with leaked answers in ${course(caught)}.`); }
+    for (const k of classes) { const g = k === caught ? 0 : asked[k] ? right[k] / asked[k] * 4 : 0, key = course(k); C.results[key] = { k, final: g }; out.push(`${key}: ${letter(g)}`); }
+    G.hold = false; await say('Invigilator', 'none', `${caught ? `Your ${course(caught)} paper matched a leaked answer sheet. It scores zero. ` : ''}Pens down. Results: ${out.join(', ')}.`, [{ text: 'Hand in the paper' }]); CR.note(S, `Finals, semester ${colSem()}: ${out.join(', ')}.`); }
   // ---------- the end of the week ----------
   function colBed() { const C = S.col, hasGig = !!S.gig, classes = C.classes[colSem() - 1];
     if (!classes.length) return enrol();
@@ -8790,22 +8792,209 @@ window.GAME = (() => {
       { t: 'Study hard', s: 'Every class and evenings in the library. The most learning, mood down', fn: go({ hrs: 7, mood: -8, prep: 18 }) },
       { t: 'Keep a balance', s: 'Classes, some study, a night out', fn: go({ hrs: 4, mood: 2, prep: 9 }) },
       { t: 'Make the most of college', s: 'Parties, games and late nights with Rob. Mood up, less learning', fn: go({ hrs: 1.5, mood: 10, rob: 4, prep: 2 }) },
-      ...(hasGig ? [{ t: 'Pick up extra shifts', s: `More hours as ${GIGS[S.gig.id].t.toLowerCase()}, less study`, fn: go({ hrs: 2, mood: -3, shifts: 3, prep: 4 }) }] : [])]); }
+      ...(hasGig ? [{ t: 'Pick up extra shifts', s: `More hours as ${GIGS[S.gig.id].t.toLowerCase()}, less study`, fn: go({ hrs: 2, mood: -3, shifts: 3, prep: 4 }) }] : []),
+      ...[...new Set(evC().spec)].map(k => SPECIALS[k]).filter(Boolean).map(X => ({ t: X.t, s: X.s, fn: go(X.o) }))]); }
   async function endWeek(o) { const C = S.col, classes = C.classes[colSem() - 1], wk = S.week;
     await fadeTo(wk === 12 ? 'Finals are done' : 'The rest of the week', wk === 12 ? 'Graduation is in May' : `Week ${wk + 1}${wk === 6 ? ' after the break' : ''}`, () => {
-      for (const k of classes) gainSkill(k, o.hrs + (C.att[wk] === k ? 1 : .4), true, true); prep((o.prep || 0) - 5); need('mood', o.mood || 0); if (o.rob) S.rels.rob.score = Math.min(100, S.rels.rob.score + o.rob);
+      for (const k of classes) gainSkill(k, o.hrs + (C.att[wk] === k ? 1 : .4), true, true); prep((o.prep || 0) - 5); need('mood', o.mood || 0); if (o.rob) S.rels.rob.score = Math.min(100, S.rels.rob.score + o.rob); colFx({ skill: o.skill, rel: o.rel, money: o.money, energy: o.energy, fit: o.fit }, o.money > 0 ? 'Tutoring' : 'Weekend away');
+      if (o.hack) { if (Math.random() < .25 + stat('coding') / 200) { colFx({ money: 50000, flag: 'hackwin', fit: .06 }, 'Hackathon prize'); CR.note(S, 'Won the hackathon with Jordan.'); } else CR.note(S, 'Hackathon weekend with Jordan.'); }
       if (o.shifts && S.gig) { const G2 = GIGS[S.gig.id], pay = Math.round(G2.rate * 5 * o.shifts + (G2.tips[0] + G2.tips[1]) / 2 * o.shifts); S.player.bank += pay; txn(`${G2.t} shifts`, pay); S.gig.shifts += o.shifts; S.gig.earned += pay; }
       S.player.bank += 15000; txn('Allowance from home', 15000);
       const t0 = S.time; if (wk === 12) { CR.passMinutes(S, GRADDAY - S.time, { asleep: true, drift: false }); C.gradDay = true; } else { CR.sleep(S); if (wk === 6) CR.passMinutes(S, 14 * 1440, { asleep: true, drift: false }); }
       dailyThings(t0, S.time); C.examDone = false; checkApps(); placeRob(true); if (INSIDE && INSIDE.myBed) { player.x = INSIDE.ox + INSIDE.myBed[0] + 1.0; player.y = INSIDE.oy + INSIDE.myBed[1]; } }, 1400);
     save('auto'); weekStart(); }
   // Monday morning: what is on this week
-  function weekStart() { const C = S.col; if (C.gradDay) return toast('Graduation day. The ceremony starts at 11 in the Great Hall. Gowns are at the door.', 8);
+  function weekStart() { const C = S.col; if (!C.gradDay && !(S.week === 7 && !C.classes[1].length)) colEvWeek(); if (C.gradDay) return toast('Graduation day. The ceremony starts at 11 in the Great Hall. Gowns are at the door.', 8);
     if (S.week === 7 && !C.classes[1].length) return enrol(weekStart);
     const ex = EXAMWK[S.week];
     let t = ex ? `Finals this morning at 9 in the Great Hall. Preparation: ${prepLine()}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
     if (S.week === RECRUIT[0]) t += ' Graduate recruiting has opened. Firms are taking applications on the Jobs app.'; else if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
     toast(t, 8); }
+  // ---------- college events: invitations, parties, clubs and trade-offs ----------
+  // Each playable day draws a few events from the pool below. Most arrive as texts or emails with buttons in Messages. Saying yes
+  // can book a plan at a place and time: a party in the Residence Hall, a study group in the library, the careers fair in the Great Hall.
+  // Turn up during the window and it plays out there, using up the day's time, so going out, studying and lectures pull against each other.
+  // Choices set flags that unlock or block later events, and outcomes lean on the skills and preparation you have built.
+  const CAST = { rob: ['Rob'], union: ['Student Union', 'College student union'], maya: ['Maya Chen', 'Final year, Finance', true], jordan: ['Jordan Reyes', 'Final year, Computer Science', false],
+    priya: ['Priya Nair', 'Final year, Economics', true], sam: ['Sam Okafor', 'Final year, Management', false], ethan: ['Ethan Brooks', 'Your group project partner', false], lena: ['Lena Vasquez', 'Final year, Communications', true],
+    hart: ['Professor Hart', 'Faculty, Business School', true], dana: ['Dana Whitfield', 'Alum, now an associate at a top firm', true], ra: ['Kim Tran', 'Resident Advisor, Residence Hall', true] };
+  function castCid(key) { if (key === 'rob') return 'rob'; const cid = 'col-' + key; if (!S.contacts[cid]) { const [name, job, fem] = CAST[key]; const L = randomLook('casual'); if (fem != null) { L.fem = fem; L.h = bodyH(fem, strHash(name)); }
+      const p = { uid: strHash(name), L, name, job, cid }; ensureNPC(p); p.name = name; p.job = job; p.knownJob = true; p.rel = key === 'union' ? 0 : 8; S.contacts[cid] = snapshot(p); S.contacts[cid].met = S.time; } return cid; }
+  const evC = () => { const C = S.col; C.ev = C.ev || { f: {}, done: {}, q: [], plans: [], spec: [], fit: 0, fitCo: {} }; return C.ev; };
+  const cls = i => (S.col.classes[colSem() - 1] || [])[i];
+  const evFlag = f => evC().f[f] != null;
+  function colFx(fx = {}, label) { const E = evC();
+    for (const k of ['mood', 'energy', 'hunger']) if (fx[k]) need(k, fx[k]);
+    if (fx.money) { S.player.bank += fx.money; txn(label || 'College', fx.money); }
+    if (fx.rob) S.rels.rob.score = clampv(S.rels.rob.score + fx.rob, -100, 100);
+    if (fx.prep != null) { if (typeof fx.prep === 'number') prep(fx.prep); else for (const k in fx.prep) { const q = /^c\d$/.test(k) ? cls(+k[1]) : k; if (q) prep(fx.prep[k], q); } }
+    if (fx.skill) for (const k in fx.skill) { const q = /^c\d$/.test(k) ? cls(+k[1]) : k; if (q) gainSkill(q, fx.skill[k]); }
+    if (fx.flag) for (const f of [].concat(fx.flag)) E.f[f] = S.week;
+    if (fx.rel) for (const k in fx.rel) { const cid = castCid(k); if (cid === 'rob') S.rels.rob.score = clampv(S.rels.rob.score + fx.rel[k], -100, 100); else S.contacts[cid].rel = clampv((S.contacts[cid].rel || 0) + fx.rel[k], -100, 100); }
+    if (fx.fit) E.fit += fx.fit; phoneBadge(); }
+  // a skill check: your skill plus preparation where it applies, against a bar, with some luck
+  const roll = (k, bar, extra = 0) => { const q = /^c\d$/.test(k) ? cls(+k[1]) : k; return (stat(q) || 0) + (q && COURSES[q] ? prepOf(q) * .3 : 0) + extra + Math.random() * 30 > bar; };
+  const PLACES = () => ({ dorm: dormDoor, hub: hubDoor, library: libraryDoor, hall: hallDoor, lecture: lectureDoor, quad: { x: 880, y: 1480, name: 'the quad', outdoor: true }, oval: { x: 645, y: 1585 - 44, name: 'the sports oval', outdoor: true } });
+  const plan = (where, h0, h1, title, scene, extra) => () => { const d0 = Math.floor(S.time / 1440) * 1440; evC().plans.push({ where, t0: d0 + h0 * 60, t1: d0 + h1 * 60, title, scene, ...(extra || {}) }); toast(`${title}, ${CR.fmtTime(d0 + h0 * 60)}. It is on your map.`, 4); };
+  // the pool. wk: weeks it can fire, at: the hour it arrives, fixed: always fires that week, need: when it is possible
+  const EVS = [
+    { id: 'clubfair', wk: [1, 1], at: 8.4, fixed: true, who: 'union', text: () => 'Clubs fair on the quad today, 11 to 2. Every club is signing up members. Free pizza while it lasts.',
+      ch: [{ t: 'I will drop by', go: () => plan('quad', 11, 14, 'Clubs fair on the quad', 'clubfair') }, { t: 'Not this year' }] },
+    { id: 'party1', wk: [2, 3], at: 12, who: 'rob', text: () => 'Third floor party tonight from 9. Kim the RA says it is fine as long as nobody touches the fire alarm. You are coming.',
+      ch: [{ t: 'I am in', go: () => plan('dorm', 21, 24.5, 'Third floor party', 'party') }, { t: 'I need to study tonight', fx: { rob: -2 } }] },
+    { id: 'studygroup', wk: [2, 4], at: 9, who: 'maya', text: () => `A few of us are doing a study group for ${course(cls(0))} at the library at 6. You in?`,
+      ch: [{ t: 'Count me in', go: () => plan('library', 18, 19.5, `Study group, ${course(cls(0))}`, 'studygroup') }, { t: 'I study better alone', fx: { rel: { maya: -2 } } }] },
+    { id: 'tickets', wk: [3, 9], at: 9.3, who: 'rob', need: () => S.rels.rob.score >= 25, text: () => 'Two tickets to the basketball game this afternoon. Bus leaves at 11, back around 8. Lecture can wait, right?',
+      ch: [{ t: 'Skip the lecture, let us go', run: 'tickets' }, { t: 'I cannot miss this week', fx: { rob: -3 } }] },
+    { id: 'profhours', wk: [3, 9], at: 10, who: 'hart', need: () => cls(0) && prepOf(cls(0)) >= 25, text: () => `Your work in ${course(cls(0))} has stood out. Come by my office hours at 3 in the Lecture Theatre building if you would like to talk about it.`,
+      ch: [{ t: 'Thank you, I will be there', go: () => plan('lecture', 15, 16.5, 'Office hours with Professor Hart', 'profhours') }, { t: 'Politely decline' }] },
+    { id: 'lend', wk: [3, 8], at: 13, who: 'rob', text: () => 'Okay, awkward one. I am $50 short on my phone bill. I can pay you back in a few weeks. Probably. Definitely.',
+      ch: [{ t: 'Send him $50', fx: { money: -5000, rob: 8, flag: 'lent' } }, { t: 'Sorry, I am broke too', fx: { rob: -4 } }] },
+    { id: 'repay', wk: [5, 11], at: 11, who: 'rob', need: () => evFlag('lent') && S.week >= evC().f.lent + 2, text: () => S.rels.rob.score >= 35 ? 'Told you. Sixty bucks, the extra ten is interest. I am basically a bank.' : 'About that fifty. Can I owe you a bit longer? Things are tight.',
+      ch: [{ t: 'Thanks, Rob', fx: () => S.rels.rob.score >= 35 ? { money: 6000, rob: 2 } : { rob: 1 } }] },
+    { id: 'coffee', wk: [3, 9], at: 15, who: 'lena', need: () => evFlag('met_lena') || evFlag('sg') || evFlag('party'), text: () => 'Hey! Are you free for a coffee at the Hub at 5? I owe you one for the notes.',
+      ch: [{ t: 'Sounds good', go: () => plan('hub', 17, 18.5, 'Coffee with Lena', 'coffee') }, { t: 'Can not today, sorry', fx: { rel: { lena: -3 } } }] },
+    { id: 'formal', wk: [9, 9], at: 9, fixed: true, who: 'union', text: () => 'The Spring Formal is tonight at 8 in the Great Hall. Tickets $30 at the door. Dress up.',
+      ch: [{ t: 'I will go', go: () => plan('hall', 20, 23.5, 'Spring Formal', 'formal') }, { t: 'Not my scene' }] },
+    { id: 'pitch', wk: [5, 5], at: 9, fixed: true, who: 'maya', need: () => evFlag('club_fin'), text: () => 'Finance club stock pitch competition is at 4 in the Great Hall. Judges are from real firms. Are you pitching?',
+      ch: [{ t: 'I will pitch', go: () => plan('hall', 16, 17.5, 'Stock pitch competition', 'pitch') }, { t: 'I will sit this one out' }] },
+    { id: 'debate', wk: [8, 8], at: 9, fixed: true, who: 'priya', need: () => evFlag('club_deb'), text: () => 'Debate tournament at 2 in the Lecture Theatre. We drew the motion on whether cities should ban cars downtown. You are speaking second.',
+      ch: [{ t: 'Ready', go: () => plan('lecture', 14, 16, 'Debate tournament', 'debate') }, { t: 'Find a sub, I am swamped', fx: { rel: { priya: -5 } } }] },
+    { id: 'hackathon', wk: [8, 8], at: 10, fixed: true, who: 'jordan', need: () => evFlag('club_code'), text: () => 'Hackathon this weekend in the library. 36 hours, free energy drinks, prizes from two startups. Team with me?',
+      ch: [{ t: 'Sign us up', fx: { flag: 'hack_yes' }, spec: 'hackathon' }, { t: 'Not this time', fx: { rel: { jordan: -3 } } }] },
+    { id: 'soccer', wk: [10, 10], at: 10, fixed: true, who: 'sam', need: () => evFlag('club_soc'), text: () => 'Intramural final today at 4 on the oval. We need you on the wing.',
+      ch: [{ t: 'I will be there', go: () => plan('oval', 16, 17.5, 'Intramural soccer final', 'soccer') }, { t: 'Sorry, cannot make it', fx: { rel: { sam: -6 } } }] },
+    { id: 'fair', wk: [4, 4], at: 8.4, fixed: true, who: 'union', text: () => 'Careers fair today in the Great Hall, 10 to 3. Every graduate recruiter in the city has a stand.',
+      ch: [{ t: 'Put it in my calendar', go: () => plan('hall', 10, 15, 'Careers fair', 'fair') }, { t: 'Skip it' }] },
+    { id: 'mixer', wk: [7, 10], at: 11, who: 'dana', need: () => evFlag('pitchwin') || evFlag('rec') || evFlag('fairstar'), text: () => 'Hi! Professor Hart passed on your name. There is an alumni mixer at the Hub at 6 tonight. I would love to introduce you to a few people.',
+      ch: [{ t: 'I would love that', go: () => plan('hub', 18, 20, 'Alumni mixer', 'mixer') }, { t: 'Thank you, but I cannot tonight' }] },
+    { id: 'breakup', wk: [7, 9], at: 18, who: 'rob', text: () => 'Jess dumped me. Over text. I am on the floor of our room eating cereal out of the box.',
+      ch: [{ t: 'Hold on, I am coming back', run: 'breakup' }, { t: 'Ouch. You will be okay, buddy', fx: { rob: -2 } }] },
+    { id: 'fooddrive', wk: [2, 10], at: 10.5, who: 'union', text: () => 'Volunteers wanted for the food drive this weekend. Sorting, packing and a lot of canned beans.',
+      ch: [{ t: 'Sign me up for the weekend', spec: 'fooddrive' }, { t: 'Not this week' }] },
+    { id: 'openmic', wk: [3, 10], at: 14, who: 'priya', text: () => 'Open mic at the Hub at 7 tonight. Poetry, stand up, someone always brings a ukulele. Come?',
+      ch: [{ t: 'I will come', go: () => plan('hub', 19, 21, 'Open mic night', 'openmic') }, { t: 'Next time' }] },
+    { id: 'tutor', wk: [2, 8], at: 11.5, who: 'hart', need: () => (S.col.classes[colSem() - 1] || []).some(k => prepOf(k) >= 45), text: () => 'The department needs tutors for first year students. $20 an hour, a few hours at the weekend. Interested?',
+      ch: [{ t: 'Yes, put me down', spec: 'tutor' }, { t: 'No, thank you' }] },
+    { id: 'project', wk: [4, 9], at: 11, who: 'ethan', text: () => `Can you finish my part of the ${course(cls(1) || cls(0))} group project? I am completely swamped this week.`,
+      ch: [{ t: 'Fine, I will do it', run: 'project_do' }, { t: 'No, do your own part', fx: { rel: { ethan: -8 } } }, { t: 'Tell the professor', fx: { rel: { ethan: -20 }, prep: { c1: 3 }, flag: 'reported' } }] },
+    { id: 'cheat', wk: [11, 11], at: 14, who: 'ethan', need: () => !evFlag('reported'), text: () => `Do not ask how, but I have the answers to the ${course(cls(2) || cls(0))} final. $80. Want them?`,
+      ch: [{ t: 'Buy the answers', fx: { money: -8000, flag: 'cheat' } }, { t: 'No way', fx: { rel: { ethan: -3 } } }] },
+    { id: 'essay', wk: [2, 6], at: 10, who: 'union', text: () => 'The $1,000 Founders Essay Award closes at midnight. 800 words on a business you admire.',
+      ch: [{ t: 'Write it now, two hours', run: 'essay' }, { t: 'Skip it' }] },
+    { id: 'essaywin', wk: [4, 9], at: 9.5, who: 'union', need: () => evFlag('essay_in') && S.week >= evC().f.essay_in + 2, text: () => evFlag('essay_good') ? 'Congratulations, your essay won the Founders Award. $1,000 has been paid to your account.' : 'Thank you for entering the Founders Essay Award. This year’s prize went to another student.',
+      ch: [{ t: 'Thanks for letting me know', fx: () => evFlag('essay_good') ? { money: 100000, mood: 10, fit: .03 } : { mood: -2 } }] },
+    { id: 'robbday', wk: [8, 8], at: 10, fixed: true, who: 'rob', text: () => 'It is my BIRTHDAY. Party at the Hub lounge tonight at 8. Attendance is mandatory. Presents are optional but encouraged.',
+      ch: [{ t: 'Would not miss it', go: () => plan('hub', 20, 23, 'Rob’s birthday party', 'robbday') }, { t: 'Happy birthday, but I am buried in work', fx: { rob: -8 } }] },
+    { id: 'mock', wk: [9, 10], at: 17, who: 'rob', need: () => S.rels.rob.score >= 35, text: () => 'I have a real interview on Thursday. A REAL ONE. Can you grill me for an hour tonight?',
+      ch: [{ t: 'Sure, an hour', run: 'mock' }, { t: 'Can not tonight', fx: { rob: -3 } }] },
+    { id: 'gradtrip', wk: [10, 11], at: 12, who: 'maya', need: () => evFlag('sg') || evFlag('party'), text: () => 'Grad trip! Six of us, a beach house for a week after graduation. $300 deposit by Friday. In?',
+      ch: [{ t: 'I am in, sending it', fx: { money: -30000, mood: 6, flag: 'gradtrip', rel: { maya: 6 } } }, { t: 'Cannot afford it, sorry', fx: { rel: { maya: -2 } } }] },
+    { id: 'noise', wk: [3, 6], at: 9, who: 'ra', need: () => evFlag('party') && S.week === evC().f.party + 1, text: () => 'Hi, it is Kim. A few complaints about noise on Monday night from your room. Please keep it down after 11.',
+      ch: [{ t: 'Sorry, it will not happen again', fx: { rel: { ra: 3 } } }, { t: 'It was the whole floor, not us', fx: { rel: { ra: -6 } } }] },
+    { id: 'photo', wk: [3, 7], at: 13, who: 'lena', need: () => evFlag('drank') && S.week === evC().f.drank + 1, text: () => 'Uh, you might want to check the party photos someone posted. Recruiters look at that stuff.',
+      ch: [{ t: 'Untag myself, thanks', fx: { rel: { lena: 3 } } }, { t: 'Whatever, it was a great night', fx: { fit: -.05 } }] },
+    { id: 'alumcoffee', wk: [5, 10], at: 10.5, who: 'dana', need: () => (S.apps || []).length > 0 && !evFlag('mixer'), text: () => 'I saw your name on our graduate applications. Free for a quick coffee at the Hub at 12:30? Happy to tell you what the interviews are like.',
+      ch: [{ t: 'Yes, thank you', go: () => plan('hub', 12.5, 13.5, 'Coffee with an alum', 'alumcoffee') }, { t: 'I cannot today' }] },
+    { id: 'flu', wk: [3, 10], at: 7.2, who: null, now: 'flu' },
+    { id: 'wallet', wk: [2, 10], at: 12.5, who: null, now: 'wallet' },
+    { id: 'roadtrip', wk: [7, 10], at: 16, who: 'rob', need: () => S.rels.rob.score >= 45, text: () => 'Road trip this weekend. My cousin has a cabin by the lake. Gas money and snacks, that is it.',
+      ch: [{ t: 'Let us go', spec: 'roadtrip' }, { t: 'I have to study', fx: { rob: -3 } }] },
+  ];
+  // the weekend options that events can add to the bed menu
+  const SPECIALS = { hackathon: { t: 'Hackathon weekend with Jordan', s: '36 hours of code. Coding up a lot, energy and mood down, maybe a prize', o: { hrs: 2, mood: -2, prep: 2, skill: { coding: 6 }, rel: { jordan: 8 }, hack: true } },
+    fooddrive: { t: 'Volunteer at the food drive', s: 'Management up, mood up, less study', o: { hrs: 2.5, mood: 6, prep: 4, skill: { management: 2 }, fit: .03 } },
+    tutor: { t: 'Tutor first years', s: '$20 an hour. Teaching it makes it stick', o: { hrs: 3, mood: 0, prep: 10, money: 12000 } },
+    roadtrip: { t: 'Road trip to the lake with Rob', s: 'A great weekend. No study at all', o: { hrs: .5, mood: 14, rob: 10, prep: -4, money: -4000 } },
+    allnighter: { t: 'Pull all-nighters before finals', s: 'Preparation up a lot, mood and energy down', o: { hrs: 6, mood: -10, prep: 22, energy: -30 } } };
+  function colEvWeek() { const C = S.col, E = evC(), wk = S.week, d0 = Math.floor(S.time / 1440) * 1440; E.q = []; E.spec = (wk === 5 || wk === 11) ? ['allnighter'] : []; E.plans = E.plans.filter(p => p.t1 > S.time);
+    if (EXAMWK[wk] || C.gradDay) return;
+    const ok = e => !E.done[e.id] && wk >= e.wk[0] && wk <= e.wk[1] && (!e.need || e.need());
+    const fixed = EVS.filter(e => e.fixed && ok(e)), pool = EVS.filter(e => !e.fixed && ok(e)).sort(() => Math.random() - .5);
+    const pick = [...fixed]; for (const e of pool) { if (pick.length >= 3) break; if (pick.some(q => Math.abs(q.at - e.at) < 1.5)) continue; if ((e.now === 'flu' || e.now === 'wallet') && Math.random() < .6) continue; pick.push(e); }
+    for (const e of pick) E.q.push({ id: e.id, at: d0 + Math.round(e.at * 60) }); }
+  function colEvSend(e) { const E = evC(); E.done[e.id] = S.week;
+    if (e.now) return colScene(e.now);
+    const cid = castCid(e.who), text = e.text(), name = e.who === 'rob' ? 'Rob' : CAST[e.who][0];
+    S.msgs.unshift({ cid, me: false, t: S.time, text, ev: e.id }); phoneBadge(); toast(`${name}: ${text.length > 70 ? text.slice(0, 68) + '…' : text} Reply in Messages.`, 6); }
+  // the reply buttons under an invitation, until you answer it or it is too late
+  function colEvButtons(m) { if (!m.ev || !S.col || !S.col.ev) return ''; const E = S.col.ev, e = EVS.find(q => q.id === m.ev); if (!e || (E.ans && E.ans[m.ev] != null) || E.done[m.ev] !== S.week) return ''; return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">${e.ch.map((c, i) => `<button class="phbtn" data-act="cev:${m.ev}.${i}">${esc(c.t)}</button>`).join('')}</div>`; }
+  // a reply from the buttons in a thread
+  function colEvReply(id, i) { const E = evC(), e = EVS.find(q => q.id === id); if (!e || E.ans && E.ans[id] != null) return; E.ans = E.ans || {}; E.ans[id] = i; const c = e.ch[i];
+    const cid = e.who === 'rob' ? 'rob' : 'col-' + e.who; S.msgs.unshift({ cid, me: true, t: S.time, text: c.t, read: true });
+    colFx(typeof c.fx === 'function' ? c.fx() : c.fx, CAST[e.who] && CAST[e.who][0]); if (c.spec) { E.spec.push(c.spec); toast(`Added to how you can spend the rest of the week. Pick it at your bed tonight.`, 4); }
+    if (c.go) { const g = c.go(); if (typeof g === 'function') g(); } if (c.run) { closePhone(); colScene(c.run); } }
+  // a plan you are on time for, at this door or this outdoor spot
+  const planAt = where => evC().plans.find(p => !p.done && p.where === where && S.time >= p.t0 - 20 && S.time <= p.t1);
+  function colEvTick() { if (!isCol() || G.hold || FF || modalOpen || dlgOpen) return; const E = evC();
+    for (const q of E.q) if (!q.sent && S.time >= q.at) { const e = EVS.find(v => v.id === q.id); if (!e) { q.sent = true; continue; } if (e.now === 'wallet' && INSIDE) continue; q.sent = true; colEvSend(e); return; }
+    for (const p of E.plans) if (!p.done && S.time > p.t1) { p.done = true; toast(`You missed it: ${p.title}.`, 3.5); }
+    if (!INSIDE) for (const p of E.plans) { if (p.done) continue; const L = PLACES()[p.where]; if (L && L.outdoor && S.time >= p.t0 - 20 && S.time <= p.t1 && Math.hypot(player.x - L.x, player.y - L.y) < 30) { p.done = true; colScene(p.scene, p); return; } } }
+  function colEvArrive(d) { if (!isCol()) return; const P2 = PLACES(); for (const p of evC().plans) { if (p.done || P2[p.where] !== d) continue; if (S.time >= p.t0 - 20 && S.time <= p.t1) { p.done = true; setTimeout(() => colScene(p.scene, p), 350); return; } } }
+  const nm = () => S.player.name || 'Alex', waitT = h => { const d0 = Math.floor(S.time / 1440) * 1440, t = d0 + h * 60; if (S.time < t) CR.passMinutes(S, t - S.time); };
+  const castLook = key => key === 'rob' ? robLook() : (S.contacts['col-' + key] || {}).L;
+  const sayC = (key, text, ch) => say(key === 'rob' ? 'Rob' : CAST[key][0], key === 'rob' ? VOICES.rob : VOICE.forPerson(key, CAST[key][2] ? 'f' : 'm', 22), text, ch, castLook(key));
+  // the scenes, played where they happen
+  async function colScene(id, p) { const E = evC(); castCid('rob');
+    if (id === 'clubfair') { await say('Clubs fair', 'none', 'Tables all over the quad, banners, a speaker playing something loud, and a pizza queue. Four tables catch your eye.', [{ text: 'Look around' }]);
+      return menu('Join a club', 'One is plenty in final year.', [
+        { t: 'Finance Club', s: 'Stock pitches and talks from people at real firms. Finance up', fn: () => { closeMenu(); colFx({ flag: 'club_fin', skill: { finance: 1 }, rel: { maya: 6 } }); toast('You signed up for the Finance Club. Maya runs it.', 3.5); } },
+        { t: 'Debate Society', s: 'Tournaments and arguments for fun. Persuasion up', fn: () => { closeMenu(); colFx({ flag: 'club_deb', skill: { persuasion: 1 }, rel: { priya: 6 } }); toast('You joined the Debate Society. Priya is captain.', 3.5); } },
+        { t: 'Coding Club', s: 'Projects, pizza and a hackathon later on. Coding up', fn: () => { closeMenu(); colFx({ flag: 'club_code', skill: { coding: 1 }, rel: { jordan: 6 } }); toast('You joined the Coding Club. Jordan runs the hackathon team.', 3.5); } },
+        { t: 'Intramural soccer', s: 'Games on the oval and a team to belong to. Mood up', fn: () => { closeMenu(); colFx({ flag: 'club_soc', mood: 6, rel: { sam: 6 } }); toast('You are on the intramural soccer team. Sam is captain.', 3.5); } },
+        { t: 'Just take some pizza', s: 'No commitments', fn: () => { closeMenu(); colFx({ hunger: -15, mood: 2 }); } }]); }
+    if (id === 'party') { waitT(21.2); await sayC('rob', 'You made it! Music in 302, snacks in 304, do not go in 306. Long story.', [{ text: 'Got it' }]);
+      let rounds = 0; const round = () => new Promise(res => menu('The party', `Loud music, a crowd in the hallway. ${CR.fmtTime(S.time)}.`, [
+        { t: 'Dance', s: 'Half an hour. Mood up, energy down', fn: () => { closeMenu(); CR.passMinutes(S, 30); colFx({ mood: 8, energy: -10 }); res(1); } },
+        { t: 'Talk to someone new', s: 'Half an hour. You might make a friend', fn: async () => { closeMenu(); CR.passMinutes(S, 30); if (!evFlag('met_lena')) { castCid('lena'); await sayC('lena', 'Are you in Corporate Finance? I think you lent me a pen in week one. I still have it. I am Lena.', [{ text: 'Keep it. I am ' + nm() + '.', effects: {} }]); colFx({ flag: 'met_lena', rel: { lena: 8 }, mood: 4 }); } else { colFx({ mood: 4 }); toast('You end up in a long, good conversation about nothing.', 3); } res(1); } },
+        { t: 'Join the drinking game', s: 'Mood up a lot. You will feel it later', fn: () => { closeMenu(); CR.passMinutes(S, 40); colFx({ mood: 12, energy: -14, prep: -3, flag: 'drank', rob: 3 }); toast('You are unbeatable at flip cup. Allegedly.', 3); res(1); } },
+        { t: 'Head back to your room', s: 'Call it a night', fn: () => { closeMenu(); res(0); } }]));
+      while (rounds < 3 && await round()) rounds++;
+      colFx({ flag: 'party', rob: 4 }); return fadeTo('Back in your room', 'Your ears are ringing', () => { if (CR.parts(S.time).h < 23) CR.passMinutes(S, 30); }, 900); }
+    if (id === 'studygroup') { waitT(18); await sayC('maya', `Okay, everyone pick a topic and teach it to the rest of us. ${nm()}, you take the hardest one. Kidding. Mostly.`, [{ text: 'Let us do it' }]);
+      await ffwd(90, { label: `Study group, ${course(cls(0))}`, each: m => need('energy', -m / 60) }); colFx({ prep: { c0: 14 }, skill: { c0: .6 }, rel: { maya: 10 }, flag: 'sg' }); return toast(`Good session. Preparation for ${course(cls(0))} up.`, 3.5); }
+    if (id === 'tickets') { await fadeTo('The game', 'Courtside, almost', () => { const d0 = Math.floor(S.time / 1440) * 1440; CR.passMinutes(S, Math.max(0, d0 + 20 * 60 + 15 - S.time)); colFx({ mood: 15, rob: 8, money: -2500, energy: -8 }, 'Game day snacks'); }, 1400);
+      return toast(S.col.att[S.week] ? 'What a game. Worth it.' : 'What a game. You missed this week’s lecture, though.', 4); }
+    if (id === 'profhours') { waitT(15); await sayC('hart', `Your answers in class are sharper than most. Have you thought about where you want to work? I write references for students I have seen do the work.`, [
+        { text: 'I would be grateful for a reference', effects: {}, then: () => colFx({ flag: 'rec', fit: .05 }) }, { text: 'Can I ask about this week’s topic?', then: () => colFx({ prep: { c0: 10 } }) }]);
+      return ffwd(45, { label: 'Office hours' }); }
+    if (id === 'coffee') { waitT(17); await sayC('lena', 'So. Tell me something about you that is not on your resume.', [{ text: 'I make a very serious lasagna', then: () => colFx({ rel: { lena: 12 }, mood: 8, flag: 'crush' }) }, { text: 'I am scared of graduating, honestly', then: () => colFx({ rel: { lena: 14 }, mood: 6, flag: 'crush' }) }]);
+      return ffwd(60, { label: 'Coffee with Lena' }); }
+    if (id === 'formal') { if (!spend(3000, 'Spring Formal ticket')) return toast('You cannot afford a ticket.', 3); waitT(20);
+      await say('Spring Formal', 'none', 'String lights in the Great Hall, a band that only knows covers, and everyone you know in clothes they do not own.', [{ text: 'Go in' }]);
+      if (evFlag('crush')) await sayC('lena', 'You came! Dance with me before the band plays that one song again.', [{ text: 'Dance', then: () => colFx({ rel: { lena: 15 }, mood: 14 }) }, { text: 'Get drinks and talk', then: () => colFx({ rel: { lena: 10 }, mood: 10 }) }]);
+      else await sayC('rob', 'I asked four people. Four. Anyway, dance floor, now.', [{ text: 'Dance with Rob, badly', then: () => colFx({ rob: 8, mood: 10 }) }]);
+      return fadeTo('After the formal', 'Your feet hurt', () => CR.passMinutes(S, Math.max(0, Math.floor(S.time / 1440) * 1440 + 23.5 * 60 - S.time)), 900); }
+    if (id === 'pitch') { waitT(16); const win = roll('finance', 38, evFlag('sg') ? 6 : 0);
+      await say('Stock pitch', 'none', win ? 'You pitch a regional bank with a clean balance sheet and a catalyst nobody priced in. One judge writes your name down.' : 'You lose your place on slide three. The judges are polite about it.', [{ text: 'Continue' }]);
+      if (win) colFx({ money: 20000, fit: .08, flag: 'pitchwin', mood: 10 }, 'Stock pitch prize'); else colFx({ mood: -3, skill: { finance: .5 } });
+      return toast(win ? 'You won the stock pitch. $200, and a judge asked for your resume.' : 'No prize this time, but you learned a lot.', 4); }
+    if (id === 'debate') { waitT(14); const win = roll('persuasion', 40); await ffwd(90, { label: 'Debate tournament' });
+      colFx(win ? { fit: .05, mood: 10, rel: { priya: 10 }, skill: { persuasion: 1 } } : { mood: -2, skill: { persuasion: .6 } }); return toast(win ? 'You won the round. Priya is insufferable about it, in a nice way.' : 'Narrow loss. Good practice.', 4); }
+    if (id === 'soccer') { waitT(16); const win = Math.random() < .5 + (S.player.needs.energy - 50) / 200; await ffwd(80, { label: 'Intramural final' });
+      colFx(win ? { mood: 15, rel: { sam: 12 } } : { mood: 2, rel: { sam: 6 } }); return toast(win ? 'Champions. Sam cries a bit.' : 'Lost on penalties. The team goes for wings anyway.', 4); }
+    if (id === 'fair') { let left = 3; const firms = COS.filter(c => !c.nohire && !c.locked).sort(() => Math.random() - .5).slice(0, 6);
+      await say('Careers fair', 'none', 'Rows of stands, branded tote bags and recruiters with practised smiles. You have time for about three proper conversations.', [{ text: 'Work the room' }]);
+      const talk1 = () => new Promise(res => menu('Careers fair', `${left} good conversation${left === 1 ? '' : 's'} left in you.`, [...firms.filter(c => !(evC().fitCo[c.id])).slice(0, 5).map(c => ({ t: c.name, s: `${c.ind || 'Firm'}. Talk to their recruiter`, fn: () => { closeMenu(); CR.passMinutes(S, 30); const good = roll('persuasion', 30); evC().fitCo[c.id] = good ? .12 : .05; if (good) colFx({ flag: 'fairstar' }); toast(good ? `${c.name} took your details and said to apply this week.` : `A friendly chat with ${c.name}.`, 3); res(1); } })), { t: 'That is enough for today', s: '', fn: () => { closeMenu(); res(0); } }]));
+      while (left > 0 && await talk1()) left--; return; }
+    if (id === 'mixer') { waitT(18); castCid('dana'); await sayC('dana', 'So glad you came. Let me introduce you to people who hire graduates. Smile, ask questions, do not mention salary.', [{ text: 'Thank you, Dana', then: () => colFx({ fit: .1, rel: { dana: 12 }, flag: 'mixer' }) }]);
+      return ffwd(90, { label: 'Alumni mixer', each: m => need('mood', m / 60 * 3) }); }
+    if (id === 'breakup') { await fadeTo('Back in your room', 'Rob, on the floor, with cereal', () => { CR.passMinutes(S, 120); colFx({ rob: 10, mood: -2 }); }, 1200);
+      return sayC('rob', 'Thanks for coming back. Seriously. You are a good roommate. Please never tell anyone about the cereal.', [{ text: 'Your secret is safe' }]); }
+    if (id === 'project_do') { closePhone(); await ffwd(120, { label: 'Doing Ethan’s half of the project' }); colFx({ prep: { c1: 6, c0: -4 }, rel: { ethan: 10 }, mood: -4 }); return toast('Done. Ethan sends a thumbs up and nothing else.', 3.5); }
+    if (id === 'essay') { await ffwd(120, { label: 'Writing the essay' }); const good = roll('persuasion', 42); colFx({ flag: good ? ['essay_in', 'essay_good'] : 'essay_in', skill: { persuasion: .5 } }); return toast('Essay submitted. Results in a couple of weeks.', 3.5); }
+    if (id === 'robbday') { waitT(20); await sayC('rob', 'You came! Everyone, this is my roommate. Best roommate. Top three, easily.', [{ text: 'Happy birthday, Rob', then: () => colFx({ rob: 12, mood: 10 }) }]);
+      return fadeTo('Rob’s birthday', 'There was cake, and a lot of it', () => CR.passMinutes(S, 150), 1000); }
+    if (id === 'mock') { await ffwd(60, { label: 'Grilling Rob for his interview' }); colFx({ rob: 7, skill: { persuasion: 1 } }); return toast('Rob is ready. Ish. You learned a lot about interviews too.', 3.5); }
+    if (id === 'alumcoffee') { waitT(12.5); castCid('dana'); await sayC('dana', 'The first round is mostly about how you think. They want to see you work through a problem out loud. And always have a question ready for them.', [{ text: 'That is really helpful', then: () => colFx({ fit: .06, rel: { dana: 8 } }) }]);
+      return ffwd(45, { label: 'Coffee with Dana' }); }
+    if (id === 'flu') { return menu('You wake up with a cold', 'Sore throat, heavy head. It is going to be a slow day.', [
+      { t: 'Stay in bed until lunch', s: 'Energy back up, but half the day is gone', fn: () => { closeMenu(); ffwd(300, { label: 'Sleeping off the cold', each: m => need('energy', m / 60 * 8) }); } },
+      { t: 'Push through', s: 'Carry on as normal, mood and energy down', fn: () => { closeMenu(); colFx({ mood: -5, energy: -15 }); } }]); }
+    if (id === 'wallet') { return menu('A wallet on the path', 'Student ID, a library card and $40 in cash.', [
+      { t: 'Hand it in at the library desk', s: 'The right thing. Mood up', fn: () => { closeMenu(); colFx({ mood: 5, flag: 'honest' }); toast('The owner emails to say thank you. Nice feeling.', 3.5); } },
+      { t: 'Keep the cash, hand in the rest', s: '$40, and it nags at you', fn: () => { closeMenu(); colFx({ money: 4000, mood: -5, flag: 'kept' }, 'Found cash'); } }]); }
+  }
   // ---------- Rob, your roommate ----------
   const ROBCOL = ['Did you do the reading? Me neither. We are a team.', 'I signed up for an improv class. Do not come.', 'If I fail statistics, I am telling my mom it was a scheduling issue.', 'The dining hall did tacos. Best day of the semester.', 'Big question. Is cereal a soup?',
     'I applied for a sales job. The ad said “must love talking”. I am a lock.', 'Your side of the room is way too clean. It is freaking me out.', 'Everyone keeps asking what I am doing after graduation. I am doing graduation.', 'There is a party on the third floor Friday. You are coming, I already said you were.'];
@@ -8956,6 +9145,7 @@ window.GAME = (() => {
     if (S.mode === 'college' && C) {
       if (C.gradDay && !C.graduated && h < 14) return hallDoor && { d: hallDoor, t: 'Graduation, 11:00' };
       if (EXAMWK[S.week] && p.dow === 1 && h < 9.5 && !C.examDone) return hallDoor && { d: hallDoor, t: 'Final exam, 9:00' };
+      { const P2 = PLACES(), pl = (C.ev && C.ev.plans || []).filter(q => !q.done && S.time <= q.t1 && q.t0 - S.time < 75).sort((a, b) => a.t0 - b.t0)[0]; if (pl && P2[pl.where]) return { d: P2[pl.where], t: `${pl.title}, ${CR.fmtTime(pl.t0)}` }; }
       if (!EXAMWK[S.week] && h >= 8 && h < 20 && !C.att[S.week] && C.classes[colSem() - 1].length) return lectureDoor && { d: lectureDoor, t: 'Lecture, any time today' };
       if (C.tips && C.tips.study === 'shown' && h >= 7 && h < 22) return libraryDoor && { d: libraryDoor, t: 'College Library' }; }
     if (S.mode === 'main' && J && J.co && !J.shifts && isWeekday() && h >= 6 && h < 9.25 && Math.floor(S.time / 1440) >= (J.startDay || 0)) { const d = empDoor(); if (d) return { d, t: `First day at ${empName()}, 9:00` }; }
@@ -8992,7 +9182,7 @@ window.GAME = (() => {
       if (want && !n.hidden) { n.hidden = true; if (n.pts0) { n.pts = null; n.route = []; } } else if (!want && n.hidden) { n.hidden = false; if (n.pts0) { n.pts = n.pts0; n.route = []; n.idle = Math.random() * 3; } } } }
   function enterPlace(d) { const key = intKey(d); if (!key) return false;
     if (!placeOpen(d)) { if (d.k === 'venue') venue(d); else if (d.k === 'store') storeMenu(d); else toast(d.to === 'dorm' ? 'Residents only. You moved out after graduation.' : `${d.name} is closed right now.`, 2.5); return true; }
-    fadeTo('', '', () => { goIn(key, d); INSIDE.name = d.name; crowd(); }, 200).then(() => { if (d.k === 'venue') { music.venue(d.vk); const due = planHere(d); if (due) meetup(due, d); } if (key === 'hallgrad' && S.col && S.col.gradDay) ceremony(); }); return true; }
+    fadeTo('', '', () => { goIn(key, d); INSIDE.name = d.name; crowd(); }, 200).then(() => { if (d.k === 'venue') { music.venue(d.vk); const due = planHere(d); if (due) meetup(due, d); } if (key === 'hallgrad' && S.col && S.col.gradDay) ceremony(); colEvArrive(d); }); return true; }
   // the service points inside: counters, the bar, the pool table, the triage desk, the carrels
   function useSvc(f) { const d = savedOut && savedOut.door, N = S.player.needs; if (!d) return; if (f.sk === 'college') return colSvc(f);
     if ((f.sk === 'venue' || f.sk === 'store') && ['counter2', 'display', 'checkout'].includes(f.t) && gigMenu(d)) return;
@@ -9234,7 +9424,7 @@ window.GAME = (() => {
   // ---------------- the loop: called by the engine every frame ----------------
   let hudT = 0, promptT = 0;
   let tipClock = 0;
-  function tick(dt) { if ((tipClock += dt) > 1.5) { tipClock = 0; try { tutTick(); } catch (e) { } }
+  function tick(dt) { if ((tipClock += dt) > 1.5) { tipClock = 0; try { tutTick(); } catch (e) { } try { colEvTick(); } catch (e) { console.error(e); } }
     if (titleOpen || !S) { if (titleOpen && typeof ROT !== 'undefined') ROT += dt * .03; return; }
     gameDay = Math.floor(S.time / 1440);
     if (FF) ffTick(dt);
@@ -9271,7 +9461,7 @@ window.GAME = (() => {
   function introSay() { setTimeout(() => say('Rob', VOICES.rob, S.player.job.co ? `Welcome home, roomie! Your room is the big one at the back, past the kitchen. Big first day at ${empName()} tomorrow, huh?` : 'Welcome home, roomie! Your room is the big one at the back, past the kitchen. No job yet? Me neither. The Jobs app on your phone, that is where it starts.', [S.player.job.co ? { text: 'Nine o clock sharp. Wish me luck.', effects: { rel: { rob: 3 } }, reply: 'You will smash it. Get an early night tonight, I will keep the music down. Probably.' } : { text: 'Job hunting starts tomorrow.', effects: { rel: { rob: 3 } }, reply: 'That is the spirit. I will start the day after.' }], robLook(), 'happy'), 0); }
 
   // ---------------- start ----------------
-  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, lecture, sitExam, endWeek, ceremony, tutDone, gpa, degreeOf, enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
+  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, lecture, sitExam, endWeek, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
   setTimeout(showTitle, 0);
   return G;
 })();
