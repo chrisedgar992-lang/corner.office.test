@@ -1571,10 +1571,68 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     }
   }
   // the great hall: the largest campus building, with a steep gable and its name over the door
-  { const cs = buildings.filter(b => kindOf(b) === 'campus').sort((a, c) => (c.fp.x1 - c.fp.x0) * (c.fp.y1 - c.fp.y0) - (a.fp.x1 - a.fp.x0) * (a.fp.y1 - a.fp.y0)); const gh = cs[0];
-    if (cs[1]) cs[1].name = 'College Library'; if (cs[2]) cs[2].name = 'Lecture Theatre'; if (cs[3]) cs[3].name = 'Residence Hall';
+  // each named place goes in the building on the lot the campus plan made for it: the library on the Library lot, your room in Student Housing
+  { const area = b => (b.fp.x1 - b.fp.x0) * (b.fp.y1 - b.fp.y0), cs = buildings.filter(b => kindOf(b) === 'campus').sort((a, c) => area(c) - area(a));
+    const school = n => cs.filter(b => (LOTS.get(b.lot) || {}).school === n), first = n => school(n)[0];
+    const gh = first('Great Hall') || cs[0], lib = first('Library') || cs[1], lec = first('Lecture Halls') || cs[2];
+    const wc = b => toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2), housing = school('Student Housing'), mid = housing.length ? housing.map(wc).reduce((m, c) => [m[0] + c[0] / housing.length, m[1] + c[1] / housing.length], [0, 0]) : null;
+    // the residence hall is the long block nearest the middle of the housing quarter; every housing block reads as student flats
+    for (const b of housing) { setMat(b, MAT.vbrick); b.pat = 'punch'; b.lit = 'resi'; b.roofC = [120, 112, 104]; }
+    const rh = housing.slice().sort((a, c) => area(c) - area(a) || 0).filter((b, i, A) => area(b) >= area(A[0]) * .9).sort((a, c) => Math.hypot(wc(a)[0] - mid[0], wc(a)[1] - mid[1]) - Math.hypot(wc(c)[0] - mid[0], wc(c)[1] - mid[1]))[0] || cs[3];
+    if (lib) lib.name = 'College Library'; if (lec) lec.name = 'Lecture Theatre'; if (rh) rh.name = 'Residence Hall'; const hub = first('Student Hub'); if (hub) hub.name = 'Student Hub';
     if (gh) { const w = gh.fp.x1 - gh.fp.x0, d = gh.fp.y1 - gh.fp.y0; gh.name = 'Great Hall'; gh.tiers = [{ ...gh.fp, zb: 0, zt: Math.max(gh.H, 18), mat: MAT.vbrick, pat: 'tallbays' }]; gh.H = Math.max(gh.H, 18); gh.pitched = { h: Math.min(10, Math.min(w, d) * .3), axis: w >= d ? 'x' : 'y' }; gh.roofC = [134, 140, 136]; clearRoof(gh); gh.kit = [];
       const F = gh.F, c = toW(F, 0, gh.fp.y0 - 2), poly = [toW(F, 8, gh.fp.y0 - 4), toW(F, -8, gh.fp.y0 - 4), toW(F, -8, gh.fp.y0), toW(F, 8, gh.fp.y0)]; props.push({ t: 'slab', poly, z: 5, th: 1, col: [150, 158, 150], text: 'GREAT HALL', textCol: [236, 230, 210], posts: false, x: c[0], y: c[1], h: 6, rad: 8 }); } }
+  // ---------- the college campus: footpaths and paved squares, and the network the map routes along ----------
+  // Paths run between every building and out to the ring road, around and across the quad, through the housing quarter and
+  // down to the sports oval. They are drawn as paving at street level and on the map, and walking routes use them instead of the road graph.
+  var CAMPUS = (() => { const U = C.UNI; if (!U) return null;
+    const segs = [
+      [725, 1284, 725, 1688, 3.5], [990, 1284, 990, 1688, 3.5],                                  // the two north-south spines
+      [562, 1480, 744, 1480, 3.5], [796, 1480, 990, 1480, 3.5], [990, 1480, 1118, 1480, 3.5],    // the east-west walk, broken by the library
+      [725, 1407, 990, 1407, 3], [725, 1555, 990, 1555, 3], [990, 1407, 1118, 1407, 3], [990, 1555, 1118, 1555, 3],
+      [800, 1425, 960, 1425, 2.5], [800, 1535, 960, 1535, 2.5], [800, 1407, 800, 1555, 2.5], [960, 1407, 960, 1555, 2.5], // round the quad
+      [800, 1425, 960, 1535, 2.2], [800, 1535, 960, 1425, 2.2],                                  // across it, meeting at the fountain
+      [562, 1367, 725, 1367, 2.5], [645, 1290, 645, 1462, 2.5], [570, 1462, 725, 1462, 2.5],     // the housing quarter
+      [610, 1340, 610, 1367, 2], [680, 1340, 680, 1367, 2], [610, 1420, 610, 1462, 2], [680, 1420, 680, 1462, 2], // into each courtyard from its open side
+      [690, 1585, 725, 1585, 2.5], [725, 1637, 860, 1637, 2.2], [1118, 1407, 1118, 1555, 2.5]];
+    const nodes = [], key = new Map(), node = (x, y) => { const k = Math.round(x * 2) + ',' + Math.round(y * 2); let n = key.get(k); if (!n) { n = { id: nodes.length, x, y, adj: [] }; nodes.push(n); key.set(k, n); } return n; };
+    const link = (a, b) => { if (a === b || a.adj.some(q => q[0] === b)) return; const d = Math.hypot(a.x - b.x, a.y - b.y); a.adj.push([b, d]); b.adj.push([a, d]); };
+    const unlink = (a, b) => { a.adj = a.adj.filter(q => q[0] !== b); b.adj = b.adj.filter(q => q[0] !== a); };
+    // split every path where another meets or crosses it
+    for (const s of segs) { const ts = [0, 1], [ax, ay, bx, by] = s, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy;
+      for (const o of segs) { if (o === s) continue; const [cx2, cy2, dx2, dy2] = o, wx = dx2 - cx2, wy = dy2 - cy2, den = vx * wy - vy * wx;
+        if (Math.abs(den) > 1e-9) { const t = ((cx2 - ax) * wy - (cy2 - ay) * wx) / den, u = ((cx2 - ax) * vy - (cy2 - ay) * vx) / den; if (t > -.01 && t < 1.01 && u > -.01 && u < 1.01) ts.push(Math.max(0, Math.min(1, t))); }
+        for (const [px, py] of [[cx2, cy2], [dx2, dy2]]) { const t = ((px - ax) * vx + (py - ay) * vy) / L2; if (t > 0 && t < 1 && Math.hypot(ax + vx * t - px, ay + vy * t - py) < .8) ts.push(t); } }
+      ts.sort((a, b) => a - b); let prev = null; for (const t of ts) { const n = node(ax + vx * t, ay + vy * t); if (prev) link(prev, n); prev = n; } }
+    // a new point on the network: the nearest spot on any stretch, split in two, then a short link from there to the point
+    const attach = (x, y) => { let best = null, bd = 1e9;
+      for (const a of nodes) for (const [b] of a.adj) { if (b.id < a.id) continue; const vx = b.x - a.x, vy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / (vx * vx + vy * vy || 1))), qx = a.x + vx * t, qy = a.y + vy * t, d = Math.hypot(x - qx, y - qy); if (d < bd) { bd = d; best = [a, b, qx, qy]; } }
+      if (!best) return null; const [a, b, qx, qy] = best; let m = node(qx, qy); if (m !== a && m !== b) { unlink(a, b); link(a, m); link(m, b); } const p = node(x, y); link(m, p); return { n: p, from: [qx, qy], d: bd }; };
+    const inside = (x, y) => Math.abs(x - U.x) < U.rx - 6 && Math.abs(y - U.y) < U.ry - 6;
+    const nearest = (x, y) => { let best = null, bd = 1e18; for (const n of nodes) { if (!n.adj.length) continue; const d = (n.x - x) ** 2 + (n.y - y) ** 2; if (d < bd) { bd = d; best = n; } } return best; };
+    const path = (a, b) => { const dist = new Map([[a, 0]]), prev = new Map(), open = [a], done = new Set();
+      while (open.length) { let bi = 0; for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[bi])) bi = i; const n = open.splice(bi, 1)[0]; if (done.has(n)) continue; done.add(n); if (n === b) break;
+        for (const [m, d] of n.adj) { const nd = dist.get(n) + d; if (nd < (dist.has(m) ? dist.get(m) : 1e18)) { dist.set(m, nd); prev.set(m, n); open.push(m); } } }
+      const out = []; let c = b; while (c) { out.unshift([c.x, c.y]); if (c === a) break; c = prev.get(c); } return { pts: out, len: dist.has(b) ? dist.get(b) : 1e9 }; };
+    const gates = () => nodes.filter(n => n.adj.length === 1 && !inside(n.x, n.y));
+    // paving: a strip per path, a square where paths meet, the fountain square at the heart of the quad
+    const PAV = [204, 198, 184], shapes = [], G = { wb: { x0: U.x - U.rx, y0: U.y - U.ry, x1: U.x + U.rx, y1: U.y + U.ry }, clip: null, shapes, glows: [] };
+    const strip = (ax, ay, bx, by, w, c) => { const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L * w / 2, ny = (bx - ax) / L * w / 2, pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]; shapes.push({ pts, c: c || PAV, grid: 1.2 }); return pts; };
+    const sq = (x, y, h, c, tex) => shapes.push({ pts: [[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]], c: c || PAV, grid: tex ? 0 : 1.2, tex });
+    const mapLot = pts => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), ab = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; C.lots.push({ kind: 'cwalk', cs: pts, ab, cx: (ab.x0 + ab.x1) / 2, cy: (ab.y0 + ab.y1) / 2, hw: 1, hd: 1, ux: 1, uy: 0, set: 0, dep: 0, yard: 0, synth: true }); };
+    // a paved apron round every campus building, laid first so the paths run over it
+    for (const b of buildings) { if (kindOf(b) !== 'campus') continue; const f = b.fp, e = 2.2, pts = [toW(b.F, f.x0 - e, f.y0 - e), toW(b.F, f.x1 + e, f.y0 - e), toW(b.F, f.x1 + e, f.y1 + e), toW(b.F, f.x0 - e, f.y1 + e)]; shapes.push({ pts, c: [188, 182, 168], grid: 1.5 }); }
+    for (const s of segs) mapLot(strip(...s));
+    for (const n of nodes) if (n.adj.length > 1) sq(n.x, n.y, 2);
+    shapes.push({ circ: [880, 1480, 13], c: [214, 206, 190], tex: 'gran', edge: { c: [170, 162, 148], w: .5 } });
+    shapes.push({ circ: [880, 1480, 4.2], c: [86, 140, 168], water: true, edge: { c: [210, 204, 192], w: .8 } });
+    // the housing courtyards and the plaza in front of the student hub and the great hall are paved over
+    for (const [x0, y0, x1, y1] of [[597, 1316, 623, 1352], [667, 1316, 693, 1352], [597, 1396, 623, 1432], [667, 1396, 693, 1432], [744, 1612, 818, 1641], [1012, 1396, 1098, 1419], [1012, 1541, 1098, 1567]]) { const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; shapes.push({ pts, c: [196, 190, 176], tex: 'gran' }); mapLot(pts); }
+    GROUNDS.push(G);
+    // the game calls this once it has placed its doors, so each door gets its own short path and a step of paving
+    const doorLinks = new Map(); const linkDoor = d => { if (!inside(d.x, d.y) || doorLinks.has(d)) return; const r = attach(d.x, d.y); if (!r) return; doorLinks.set(d, r.n);
+      if (r.d > .5) { mapLot(strip(r.from[0], r.from[1], d.x, d.y, 2.4)); } sq(d.x, d.y, 2.6, [212, 206, 192], 'gran'); };
+    return { segs, nodes, inside, nearest, path, gates, attach, linkDoor, doorNode: d => doorLinks.get(d) }; })();
   // stores for the shopping update: 24-hour markets in town (never near the estates), supermarkets and gyms in the suburbs
   { const estates = C.lots.filter(l => l.kind === 'mansion'), nearEstate = (x, y) => estates.some(l => Math.hypot(l.cx - x, l.cy - y) < 450);
     const spread = (list, gap, n) => { const out = []; for (const b of list) { const c = toW(b.F, 0, 0); if (out.every(o => Math.hypot(o.c[0] - c[0], o.c[1] - c[1]) > gap)) out.push({ b, c }); if (out.length >= n) break; } return out; };
@@ -3928,10 +3986,21 @@ function findPath(a, b) {
   const out = []; let c = b; while (c && c !== a) { const pr = prev[c.id]; if (!pr) break; const [n, e] = pr, pts = e.a === n ? e.pts : e.pts.slice().reverse(); for (let i = pts.length - 1; i > 0; i--) out.unshift(pts[i]); c = n; }
   out.unshift([a.x, a.y]); return out;
 }
+// On foot, a trip that starts or ends on campus follows the campus paths, joining the roads at whichever campus gate makes the trip shortest
+function planRoute(fx, fy, tx, ty) {
+  const roads = (ax, ay, bx, by) => { const p = findPath(nearNode(ax, ay), nearNode(bx, by)); p.unshift([ax, ay]); p.push([bx, by]); return p; };
+  if (player.driving || !CAMPUS || (!CAMPUS.inside(fx, fy) && !CAMPUS.inside(tx, ty))) return roads(fx, fy, tx, ty);
+  const camp = (ax, ay, bx, by) => { const r = CAMPUS.path(CAMPUS.nearest(ax, ay), CAMPUS.nearest(bx, by)); return r; };
+  if (CAMPUS.inside(fx, fy) && CAMPUS.inside(tx, ty)) { const r = camp(fx, fy, tx, ty); return [[fx, fy], ...r.pts, [tx, ty]]; }
+  let best = null;
+  for (const g of CAMPUS.gates()) { const inner = CAMPUS.inside(fx, fy) ? camp(fx, fy, g.x, g.y) : camp(g.x, g.y, tx, ty), cost = inner.len + Math.hypot(CAMPUS.inside(fx, fy) ? tx - g.x : fx - g.x, CAMPUS.inside(fx, fy) ? ty - g.y : fy - g.y) * 1.3;
+    if (!best || cost < best.cost) best = { g, inner, cost }; }
+  if (!best) return roads(fx, fy, tx, ty);
+  return CAMPUS.inside(fx, fy) ? [[fx, fy], ...best.inner.pts, ...roads(best.g.x, best.g.y, tx, ty)] : [...roads(fx, fy, best.g.x, best.g.y), ...best.inner.pts, [tx, ty]];
+}
 function setRoute(x, y) {
   x = clamp(x, 0, C.W); y = clamp(y, 0, C.H);
-  const [, e] = kerbDist(x, y), dn = nearNode(x, y), pts = findPath(nearNode(player.x, player.y), dn), dest = [x, y];
-  pts.unshift([(player.driving ? PCAR : player).x, (player.driving ? PCAR : player).y]); pts.push(dest); ROUTE = { pts, dest, left: 0 }; routeTick();
+  const me = player.driving ? PCAR : player, dest = [x, y], pts = planRoute(me.x, me.y, x, y); ROUTE = { pts, dest, left: 0 }; routeTick();
 }
 // The route always starts where you are: the stretch already behind you drops away, and if you leave the route
 // it is worked out again from where you are now, so it never points back to where you set off.
@@ -3941,7 +4010,7 @@ function routeTick() {
   let bi = 0, bd = 1e9, bq = null; const lim = Math.min(p.length - 1, 80);
   for (let i = 0; i < lim; i++) { const a = p[i], b = p[i + 1], vx = b[0] - a[0], vy = b[1] - a[1], t = clamp(((me.x - a[0]) * vx + (me.y - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1), qx = a[0] + vx * t, qy = a[1] + vy * t, d = Math.hypot(me.x - qx, me.y - qy); if (d < bd || (d < 7 && i > bi)) { bd = d; bi = i; bq = [qx, qy]; } } // a later stretch you are already on wins, so no spur back to the last junction
   if (p.length === 1) bd = 0;
-  if (bd > 28) { if (!ROUTE.re || now > ROUTE.re) { ROUTE.re = now + 1500; const pts = findPath(nearNode(me.x, me.y), nearNode(ROUTE.dest[0], ROUTE.dest[1])); pts.unshift([me.x, me.y]); pts.push(ROUTE.dest); ROUTE.pts = pts; } }
+  if (bd > 28) { if (!ROUTE.re || now > ROUTE.re) { ROUTE.re = now + 1500; ROUTE.pts = planRoute(me.x, me.y, ROUTE.dest[0], ROUTE.dest[1]); } }
   else if (bq) { p.splice(0, bi + 1, bq); }
   const q = ROUTE.pts; let L = Math.hypot(q[0][0] - me.x, q[0][1] - me.y); for (let i = 1; i < q.length; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
   ROUTE.left = L;
@@ -8811,6 +8880,8 @@ window.GAME = (() => {
   const libraryDoor = placeDoor(buildings.find(b => b.name === 'College Library'), { k: 'place', to: 'library', name: 'College Library', sub: 'Open 7 am to 11 pm' });
   const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures from 8 am to 8 pm' });
   const dormDoor = placeDoor(buildings.find(b => b.name === 'Residence Hall'), { k: 'place', to: 'dorm', name: 'Residence Hall', sub: 'Residents only' });
+  // every campus door gets its own short path onto the campus network
+  if (typeof CAMPUS !== 'undefined' && CAMPUS) for (const d of DOORS) CAMPUS.linkDoor(d);
 
   // ---------- where to go next: the objective marker ----------
   // Worked out from what is on right now, not stored: a lecture, a final, graduation, an interview, the library after Rob suggests it,
