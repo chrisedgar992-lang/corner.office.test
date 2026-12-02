@@ -3610,7 +3610,7 @@ function drawPerson3D(p, isPlayer, umb) {
     if (L.bag === 'coffee' && s === 1) capsule(B, { x: hd[0], y: hd[1], z: hz2, rr: .035, rf: .035 }, { x: hd[0], y: hd[1], z: hz2 + .11, rr: .04, rf: .04 }, t([220, 214, 200], .8), out);
   };
   const far = G.legs.find(g => g.s !== camSide), nearL = G.legs.find(g => g.s === camSide);
-  leg(far); leg(nearL);
+  if (PED_PASS !== 'upper') { leg(far); leg(nearL); } if (PED_PASS === 'legs') return;
   if (L.shorts || L.skirt) capsule(B, { x: p.x, y: p.y, z: L.skirt ? hipZ - .42 : hipZ - .27, rr: L.skirt ? .2 : .17, rf: L.skirt ? .16 : .12, yaw: G.hipYaw }, { x: p.x, y: p.y, z: hipZ + .05, rr: hipW, rf: .11, yaw: G.hipYaw }, t(L.bot, .8), out);
   arm(-camSide);
   if (L.pack) { const pk = atY(0, -.17, G.shYaw); capsule(B, { x: pk[0], y: pk[1], z: hipZ + .08, rr: .16, rf: .07, yaw: G.shYaw }, { x: pk[0], y: pk[1], z: shZ - .02, rr: .16, rf: .07, yaw: G.shYaw }, t(L.pack, 1.2), out); }
@@ -4810,7 +4810,7 @@ function renderInterior() {
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // sorted draw: walls and tall furniture as boxes, everything else by screen depth
-  const bigs = [], smalls = [];
+  const bigs = [], smalls = [], flats = [];
   const wr = r => ({ x0: I.ox + r.x0, y0: I.oy + r.y0, x1: I.ox + r.x1, y1: I.oy + r.y1 });
   for (const w of I.walls) { const r = wr(w); bigs.push({ r, d: distRect(r), draw: () => drawIWall(I, w, r), box: bigBox(r, w.h) }); }
   for (const f of I.furn) {
@@ -4818,19 +4818,30 @@ function renderInterior() {
     const r = { x0: I.ox + f.x - w / 2, y0: I.oy + f.y - d / 2, x1: I.ox + f.x + w / 2, y1: I.oy + f.y + d / 2 };
     const g = { ...f, x: I.ox + f.x, y: I.oy + f.y };
     if (S.h > 1.4 || f.t === 'glasswall') bigs.push({ r, d: distRect(r), draw: () => drawFurn(g), box: bigBox(r, S.h) });
-    else smalls.push({ x: g.x, y: g.y, dk: -(f.t === 'chair' || f.t === 'officechair' ? .12 : f.t === 'rug' || S.h < .15 ? 50 : 0), hgt: S.h, rad: Math.max(w, d) / 2, draw: () => drawFurn(g) });
+    else if (f.t === 'rug' || S.h < .15) flats.push({ key: screenY(g.x, g.y), draw: () => drawFurn(g) });
+    else smalls.push({ x: g.x, y: g.y, dk: ['chair', 'officechair', 'armchair', 'sofa', 'stool', 'bench2'].includes(f.t) ? -.12 : 0, hgt: S.h, rad: Math.max(w, d) / 2, draw: () => drawFurn(g) });
   }
   if ((event === 'december' || event === 'nye') && I.xtree) { const T = { x: I.ox + I.xtree[0], y: I.oy + I.xtree[1], sc: I.xtree[2] }; bigs.push({ r: { x0: T.x - 1, y0: T.y - 1, x1: T.x + 1, y1: T.y + 1 }, d: Math.hypot(T.x - cx, T.y - cy), draw: () => drawXmasTree(T), box: bigBox({ x0: T.x - 2, y0: T.y - 2, x1: T.x + 2, y1: T.y + 2 }, 14 * T.sc) }); }
   if (event === 'halloween' && I.pumpkins) for (const [px, py] of I.pumpkins) { const pk = { x: I.ox + px, y: I.oy + py, s: 1, seed: px * 10 | 0 }; smalls.push({ x: pk.x, y: pk.y, hgt: .4, rad: .3, draw: () => drawPumpkin(pk) }); }
-  for (const p of I.npcs) if (!p.hidden || p.sleep) smalls.push({ x: p.x, y: p.y, dk: p.sleep ? 2.2 : p.sit ? .5 : 0, hgt: 1.9, rad: .5, draw: () => drawPed(p) }); // seated people sort after their seat
-  smalls.push({ x: player.x, y: player.y, dk: player.sleep ? 2.2 : player.sit ? .5 : 0, hgt: 1.9, rad: .5, draw: () => drawPed(player, true), isPlayer: true });
+  // seated people sort just after their seat. At a desk or table they split: legs before it, body after it
+  const TOPS = ['desk', 'table', 'workdesk', 'counter', 'mtable'];
+  const pushPerson = (p, me) => { const base = { x: p.x, y: p.y, hgt: 1.9, rad: .5, isPlayer: me };
+    if (p.sit && !p.sleep) { const hx = p.sit.hx || 0, hy = p.sit.hy || 0; let top = null, bd = 1.2;
+      for (const f of I.furn) { if (!TOPS.includes(f.t)) continue; const fx = I.ox + f.x - p.x, fy = I.oy + f.y - p.y, d = Math.hypot(fx, fy); if (d < bd && fx * hx + fy * hy > .05) { bd = d; top = f; } }
+      if (top) { const tk = screenY(I.ox + top.x, I.oy + top.y), pk = screenY(p.x, p.y) + .1;
+        smalls.push({ ...base, key0: tk - .001, draw: () => { PED_PASS = 'legs'; try { drawPed(p, me); } finally { PED_PASS = null; } } });
+        smalls.push({ ...base, key0: Math.max(pk, tk + .001), draw: () => { PED_PASS = 'upper'; try { drawPed(p, me); } finally { PED_PASS = null; } } }); return; } }
+    smalls.push({ ...base, dk: p.sleep ? 2.2 : p.sit ? .1 : 0, draw: () => drawPed(p, me) }); };
+  for (const p of I.npcs) if (!p.hidden || p.sleep) pushPerson(p, false);
+  pushPerson(player, true);
+  flats.sort((a, b) => a.key - b.key); for (const f of flats) f.draw();
   bigs.sort((a, b) => b.d - a.d);
   const slots = bigs.map(() => []); slots.push([]);
   for (const s of smalls) {
     const a = P(s.x - s.rad, s.y - s.rad, 0), b = P(s.x + s.rad, s.y + s.rad, s.hgt);
     const bx0 = Math.min(a[0], b[0]) - 8, by0 = Math.min(a[1], b[1]) - 40, bx1 = Math.max(a[0], b[0]) + 8, by1 = Math.max(a[1], b[1]) + 4;
     let lo = -1; for (let i = 0; i < bigs.length; i++) { const B = bigs[i].box; if (bx1 < B[0] || bx0 > B[2] || by1 < B[1] || by0 > B[3]) continue; if (inFront(s.x, s.y, bigs[i].r)) lo = i; }
-    s.key = screenY(s.x, s.y) + (s.dk || 0); slots[lo + 1].push(s);
+    s.key = s.key0 != null ? s.key0 : screenY(s.x, s.y) + (s.dk || 0); slots[lo + 1].push(s);
   }
   for (let i = 0; i <= bigs.length; i++) { slots[i].sort((a, b) => a.key - b.key); for (const s of slots[i]) s.draw(); if (i < bigs.length) bigs[i].draw(); }
   // ceiling light fittings
@@ -5764,11 +5775,13 @@ function renderScene() {
   drawFireworks();
   drawPost();
 }
+// a seated person at a desk is drawn in two passes, legs before the desk and the rest after, so their legs go under it from every side
+let PED_PASS = null;
 function drawPed(p, isPlayer) {
   if (p.sleep && !p.hidden) return drawSleeper(p);
   const s = P(p.x, p.y, 0);
   ctx.save(); ctx.translate(s[0], s[1]);
-  if (ENV.shadowA < .05) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(0, 0, .26 * k, (people3D ? .22 : .1) * k, 0, 0, TAU); ctx.fill(); }
+  if (ENV.shadowA < .05 && PED_PASS !== 'upper') { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(0, 0, .26 * k, (people3D ? .22 : .1) * k, 0, 0, TAU); ctx.fill(); }
   let umb = false;
   if (weather === 'rain' && !isPlayer && !INSIDE) { umb = p.umbC === undefined ? (p.umbC = !['hivis', 'jog', 'courier'].includes(p.L.kind) && R() < .78) : p.umbC; }
   if (isPlayer && weather === 'rain' && !INSIDE) umb = true; // nobody keeps an umbrella up indoors
