@@ -1887,7 +1887,7 @@ function chooseNext(seg, car) {
   const byE = new Map(); for (const s of pool) { if (!byE.has(s.e)) byE.set(s.e, []); byE.get(s.e).push(s); }
   const roads = [...byE.values()], w = roads.map(r => (1 + RANK[r[0].e.kind]) * (Math.abs(turnSide(seg, r[0])) < .5 ? 2.2 : 1));
   // a police car on a call steers toward you so you see and hear it go by
-  if (car && car.siren && !car.passed) { const n = seg.to, dx = player.x - n.x, dy = player.y - n.y, d = Math.hypot(dx, dy) || 1; roads.forEach((r, i) => { const s = r[0], ex = Math.cos(s.dir0), ey = Math.sin(s.dir0); w[i] *= Math.exp(3.5 * (ex * dx + ey * dy) / d); }); }
+  if (car && ((car.siren && !car.passed) || car.homing)) { const n = seg.to, dx = (car.homing ? car.homing.tx : player.x) - n.x, dy = (car.homing ? car.homing.ty : player.y) - n.y, d = Math.hypot(dx, dy) || 1; roads.forEach((r, i) => { const s = r[0], ex = Math.cos(s.dir0), ey = Math.sin(s.dir0); w[i] *= Math.exp((car.homing ? 6 : 3.5) * (ex * dx + ey * dy) / d); }); }
   let x = TR() * w.reduce((a, b) => a + b, 0), r = roads[0]; for (let i = 0; i < roads.length; i++) { x -= w[i]; if (x <= 0) { r = roads[i]; break; } }
   const side = turnSide(seg, r[0]); r.sort((p, q) => p.k - q.k);
   return side < -.5 ? r[r.length - 1] : side > .5 ? r[0] : r[Math.min(seg.k, r.length - 1)];
@@ -1942,6 +1942,7 @@ function updateCars(dt) {
   for (const t of TURNS.values()) if (t.cars.length) { const n = t.node; n.inside = (n.inside || 0) + t.cars.length; n.insideFrom = t.from.e; }
   const pc = player.driving ? PCAR : null, walker = !player.driving && !INSIDE ? player : null;
   for (const c of CARS) {
+    if (c.pull) { pullStep(c, dt); continue; }
     const v0 = Math.min(limMS(c.seg.turn ? c.seg.from.e : c.seg.e) * c.vf * (c.siren ? 1.5 : 1), c.seg.turn ? c.seg.vmax * (c.siren ? 1.3 : 1) : 99);
     let [gap, vl] = aheadOf(c); c.why = 'lane'; const st = mustStop(c); if (st < gap) { gap = st; vl = 0; c.why = 'stop'; }
     const ca = Math.cos(c.a), sa = Math.sin(c.a);
@@ -1986,7 +1987,7 @@ const offScreen = (x, y) => { const s = P(x, y, 0); return s[0] < -80 || s[0] > 
 const carClear = (x, y) => { if (Math.hypot(x - PCAR.x, y - PCAR.y) < 14 || Math.hypot(x - player.x, y - player.y) < 14) return false; for (const o of CARS) if (Math.abs(o.x - x) < 10 && Math.abs(o.y - y) < 10) return false; return true; };
 function recycleCars(force) {
   const vr = viewR(), actR = Math.max(260, vr + 120), px = player.x, py = player.y, R2 = (actR + 150) ** 2;
-  for (let i = CARS.length - 1; i >= 0; i--) { const c = CARS[i]; if ((c.x - px) ** 2 + (c.y - py) ** 2 > (c.siren ? Math.max(R2, 360000) : R2) || (c.wait > 30 && !c.siren && offScreen(c.x, c.y))) { removeCar(c); CARS.splice(i, 1); } } // a jam out of sight clears itself
+  for (let i = CARS.length - 1; i >= 0; i--) { const c = CARS[i]; if (c.homing || c.pull) continue; if ((c.x - px) ** 2 + (c.y - py) ** 2 > (c.siren ? Math.max(R2, 360000) : R2) || (c.wait > 30 && !c.siren && offScreen(c.x, c.y))) { removeCar(c); CARS.splice(i, 1); } } // a jam out of sight clears itself
   if (INSIDE) return;
   const nearS = LSEG.filter(s => (s.mx - px) ** 2 + (s.my - py) ** 2 < actR * actR);
   const target = Math.min(260, nearS.reduce((a, s) => a + s.len * s.dens, 0));
@@ -2018,6 +2019,30 @@ function updatePolice(dt) {
   c.type = 'police'; c.T = CARTYPES.police; c.L = c.T.L; c.W = c.T.W; c.col = [226, 228, 232]; c.siren = true; c.lights = true; c.sirenT = 55 + Math.random() * 30; c.next = chooseNext(s, c);
 }
 function spawnCars() { for (let i = 0; i < 6; i++) recycleCars(true); }
+// a car sent to you, like a cab you booked: it appears out of sight on a road a couple of hundred metres away, drives the
+// streets toward you, then pulls in to the kerb beside you and stops. onArrive runs once it has stopped
+function dispatchCar(type, col, onArrive, tx, ty) { const px = tx == null ? player.x : tx, py = ty == null ? player.y : ty;
+  const make = (s, pos, next) => { const m = pointAt(s, pos); if (!offScreen(m[0], m[1])) return null; const c = placeCar(s, pos, 10); c.x = m[0]; c.y = m[1]; c.a = c.ang = m[2]; c.type = type; c.T = CARTYPES[type]; c.L = c.T.L; c.W = c.T.W; c.col = col; c.vf = 1.12;
+    c.homing = { onArrive, t0: performance.now(), tx: px, ty: py }; c.next = next || chooseNext(s, c); return c; };
+  // best: start out of sight on the lane that runs past you (or the one leading into it), so it drives straight up and pulls in
+  const [, E0] = kerbDist(px, py);
+  if (E0 && E0.lane) { let best = null, bd = 1e9; for (const s of [...E0.lane[0], ...E0.lane[1]]) for (let i = 0; i < s.pts.length; i++) { const d = Math.hypot(s.pts[i][0] - px, s.pts[i][1] - py); if (d < bd) { bd = d; best = { s, sk: s.cum[i] }; } }
+    if (best) { const s = best.s, want = 110;
+      if (best.sk >= want) { const c = make(s, best.sk - want); if (c) return c; }
+      const prev = LSEG.filter(q => q.to === s.from && q.e !== s.e && q.len > 20).sort((a, b) => Math.abs(turnSide(a, s)) - Math.abs(turnSide(b, s)));
+      for (const q of prev) { const c = make(q, Math.max(0, q.len - Math.max(20, want - best.sk)), s); if (c) return c; }
+      if (best.sk > 30) { const c = make(s, 0); if (c) return c; } } }
+  // otherwise: anywhere out of sight a little way off, and it finds its way to you at the junctions
+  for (const [r0, r1] of [[80, 170], [60, 260]]) { const cand = LSEG.filter(s => { const d = Math.hypot(s.mx - px, s.my - py); return d > r0 && d < r1 && s.len > 25; }).sort(() => TR() - .5);
+    for (const s of cand) { const c = make(s, s.len * .3); if (c) return c; } }
+  return null; }
+// once the sent car is close to the kerb beside you, it leaves the traffic and eases in
+function homingCheck(c, k) { if (!c.homing || c.pull || !k) return; const d = Math.hypot(c.x - k.x, c.y - k.y);
+  if (d < 28) { let a1 = k.ang; if (Math.cos(c.a - a1) < 0) a1 += Math.PI; c.pull = { x0: c.x, y0: c.y, a0: c.a, x1: k.x, y1: k.y, a1, t: 0, dur: Math.max(2.2, d / 5) }; removeCar(c); } }
+function pullStep(c, dt) { const P2 = c.pull; P2.t = Math.min(1, P2.t + dt / P2.dur); const e = P2.t * P2.t * (3 - 2 * P2.t), ex = 1 - Math.pow(1 - P2.t, 2);
+  // along the road first, then across to the kerb, turning to line up
+  c.x = P2.x0 + (P2.x1 - P2.x0) * ex; c.y = P2.y0 + (P2.y1 - P2.y0) * ex; let da = P2.a1 - P2.a0; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; c.a = c.ang = P2.a0 + da * e; c.v = c.speed = (1 - P2.t) * 6; c.brake = P2.t > .5 ? 1 : 0;
+  if (P2.t >= 1) { const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); const cb = c.homing && c.homing.onArrive; c.pull = null; c.homing = null; c.v = c.speed = 0; if (cb) cb(c); } }
 
 // ---------- people on the footpaths ----------
 const PSEG = [];
@@ -3985,6 +4010,10 @@ function ellTop(B, e, fill) {
 function gait(p) {
   const L = p.L, hf = L.h, run = L.kind === 'jog', mv = p.moving;
   if (p.sit) { const hz = p.sit.z; return { legs: [-1, 1].map(s => ({ s, lp: 0, kf: .42, kz: .02, af: .47, az: -hz + .07, sw: 0 })), hipZ: hz, hipYaw: 0, shYaw: 0, A: 0, run: false, sit: true, typing: p.sit.typing }; }
+  if (p.dancer && !p.moving) { // dancing: knees bounce on the beat, hips sway, arms do one of a few moves; each dancer has their own
+    const st = (p.uid || 7) % 4, b = simT * (124 / 60) + ((p.uid || 7) % 5) * .13, bounce = Math.pow(Math.abs(Math.sin(b * Math.PI)), 1.5), Lt = .45 * hf, Ls = .44 * hf;
+    const legs = [-1, 1].map(s => { const step = st === 2 ? Math.sin(b * Math.PI / 2 + (s > 0 ? 0 : Math.PI)) * .12 : 0, th = .12 + bounce * .22 + step, kb = .2 + bounce * .45, kf = Math.sin(th) * Lt, kz = -Math.cos(th) * Lt; return { s, lp: 0, kf, kz, af: kf + Math.sin(th - kb) * Ls, az: kz - Math.cos(th - kb) * Ls, sw: 0 }; });
+    const sway = Math.sin(b * Math.PI / 2) * (st === 1 ? .35 : .22); return { legs, hipZ: .085 - Math.min(legs[0].az, legs[1].az), hipYaw: sway, shYaw: -sway * .7, A: 0, run: false, dance: { st, b, bounce } }; }
   const ph = p.phase, A = mv ? (run ? .5 : .34) : 0;
   const Lt = .45 * hf, Ls = .44 * hf;
   const legs = [-1, 1].map(s => {
@@ -4053,6 +4082,7 @@ function drawPerson3D(p, isPlayer, umb) {
     let al = p.moving ? -Math.sin(g.lp) * G.A * (G.run ? 1.5 : 1.05) : 0;
     let eb = (p.moving ? .18 + Math.max(0, al) * 1.3 : .12) + (G.run ? .9 : 0);
     if (G.sit) { al = G.typing ? .5 : .25; eb = G.typing ? 1.05 + Math.sin(simT * 9 + s * 2 + p.x) * .06 : .9; }
+    if (G.dance) { const D = G.dance, ph = D.b * Math.PI; if (D.st === 0) { al = 2.5 + Math.sin(ph) * .35; eb = .25 + D.bounce * .3; } else if (D.st === 1) { al = .9 + Math.sin(ph / 2 + (s > 0 ? 0 : Math.PI)) * .55; eb = 1.2; } else if (D.st === 2) { al = 1.1 + Math.sin(ph + (s > 0 ? 0 : 1.6)) * .5; eb = 1.3; } else { al = s > 0 ? 2.7 + Math.sin(ph) * .2 : .5 + D.bounce * .3; eb = s > 0 ? .15 : 1.1; } }
     const shp = atY(s * (sw - .03), -.01, G.shYaw);
     const ox = s * .02;
     const el = [shp[0] + B.fx * Math.sin(al) * .29 + B.rx * ox, shp[1] + B.fy * Math.sin(al) * .29 + B.ry * ox], ez = shZ - .03 - Math.cos(al) * .29;
@@ -5255,7 +5285,7 @@ function updateInside(dt) {
   if (I.cool > 0) I.cool -= dt;
   else for (const e of I.exits) { if (e.to !== 'street') continue; const d = Math.hypot(player.x - I.ox - e.x, player.y - I.oy - e.y); if (d < e.r) { if (e.to === 'street') leaveInterior(); else { const back = INSIDE.name.startsWith('Northgate lobby') ? 'office' : 'lobby'; fade(() => enterInteriorSwap(back)); } return; } }
   for (const n of I.npcs) {
-    n.moving = false; if (n.dancer && !(talk && talk.p === n)) { const a = (n.uid % 97) * .7 + Math.sin(simT * .8 + n.uid) * 1.3; n.hx = Math.cos(a); n.hy = Math.sin(a); n.moving = true; n.phase += dt * 7.5; continue; }
+    n.moving = false; if (n.dancer && !(talk && talk.p === n)) { const a = (n.uid % 97) * .7 + Math.sin(simT * .35 + n.uid) * .9; n.hx = Math.cos(a); n.hy = Math.sin(a); continue; }
     if (n.sit || n.fixed || talk && talk.p === n) continue;
     if (!n.hidden && blockedInside(n.x, n.y, .15)) { const N = navGrid(I), c = navNearestFree(N, ...navCell(N, I, n.x, n.y)); if (c) { n.x = I.ox + (c[0] + .5) * N.cs; n.y = I.oy + (c[1] + .5) * N.cs; } } // never left standing inside a desk
     if (n.idle > 0) { n.idle -= dt; continue; }
@@ -7510,21 +7540,42 @@ window.GAME = (() => {
   const salary = c => '$' + Math.round(c / 100).toLocaleString('en-US');
   const workMail = (subj, text, emp) => { S.mail = S.mail || []; S.mail.unshift({ t: S.time, subj, text, read: false, emp: emp ? (typeof emp === 'string' ? emp : S.player.job.co || S.player.job.lastCo) : undefined }); if (S.mail.length > 40) S.mail.length = 40; CR.note(S, subj + '.'); phoneBadge(); };
   // the interview: three questions, one about the job itself. Skill, the answers and how you turn up decide it.
+  // Each answer is scored: the strong answer, a half right one, and wrong ones that sound plausible. The order is shuffled.
+  // Technical questions depend on the job, and the strong answer only shows up if your skills are good enough to know it.
   const IQ = {
-    gen: [['Why do you want to work here?', [['Talk about what the firm is doing and where it is heading', 12], ['Say the pay is better than where you are', -6], ['Say you want to learn from the best people', 6]]],
-      ['Tell me about a time something went wrong.', [['Own the mistake and say what you changed', 12], ['Blame a colleague who has since left', -10], ['Say nothing has really gone wrong', -4]]],
-      ['Where do you see yourself in five years?', [['Leading a team here', 8], ['Running my own business', 0], ['Honestly, not sure yet', -2]]],
-      ['What is your biggest weakness?', [['I take on too much, and I am learning to delegate', 6], ['I do not really have one', -8], ['Public speaking, so I volunteer for it', 10]]]],
-    bank: ['Walk me through how you would value a company.', 'Cash flows, a discount rate and a terminal value, checked against comparable deals'],
-    fund: ['Pitch me a stock.', 'A listed company, the numbers, the catalyst and what would prove you wrong'],
-    consult: ['How many coffees does this city sell in a day?', 'Break it down by people, habits and outlets, then sanity check it'],
-    corp: ['How would you cut costs by ten percent without hurting sales?', 'Rank spending by return, cut the bottom, protect what customers see'],
-    tech: ['Coding test. Find the one repeated number in a list of a million. How do you do it?', 'Use a hash set in one pass, talk through the time and memory cost, then test the edge cases'] };
+    gen: [['Why do you want to work here?', [['Talk about what the firm is doing and where it is heading, and where you fit in', 8], ['Say you want to learn from the best people in the city', 3], ['Say the pay and the title are a step up', -6], ['Say you have wanted to work here since you were a kid', 0]]],
+      ['Tell me about a time something went wrong.', [['Own the mistake, what you did about it and what you changed after', 8], ['Talk about a team project that failed and what the team learned', 3], ['Explain how a colleague who has since left caused it', -10], ['Say nothing major has really gone wrong for you', -5]]],
+      ['Where do you see yourself in five years?', [['Taking on more responsibility here, leading a small team', 8], ['Wherever the best opportunity is', -2], ['Running my own business', -3], ['Doing this job, but better', 2]]],
+      ['What is your biggest weakness?', [['Public speaking, so you volunteer to present whenever you can', 8], ['You take on too much, and you are learning to delegate', 3], ['You are a perfectionist', -3], ['You do not really have one', -8]]],
+      ['Tell me about a time you disagreed with a manager.', [['You raised it privately with the evidence, then backed the final call', 8], ['You went along with it and kept quiet', -2], ['You went over their head to their boss', -6], ['You proved them wrong in the team meeting', -5]]],
+      ['Why should we hire you over the other candidates?', [['Give two specific things you have done that match what the role needs', 8], ['Say you work harder than anyone', 1], ['Say you are a fast learner and a team player', 0], ['Say the other candidates are probably not as hungry', -6]]]],
+    bank: [['Walk me through how you would value a company.', 'Discount projected free cash flows and a terminal value, then cross check against comparable companies', 'Apply the sector’s price to earnings multiple to this year’s profit and call that the value', ['Add up everything on the balance sheet and take off what the company owes', 'Multiply the share price by the shares on issue, since the market has already done the work']],
+      ['Depreciation goes up by $10. Walk me through the three statements with a 40 percent tax rate.', 'Net income falls $6, cash rises $4 once depreciation is added back, PP&E falls $10 and retained earnings fall $6', 'Net income falls $10 and cash falls $10', ['Nothing changes, depreciation is a non cash expense', 'Cash falls $10 because the asset was paid for']],
+      ['Two companies have the same earnings. Why might one trade at a much higher P/E?', 'Faster expected growth, lower risk or higher returns on capital', 'It is more popular with investors right now', ['They cannot, the market prices the same earnings the same', 'It has fewer shares on issue']],
+      ['A company borrows $100 and keeps the cash. What happens to its enterprise value?', 'Nothing, the new debt and the new cash cancel out', 'It rises by $100 of debt', ['It falls by $100 because of the cash', 'Equity value falls by $100']]],
+    fund: [['Pitch me a stock.', 'The thesis, the valuation against peers, the catalyst and what would prove you wrong', 'A great business everyone uses, with strong brand loyalty, so it should keep going up', ['It has fallen 40 percent this year, so the downside is limited from here', 'A friend who works there says the next results will be much better than expected']],
+      ['Rates rise by one percent. Which falls more, a two year bond or a ten year bond?', 'The ten year, because its duration is longer', 'The ten year, because it pays more coupons', ['The two year, because it matures sooner', 'They fall the same, rates rose the same amount']],
+      ['How would you decide how big a position to take?', 'By conviction and how much you could lose if wrong, with a cap as a share of the portfolio', 'Give every idea the same weight', ['Put the most in your single best idea', 'As much as the broker will lend you']],
+      ['What does a Sharpe ratio tell you?', 'Return above the cash rate for each unit of volatility', 'How much the fund made last year', ['How closely the fund follows the market', 'How much the fund charges in fees']]],
+    consult: [['How many coffees does this city sell in a day?', 'Population, the share who drink it, cups each and how many are bought out, then check against cafe counts', 'Count the cafes across the city and estimate the sales at an average one', ['Find a published industry figure and scale it to the city’s population', 'Pick a confident number quickly and defend it, they want to see composure']],
+      ['A client’s profit fell 20 percent this year. Where do you start?', 'Split it into revenue and costs, then price, volume and cost drivers, and compare to competitors', 'Cut costs straight away to get the profit back', ['Interview the leadership team about morale', 'Recommend they buy a competitor']],
+      ['Should a coffee chain open in a new city?', 'Size the market, the competition and our edge, check the unit economics, then the risks', 'Yes, if the city is big enough', ['No, expanding is always risky', 'Do whatever the biggest rival did']]],
+    corp: [['How would you cut costs by ten percent without hurting sales?', 'Rank spending by return, cut the bottom, protect what customers see', 'Ten percent off every department’s budget', ['Cut marketing first, it is the easiest to stop', 'Cut staff, it is the biggest cost']],
+      ['A product sells well but makes almost no margin. What do you look at?', 'Its pricing, the cost to serve it and whether it brings in other sales', 'Raise the price', ['Drop it straight away', 'Sell more of it to make it up on volume']]],
+    tech: [['Find the one repeated number in a list of a million. How?', 'One pass with a hash set, linear time and linear memory, then test the edge cases', 'Sort it, then compare neighbours', ['Compare every pair of numbers', 'Add them all up and subtract the expected total']],
+      ['An API that took 100 ms now takes 2 seconds. What do you do?', 'Measure first: profile it, check recent deploys, the database queries and the caches', 'Add more servers behind the load balancer to spread the traffic', ['Rewrite the slow service in a faster language so it cannot happen again', 'Restart the service and the database, then watch whether it comes back']],
+      ['What happens when you type a web address and press enter?', 'DNS lookup, TCP and TLS handshakes, the HTTP request and response, then the browser renders it', 'The browser asks the internet for the page and downloads the files it needs', ['Your router fetches its stored copy of the site and passes it to the browser', 'The browser searches for the address, then loads the top matching result']]],
+    law: [['A client signed a contract under pressure. Is it valid?', 'Possibly voidable for duress, depending on the pressure and whether they affirmed it afterwards', 'It is valid, they signed it', ['It is void automatically', 'Only if it was not in writing']]] };
+  const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   async function interview(a, door) { const c = coById(a.co), L = ladderFor(a.co)[a.level], mg = gateMargin(a.co, a.level), N = S.player.needs, late = Math.max(0, S.time - a.at); let sc = 40;
     await fadeTo('Interview', `${c.name}, ${towerName(a.co)}`, null, 700);
-    const qs = IQ.gen.slice().sort(() => Math.random() - .5).slice(0, 2), tq = IQ[c.lad] || IQ.corp, interviewer = c.boss[0];
-    for (const [q, ch] of qs) { const r = await say(interviewer, 'none', q, ch.map(([t, v]) => ({ text: t, then: () => { sc += v; } }))); }
-    const good = mg >= 0; await say(interviewer, 'none', tq[0], [{ text: tq[1], then: () => { sc += good ? 14 : 4; } }, { text: 'Admit you would need to look into it', then: () => { sc += 2; } }]);
+    const qs = shuffle(IQ.gen).slice(0, 2), bank = IQ[c.lad] || IQ.corp, tqs = shuffle(bank).slice(0, Math.min(2, bank.length)), interviewer = c.boss[0];
+    for (const [q, ch] of qs) await say(interviewer, 'none', q, shuffle(ch).map(([t, v]) => ({ text: t, then: () => { sc += v; } })));
+    // how likely you are to know the strong answer: your skill against what the role needs, and your grades at college
+    const know = Math.max(.15, Math.min(.95, .6 + mg / 20 + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * .15 : 0)));
+    for (const [q, best, half, wrong] of tqs) { const opts = [{ text: half, v: 4 }, ...wrong.map(w => ({ text: w, v: -8 }))];
+      opts.push(Math.random() < know ? { text: best, v: 13 } : { text: 'Say you would want to work it through properly before answering', v: 1 });
+      await say(interviewer, 'none', q, shuffle(opts).map(o => ({ text: o.text, then: () => { sc += o.v; } }))); }
     sc += Math.max(-12, Math.min(8, mg / 2)) + wearing().formal + (N.mood - 50) * .1 + (S.mode === 'college' && gpa() != null ? (gpa() - 3) * 8 : 0) - (N.energy < 30 ? 6 : 0) - Math.min(20, late * .8) + (Math.random() - .5) * 12;
     a.status = 'done'; CR.passMinutes(S, 45);
     if (sc >= 60) { const col = S.mode === 'college'; a.status = 'offer'; a.until = col ? S.time + 15 * 1440 : S.time + 3 * 1440; await say(interviewer, 'none', col ? `We would like to offer you a place on our graduate program as ${L.t}, starting in July at ${salary(L.pay * 100)} a year. Let us know within two weeks.` : `We would like to offer you the role of ${L.t}, at ${salary(L.pay * 100)} a year. Have a think and let us know within three days.`, [{ text: 'Thank you. I will be in touch.' }]); workMail(`${c.name}: offer`, `Offer for ${L.t} at ${salary(L.pay * 100)} a year. Reply within three days in the Jobs app.`); }
@@ -8623,14 +8674,25 @@ window.GAME = (() => {
     const est = taxiEst(d.x, d.y); if (S.player.cash + S.player.bank < est.fare) return toast('You cannot cover the fare.', 2.5);
     const wait = 3 + Math.floor(Math.random() * 5) + (nightNow() ? 3 : 0);
     S.taxi = { to: { key: d.key, name: d.name, x: d.x, y: d.y }, eta: S.time + wait, state: 'coming' }; toast(`Cab booked to ${d.name}. About ${wait} min away.`, 3); }
-  function dropTaxiCar() { if (TX.car) { const i = PARKED.indexOf(TX.car); if (i >= 0) PARKED.splice(i, 1); } if (TX.solid) { const i = solids.indexOf(TX.solid); if (i >= 0) solids.splice(i, 1); gridSolids(); } TX.car = TX.solid = null; }
+  function dropTaxiCar() { if (TX.drive) { const c = TX.drive, i = CARS.indexOf(c); if (i >= 0) { if (!c.pull) removeCar(c); CARS.splice(i, 1); } TX.drive = null; } if (TX.car) { const i = PARKED.indexOf(TX.car); if (i >= 0) PARKED.splice(i, 1); } if (TX.solid) { const i = solids.indexOf(TX.solid); if (i >= 0) solids.splice(i, 1); gridSolids(); } TX.car = TX.solid = null; }
   function cancelTaxi(fee) { dropTaxiCar(); if (fee && S.taxi && S.taxi.state === 'here') { spend(TAXI.noshow, 'Taxi no-show fee'); } S.taxi = null; }
+  // where the cab stops: an empty stretch of kerb near you, stepping along the street past parked cars; if the kerb is full
+  // for twenty metres either way, it stops in the traffic lane beside you with its hazards on, the way cabs do
+  function freeKerb(x, y) { const k0 = kerbSpot(x, y, 1); if (!k0) return null; const ux = Math.cos(k0.ang), uy = Math.sin(k0.ang), clear = (qx, qy) => !PARKED.some(p => p !== TX.car && Math.hypot(p.x - qx, p.y - qy) < 5.2);
+    for (const off of [0, 6, -6, 12, -12, 18, -18]) { const qx = k0.x + ux * off, qy = k0.y + uy * off, kk = kerbSpot(qx, qy, 1); if (kk && Math.hypot(kk.x - qx, kk.y - qy) < 1.5 && clear(kk.x, kk.y)) return kk; }
+    const nx = -uy, ny = ux, [, e] = kerbDist(x, y), sg = (k0.x - x) * nx + (k0.y - y) * ny > 0 ? 1 : -1, lane = e ? Math.min(2.8, (e.w || 4) * .35) : 2.6; return { x: k0.x + nx * sg * lane, y: k0.y + ny * sg * lane, ang: k0.ang, road: true }; }
+  function taxiArrived(c) { const T = S.taxi; TX.drive = null; if (!T) return; c.parked = true; c.bay = null; PARKED.push(c); TX.car = c; TX.solid = { F: frameOf(c.x, c.y, Math.cos(c.a), Math.sin(c.a)), x0: -2.35, y0: -.92, x1: 2.35, y1: .92, wb: { x0: c.x - 3, y0: c.y - 3, x1: c.x + 3, y1: c.y + 3 }, car: c }; solids.push(TX.solid); gridSolids();
+    T.state = 'here'; T.since = S.time; if (typeof horn === 'function' && AU.on) { horn(c.x, c.y); setTimeout(() => horn(c.x, c.y), 260); } toast('Your cab pulls up. Beep beep.', 3); }
   function spawnTaxi() { const k = kerbSpot(player.x, player.y, 1); if (!k) return false; const c = { type: 'taxi', x: k.x, y: k.y, ang: k.ang, a: k.ang, col: [178, 148, 52], v: 0, speed: 0, brake: 0, parked: true, bay: null };
     PARKED.push(c); TX.car = c; TX.solid = { F: frameOf(k.x, k.y, Math.cos(k.ang), Math.sin(k.ang)), x0: -2.35, y0: -.92, x1: 2.35, y1: .92, wb: { x0: k.x - 3, y0: k.y - 3, x1: k.x + 3, y1: k.y + 3 }, car: c }; solids.push(TX.solid); gridSolids(); return true; }
   // checked twice a second: the cab turns up when it is due, waits ten minutes, then leaves and charges the no-show fee
   function taxiTick() { const T = S.taxi; if (!T) { if (TX.car) dropTaxiCar(); return; }
     if (T.state === 'coming' && S.time >= T.eta) { if (INSIDE || player.driving) { if (!T.told) { T.told = true; toast(INSIDE ? 'Your cab is here. Head outside.' : 'Your cab is here. Park and get out to meet it.', 4); } return; }
+      // the cab is sent from out of sight and drives to you; if it cannot find a road in, it is simply waiting at the kerb
+      if (!TX.drive) { const k0 = freeKerb(player.x, player.y), c = k0 && dispatchCar('taxi', [178, 148, 52], car => taxiArrived(car), k0.x, k0.y); if (c) { TX.drive = c; T.state = 'arriving'; T.since = S.time; toast('Your cab is a minute away.', 3); return; } }
       if (spawnTaxi()) { T.state = 'here'; T.since = S.time; toast('Your cab is at the kerb.', 3); } return; }
+    if (T.state === 'arriving') { const c = TX.drive; if (!c || INSIDE || player.driving || performance.now() - c.homing.t0 > 60000 || Math.hypot(c.x - player.x, c.y - player.y) > 420) { if (c) { const i = CARS.indexOf(c); if (i >= 0) { removeCar(c); CARS.splice(i, 1); } } TX.drive = null; T.state = 'coming'; return; }
+      if (!c.pull) homingCheck(c, c.homing.k || (c.homing.k = freeKerb(player.x, player.y))); return; }
     if (T.state === 'here') { if (!TX.car && !INSIDE && !player.driving) spawnTaxi();
       if (S.time - T.since > 10 || (TX.car && Math.hypot(player.x - TX.car.x, player.y - TX.car.y) > 250)) { cancelTaxi(true); toast(`The cab left without you. ${money(TAXI.noshow)} no-show fee.`, 4); } } }
   const taxiNear = () => TX.car && S.taxi && S.taxi.state === 'here' && Math.hypot(player.x - TX.car.x, player.y - TX.car.y) < 3.8;
