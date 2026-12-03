@@ -1897,7 +1897,7 @@ function placeCar(seg, s, v) {
   const z = C.districtAt(seg.pts[0][0], seg.pts[0][1]), r = TR();
   const type = (z === 'core' || z === 'cbd' || z === 'mid') && r > .985 ? 'police' : seg.e.kind === 'major' && r < .05 ? 'bus' : (z === 'core' || z === 'cbd') && r < .16 ? 'taxi' : (z === 'docks' || seg.e.kind === 'ind') && r < .4 ? 'van' : r < .3 ? 'suv' : r < .36 ? 'van' : 'sedan';
   const T = CARTYPES[type], col = type === 'taxi' ? [178, 148, 52] : type === 'bus' ? [62, 74, 82] : type === 'police' ? [226, 228, 232] : CARCOL[Math.floor(TR() * CARCOL.length)];
-  const c = { id: CID++, seg, s, v, speed: v, type, T, L: T.L, W: T.W, col, vf: .88 + TR() * .2, next: null, x: 0, y: 0, a: 0, ang: 0, wait: 0, brake: 0 };
+  const c = { id: CID++, seg, s, v, speed: v, type, T, L: T.L, W: T.W, col, vf: .88 + TR() * .2, next: null, x: 0, y: 0, a: 0, ang: 0, wait: 0, brake: 0 }; if (type === 'taxi') c.free = TR() < .6; // roof light on: free to hail
   c.next = chooseNext(seg); insertCar(seg, c); CARS.push(c); return c;
 }
 function insertCar(seg, c) { const a = seg.cars; let i = a.length; while (i > 0 && a[i - 1].s > c.s) i--; a.splice(i, 0, c); }
@@ -2037,8 +2037,8 @@ function dispatchCar(type, col, onArrive, tx, ty) { const px = tx == null ? play
     for (const s of cand) { const c = make(s, s.len * .3); if (c) return c; } }
   return null; }
 // once the sent car is close to the kerb beside you, it leaves the traffic and eases in
-function homingCheck(c, k) { if (!c.homing || c.pull || !k) return; const d = Math.hypot(c.x - k.x, c.y - k.y);
-  if (d < 28) { let a1 = k.ang; if (Math.cos(c.a - a1) < 0) a1 += Math.PI; c.pull = { x0: c.x, y0: c.y, a0: c.a, x1: k.x, y1: k.y, a1, t: 0, dur: Math.max(2.2, d / 5) }; removeCar(c); } }
+function homingCheck(c, k, reach = 28) { if (!c.homing || c.pull || !k) return; const d = Math.hypot(c.x - k.x, c.y - k.y);
+  if (d < reach) { let a1 = k.ang; if (Math.cos(c.a - a1) < 0) a1 += Math.PI; c.pull = { x0: c.x, y0: c.y, a0: c.a, x1: k.x, y1: k.y, a1, t: 0, dur: Math.max(2.2, d / 5) }; removeCar(c); } }
 function pullStep(c, dt) { const P2 = c.pull; P2.t = Math.min(1, P2.t + dt / P2.dur); const e = P2.t * P2.t * (3 - 2 * P2.t), ex = 1 - Math.pow(1 - P2.t, 2);
   // along the road first, then across to the kerb, turning to line up
   c.x = P2.x0 + (P2.x1 - P2.x0) * ex; c.y = P2.y0 + (P2.y1 - P2.y0) * ex; let da = P2.a1 - P2.a0; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; c.a = c.ang = P2.a0 + da * e; c.v = c.speed = (1 - P2.t) * 6; c.brake = P2.t > .5 ? 1 : 0;
@@ -3410,7 +3410,7 @@ function drawCar(c) {
       drawPrism(bar, bar, T.hc, T.hc + .2, [40, 40, 44], tone([60, 62, 66], T.hc));
       if (on) { const ca = Math.cos(c.ang), sa = Math.sin(c.ang); for (const sd of [-1, 1]) { const lit = (sd < 0) === (ph < 2), x = c.x - sa * sd * .38, y = c.y + ca * sd * .38, p = P(x, y, T.hc + .25); const col = sd < 0 ? [255, 40, 40] : [60, 110, 255]; if (lit) { ctx.fillStyle = rgb(col); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1.5, k * .2), 0, TAU); ctx.fill(); beaconSoft(p, col, k * (1.6 + 2 * ENV.night) + 4); } } }
     }
-    if (c.type === 'taxi') { const r = carRect(c, -.3, .3, .5); drawPrism(r, r, T.hc, T.hc + .22, [200, 190, 150], n > .2 ? `rgba(255,236,170,${.7 + .3 * n})` : tone([214, 204, 160], T.hc)); }
+    if (c.type === 'taxi') { const r = carRect(c, -.3, .3, .5), lit = c.free === undefined ? (c.free = !c.parked && ((c.id || 1) % 5) < 3) : c.free; drawPrism(r, r, T.hc, T.hc + .22, [200, 190, 150], lit ? (n > .2 ? `rgba(255,236,170,${.75 + .25 * n})` : 'rgb(255,226,120)') : tone([120, 116, 100], T.hc)); if (lit && n > .2) beaconSoft(P(c.x, c.y, T.hc + .3), [255, 226, 150], k * .5 + 3); }
   }
   // lights
   const ca = Math.cos(c.ang), sa = Math.sin(c.ang);
@@ -8196,7 +8196,12 @@ window.GAME = (() => {
     let src = null, cur = null, venueK = null, driving = false, gain = 1;
     const stereoOn = () => S && S.stereo.on && roomKey() === 'house';
     const partyRoom = () => { const r = roomKey(); return r === 'dormparty' || r === 'myparty'; };
-    const want = () => Q.phone.on && !driving ? 'phone' : driving ? (Q.radio.on ? 'radio' : 'radio-off') : venueK || partyRoom() ? 'venue' : stereoOn() ? 'stereo' : null;
+    // inside a venue its music plays the whole time you are there, not only while a menu is open
+    const insideVK = () => INSIDE && savedOut && savedOut.door && savedOut.door.k === 'venue' ? savedOut.door.vk : null;
+    const curVK = () => venueK || insideVK() || (partyRoom() ? 'party' : null);
+    const VTAG = { restaurant: 'lounge', takeout: 'cafe', party: 'club' }, VVOL = { cafe: .16, restaurant: .16, takeout: .14, lounge: .22, bar: .32, club: .62, party: .55 };
+    let playingVK = null;
+    const want = () => Q.phone.on && !driving ? 'phone' : driving ? (Q.radio.on ? 'radio' : 'radio-off') : curVK() ? 'venue' : stereoOn() ? 'stereo' : null;
     const base = { phone: .7, radio: .8, venue: .45, stereo: .6 };
     function show() { const R2 = $('radio'), T = cur;
       if (src === 'radio' && T) R2.innerHTML = `<span>City 98.1 · R off, Shift R skip</span><b>${T.t}</b><span>${T.a}</span>`;
@@ -8209,10 +8214,10 @@ window.GAME = (() => {
       if (part) el.addEventListener('loadedmetadata', function f() { el.removeEventListener('loadedmetadata', f); if (src === 'radio' && el.duration) el.currentTime = Math.random() * el.duration * .6; }); // tune in part way through, like a real station
       const pr = el.play(); if (pr) pr.catch(() => { }); show(); }
     const fromQ = (k, part) => { const q = Q[k]; play(TRACKS[q.order[q.idx % q.order.length]], part); };
-    const pickVenue = () => { const L = TRACKS.filter(T => T.v.includes(venueK || 'club')); if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
-    function sync(force) { const w = want(); if (w === src && !force) { show(); return; } src = w;
+    const pickVenue = () => { const vk = curVK(); playingVK = vk; const L = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club')); if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
+    function sync(force) { const w = want(); if (w === src && !force && !(w === 'venue' && curVK() !== playingVK)) { show(); level(); return; } src = w;
       if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
-    function level() { let v = base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
+    function level() { let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
     // songs live in a music folder, but if they were uploaded loose beside the page, play them from there instead
     el.addEventListener('error', () => { const s2 = el.getAttribute('src') || ''; if (s2.startsWith('music/')) { for (const T of TRACKS) T.src = T.src.replace(/^music\//, ''); el.src = s2.slice(6); const pr = el.play(); if (pr) pr.catch(() => { }); } });
     el.addEventListener('ended', () => { if (src === 'venue') return pickVenue(); if (Q[src]) { Q[src].idx = (Q[src].idx + 1) % TRACKS.length; fromQ(src); } });
@@ -8679,10 +8684,19 @@ window.GAME = (() => {
   // where the cab stops: an empty stretch of kerb near you, stepping along the street past parked cars; if the kerb is full
   // for twenty metres either way, it stops in the traffic lane beside you with its hazards on, the way cabs do
   function freeKerb(x, y) { const k0 = kerbSpot(x, y, 1); if (!k0) return null; const ux = Math.cos(k0.ang), uy = Math.sin(k0.ang), clear = (qx, qy) => !PARKED.some(p => p !== TX.car && Math.hypot(p.x - qx, p.y - qy) < 5.2);
-    for (const off of [0, 6, -6, 12, -12, 18, -18]) { const qx = k0.x + ux * off, qy = k0.y + uy * off, kk = kerbSpot(qx, qy, 1); if (kk && Math.hypot(kk.x - qx, kk.y - qy) < 1.5 && clear(kk.x, kk.y)) return kk; }
-    const nx = -uy, ny = ux, [, e] = kerbDist(x, y), sg = (k0.x - x) * nx + (k0.y - y) * ny > 0 ? 1 : -1, lane = e ? Math.min(2.8, (e.w || 4) * .35) : 2.6; return { x: k0.x + nx * sg * lane, y: k0.y + ny * sg * lane, ang: k0.ang, road: true }; }
+    const [, e] = kerbDist(x, y), offJ = (qx, qy) => !e || !e.a || (Math.hypot(qx - e.a.x, qy - e.a.y) > 15 && Math.hypot(qx - e.b.x, qy - e.b.y) > 15); // keep out of the junction
+    for (const off of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30]) { const qx = k0.x + ux * off, qy = k0.y + uy * off, kk = kerbSpot(qx, qy, 1); if (kk && Math.hypot(kk.x - qx, kk.y - qy) < 1.5 && offJ(kk.x, kk.y) && clear(kk.x, kk.y)) return kk; }
+    for (const off of [0, 8, -8, 16, -16, 24, -24]) { const qx = k0.x + ux * off, qy = k0.y + uy * off; if (offJ(qx, qy)) { k0.x = qx; k0.y = qy; break; } }
+    const nx = -uy, ny = ux, sg = (k0.x - x) * nx + (k0.y - y) * ny > 0 ? 1 : -1, lane = e ? Math.min(2.8, (e.w || 4) * .35) : 2.6; return { x: k0.x + nx * sg * lane, y: k0.y + ny * sg * lane, ang: k0.ang, road: true }; }
+  // a cab passing with its light on can be hailed from the footpath: pick where you are going and it pulls in beside you
+  const freeCab = () => { if (player.driving || INSIDE) return null; let best = null, bd = 16; for (const c of CARS) { if (c.type !== 'taxi' || !c.free || c.homing || c.pull) continue; const d = Math.hypot(c.x - player.x, c.y - player.y); if (d < bd) { bd = d; best = c; } } return best; };
+  function hailCab(c) { const L = taxiDests().filter(d => d.key !== 'here');
+    menu('Hail the cab', 'Where to? It will pull in beside you.', L.slice(0, 12).map(d => { const e = taxiEst(d.x, d.y); return { t: d.name, s: `About ${money(e.fare)}, ${e.mins} min`, fn: () => { closeMenu();
+      if (!CARS.includes(c) || c.homing || c.pull) return toast('It has gone.', 2); if (S.player.cash + S.player.bank < e.fare) return toast('You cannot cover the fare.', 2.5);
+      c.free = false; S.taxi = { to: { key: d.key, name: d.name, x: d.x, y: d.y }, eta: S.time, state: 'arriving', since: S.time, hailed: true }; TX.drive = c; c.homing = { onArrive: car => taxiArrived(car), t0: performance.now(), tx: player.x, ty: player.y, k: freeKerb(player.x, player.y) };
+      homingCheck(c, c.homing.k, 60); toast('The cab flicks its indicator on.', 2.5); } }; })); }
   function taxiArrived(c) { const T = S.taxi; TX.drive = null; if (!T) return; c.parked = true; c.bay = null; PARKED.push(c); TX.car = c; TX.solid = { F: frameOf(c.x, c.y, Math.cos(c.a), Math.sin(c.a)), x0: -2.35, y0: -.92, x1: 2.35, y1: .92, wb: { x0: c.x - 3, y0: c.y - 3, x1: c.x + 3, y1: c.y + 3 }, car: c }; solids.push(TX.solid); gridSolids();
-    T.state = 'here'; T.since = S.time; if (typeof horn === 'function' && AU.on) { horn(c.x, c.y); setTimeout(() => horn(c.x, c.y), 260); } toast('Your cab pulls up. Beep beep.', 3); }
+    c.free = false; T.state = 'here'; T.since = S.time; if (!T.hailed && typeof horn === 'function' && AU.on) { horn(c.x, c.y); setTimeout(() => horn(c.x, c.y), 260); } toast(T.hailed ? 'The cab pulls in beside you.' : 'Your cab pulls up. Beep beep.', 3); }
   function spawnTaxi() { const k = kerbSpot(player.x, player.y, 1); if (!k) return false; const c = { type: 'taxi', x: k.x, y: k.y, ang: k.ang, a: k.ang, col: [178, 148, 52], v: 0, speed: 0, brake: 0, parked: true, bay: null };
     PARKED.push(c); TX.car = c; TX.solid = { F: frameOf(k.x, k.y, Math.cos(k.ang), Math.sin(k.ang)), x0: -2.35, y0: -.92, x1: 2.35, y1: .92, wb: { x0: k.x - 3, y0: k.y - 3, x1: k.x + 3, y1: k.y + 3 }, car: c }; solids.push(TX.solid); gridSolids(); return true; }
   // checked twice a second: the cab turns up when it is due, waits ten minutes, then leaves and charges the no-show fee
@@ -8695,7 +8709,7 @@ window.GAME = (() => {
       if (!c.pull) homingCheck(c, c.homing.k || (c.homing.k = freeKerb(player.x, player.y))); return; }
     if (T.state === 'here') { if (!TX.car && !INSIDE && !player.driving) spawnTaxi();
       if (S.time - T.since > 10 || (TX.car && Math.hypot(player.x - TX.car.x, player.y - TX.car.y) > 250)) { cancelTaxi(true); toast(`The cab left without you. ${money(TAXI.noshow)} no-show fee.`, 4); } } }
-  const taxiNear = () => TX.car && S.taxi && S.taxi.state === 'here' && Math.hypot(player.x - TX.car.x, player.y - TX.car.y) < 3.8;
+  const taxiNear = () => TX.car && S.taxi && S.taxi.state === 'here' && Math.hypot(player.x - TX.car.x, player.y - TX.car.y) < 5;
   function rideTaxi() { const T = S.taxi, d = T.to; let len = Math.hypot(d.x - player.x, d.y - player.y) * 1.3;
     try { const pts = findPath(nearNode(player.x, player.y), nearNode(d.x, d.y)); let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (L > 0) len = L; } catch (e) {}
     const km = len / 1000, mins = Math.max(3, Math.round(km / 22 * 60 + 2)), fare = Math.round(TAXI.flag + km * TAXI.km + mins * TAXI.min + (nightNow() ? TAXI.night : 0));
@@ -9874,6 +9888,7 @@ window.GAME = (() => {
     if (player.driving) { if (Math.abs(PCAR.speed) > 1.5) return toast('Slow down to get out.', 1.5); toggleCar(); music.drive(false); parkCheck(); return; }
     if (LOOKOUT.near(player.x, player.y)) { LOOKOUT.show({ L: player.L, sync: lookoutSync, onClose: () => { G.hold = !!(modalOpen || dlgOpen || fading); } }); G.hold = true; return; }
     if (taxiNear()) return rideTaxi();
+    if (!S.taxi && freeCab()) return hailCab(freeCab());
     if (doorNow) { const d = doorNow;
       if (d.k === 'home' && S.mode === 'college') return toast('A share house. Somebody else lives here for now.', 2.5);
       if (d.k === 'home') { fadeTo('', '', () => { goIn('house', d); collectParcels(); }, 200).then(robDropsBy); return; }
@@ -9938,6 +9953,7 @@ window.GAME = (() => {
         else { doorNow = doorNear(player.x, player.y);
           if (LOOKOUT.near(player.x, player.y)) t = '<kbd>E</kbd>Take in the view <span style="color:var(--muted)">The Ranges lookout</span>';
           else if (taxiNear()) t = `<kbd>E</kbd>Get in the cab <span style="color:var(--muted)">to ${esc(S.taxi.to.name)}</span>`;
+          else if (!S.taxi && freeCab()) t = '<kbd>E</kbd>Hail the cab <span style="color:var(--muted)">its light is on</span>';
           else if (doorNow) t = `<kbd>E</kbd>${doorNow.k === 'home' ? 'Go inside' : doorNow.k === 'work' || doorNow.k === 'hq' ? 'Enter ' + doorNow.name + (doorNow.co ? ` <span style="color:var(--muted)">${coById(doorNow.co).name}</span>` : '') : doorNow.k === 'shop' ? doorNow.name : 'Visit ' + doorNow.name} <span style="color:var(--muted)">${doorNow.sub || ''}</span>`;
           else if (Math.hypot(player.x - PCAR.x, player.y - PCAR.y) < 3.6) t = '<kbd>E</kbd>Get in your car';
           else if ((paperNow = paperNear(player.x, player.y))) t = '<kbd>E</kbd>Buy today\'s paper <span style="color:var(--muted)">$2</span>';
