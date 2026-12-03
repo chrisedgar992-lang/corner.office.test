@@ -1547,42 +1547,61 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
   { const byPos = (x, y, kind) => buildings.filter(b => !b.name && LOTS.get(b.lot) && LOTS.get(b.lot).kind === kind).map(b => { const c = toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2); return [Math.hypot(c[0] - x, c[1] - y), b]; }).sort((a, c) => a[0] - c[0])[0];
     MAT.theatre = { wall: [232, 220, 196], frame: [206, 190, 160], glass: [70, 58, 40], kind: 'deco' };
     MAT.copper = { wall: [96, 138, 118], frame: [120, 156, 134], glass: [70, 104, 90], kind: 'deco' };
-    MAT.buffbrick = { wall: [222, 204, 168], frame: [176, 92, 64], glass: [52, 48, 40], kind: 'deco' };
-    const STONE = [214, 206, 190], WARM = [255, 214, 150];
-    // Grand Theatre: 84 x 88 corner lot, front on South Avenue, West Avenue down the side, stage door and loading on the north street.
-    // A 68 x 68 cream stone hall 24 m tall, a copper fly tower to 34 m over the stage at the back, a small copper dome over the
-    // entrance, the marquee canopy, poster boxes, a 12 m forecourt with lamps and planters, trees along West Avenue.
+    MAT.buffbrick = { wall: [226, 210, 172], frame: [178, 86, 60], glass: [52, 48, 40], kind: 'deco' };
+    const STONE = [214, 206, 190], WARM = [255, 214, 150], COPPER = [104, 150, 128];
+    const box = (K, u0, v0, u1, v1, z0, z1, col, o) => { const q = K.W((u0 + u1) / 2, (v0 + v1) / 2); return K.prop('box', (u0 + u1) / 2, (v0 + v1) / 2, Object.assign({ poly: [K.W(u0, v0), K.W(u1, v0), K.W(u1, v1), K.W(u0, v1)], z0, z1, col, top: mixc(col, [0, 0, 0], .15), h: z1, rad: Math.max(u1 - u0, v1 - v0) / 2 }, o || {})); };
+    // Grand Theatre: 84 x 88 corner lot, front on South Avenue, West Avenue down the side, loading dock and stage door on the north street,
+    // another building against the east boundary. A 68 x 68 cream stone hall 24 m tall under a slate roof with a long skylight, the copper
+    // fly tower to 34 m at the back, a raised entrance pavilion with a copper roof, two copper domes on the front pavilions, the marquee
+    // with the show beneath it, lit poster cases, a 12 m mosaic forecourt with lamps, planters and bollards, and trees along West Avenue.
     const T = byPos(1964, 1046, 'tower');
     if (T && T[0] < 20) { LOTS.get(T[1].lot).noHQ = true; T[1].name = 'Grand Theatre';
-      landmarkB(T[1], 'S', K => { const L = K.lot, fp = { x0: -34, y0: L.y0 + 12, x1: 34, y1: L.y0 + 80 };
-        K.setBuilding(fp, [{ ...fp, zb: 0, zt: 24, mat: MAT.theatre, pat: 'tallbays' }, { x0: -22, y0: fp.y1 - 24, x1: 22, y1: fp.y1 - 6, zb: 24, zt: 34, mat: MAT.copper, roofC: [104, 150, 128] },
-          { x0: fp.x0, y0: fp.y0, x1: fp.x0 + 9, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }, { x0: fp.x1 - 9, y0: fp.y0, x1: fp.x1, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }],
-          { civic: { name: 'GRAND THEATRE' }, roofC: [158, 156, 150], lit: 'office', dome: { u: 0, v: fp.y0 + 7, plinth: 6, rDrum: 4.6, zDrum: 26.5, zSpring: 29.5, rDome: 4.8, hDome: 4.2, top: 36 } });
-        // forecourt: stone paving with an inlaid compass rose, lamps, planters and bollards on the avenue
-        K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), STONE, { tex: 'gran' }); K.circ(0, L.y0 + 5, 3.6, [184, 120, 110], { edge: { c: [236, 226, 206], w: .4 } }); K.circ(0, L.y0 + 5, 1.3, [226, 212, 186]);
-        K.slab(-14, fp.y0 - 3.4, 14, fp.y0, 5, 1.6, [112, 34, 38], 'GRAND THEATRE', { posts: false, textCol: [255, 226, 160], glow: WARM });
-        for (const u of [-26, 26]) { const q = K.W(u, fp.y0 - .4); props.push({ t: 'box', poly: [K.W(u - 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .1), K.W(u - 1.4, fp.y0 - .1)], z0: .6, z1: 3.4, col: [120, 70, 110], top: [90, 60, 80], glowN: [255, 190, 150], x: q[0], y: q[1], h: 3.4, rad: 1.5 }); }
-        for (const u of [-30, -18, 18, 30]) { K.lamp(u, L.y0 + 2.5); }
-        for (const u of [-32, -22, 22, 32]) { K.prop('planter', u, fp.y0 - 3); K.shrub(u, fp.y0 - 3, 1.1); }
-        K.bollards(-30, 30, L.y0 + 1.2, 3.4); K.glow(0, fp.y0 - 3, 16, WARM, .55);
-        // facing South Avenue, +u runs west: West Avenue gets a strip of street trees, the east side is a service passage, north the loading apron
-        K.ground(K.rect(fp.x1, fp.y0, L.x1, fp.y1), [124, 150, 108]); for (let v = fp.y0 + 5; v < fp.y1 - 2; v += 10) K.tree(L.x1 - 3.8, v, 2.8);
-        K.ground(K.rect(L.x0, fp.y0, fp.x0, L.y1), [150, 146, 138]); K.ground(K.rect(fp.x0, fp.y1, L.x1, L.y1), [96, 98, 100]); K.stalls(fp.x1 - 24, fp.x1 - 6, fp.y1 + .6, L.y1 - .6, 4); }); }
-    // Midtown Cinema: 33 m on the east street, 55 m along South Second Street. A 48 x 27 buff brick and terracotta block, the
-    // auditorium higher at the back, the lobby lower at the front, a projecting marquee, the red CINEMA blade, poster cases
-    // down the south wall, a 5 m forecourt at the entrance corner and a 4 m pavement on the south side.
+      landmarkB(T[1], 'S', K => { const L = K.lot, fp = { x0: -34, y0: L.y0 + 12, x1: 34, y1: L.y0 + 80 }, f0 = fp.y0;
+        const dome = u => ({ u, v: f0 + 4.5, zb: 26.5, plinth: 3.6, rDrum: 3, zDrum: 27.4, zSpring: 28.4, rDome: 3.4, hDome: 3.4, top: 34 });
+        K.setBuilding(fp, [{ ...fp, zb: 0, zt: 24, mat: MAT.theatre, pat: 'tallbays' }, { x0: -22, y0: fp.y1 - 19, x1: 22, y1: fp.y1 - 1, zb: 24, zt: 34, mat: MAT.copper, roofC: COPPER },
+          { x0: -13, y0: f0, x1: 13, y1: f0 + 10, zb: 24, zt: 27.5, mat: MAT.theatre, roofC: COPPER }, { x0: -27.5, y0: f0, x1: -18.5, y1: f0 + 9, zb: 24, zt: 26.5, mat: MAT.theatre }, { x0: 18.5, y0: f0, x1: 27.5, y1: f0 + 9, zb: 24, zt: 26.5, mat: MAT.theatre }],
+          { civic: { name: 'GRAND THEATRE' }, roofC: [72, 78, 96], lit: 'office', domes: [dome(-23), dome(23)], kit: [{ x0: -2.2, y0: f0 + 14, x1: 2.2, y1: fp.y1 - 22, h: .7, c: [150, 172, 186] }] });
+        // forecourt: stone paving, the mosaic medallion between two inlaid panels, lamps by the doors and at the kerb, planters and bollards
+        K.ground(K.rect(L.x0, L.y0, L.x1, f0), STONE, { tex: 'gran' }); for (const s of [-1, 1]) K.ground(K.rect(s * 5, L.y0 + 3.5, s * 11, L.y0 + 8.5), [200, 156, 146]);
+        K.circ(0, L.y0 + 6, 3.2, [184, 120, 110], { edge: { c: [236, 226, 206], w: .4 } }); K.circ(0, L.y0 + 6, 1.2, [226, 212, 186]);
+        K.slab(-14, f0 - 3.4, 14, f0, 5.4, 1.4, [40, 32, 28], 'GRAND THEATRE', { posts: false, textCol: [232, 196, 120], glow: WARM });
+        K.slab(-9, f0 - 3.9, 9, f0 - .2, 4.3, 1.0, [240, 236, 226], 'THE LAST VOYAGE', { posts: false, textCol: [40, 34, 30] });
+        for (const u of [-17.5, 17.5]) box(K, u - 1.1, f0 - .45, u + 1.1, f0 - .1, .6, 3.6, [110, 70, 120], { glowN: [255, 190, 170] });
+        for (const u of [-15.5, 15.5]) K.lamp(u, f0 - 1.6); for (const u of [-31, 31]) K.lamp(u, L.y0 + 2.4);
+        for (const u of [-26, -21, 21, 26]) { K.prop('planter', u, L.y0 + 2.6); K.shrub(u, L.y0 + 2.6, 1.1); }
+        K.bollards(-28, 28, L.y0 + 1, 3.5); K.glow(0, f0 - 3, 16, WARM, .55);
+        // facing South Avenue, +u runs west: street trees and planting beds along West Avenue, a paved passage on the east boundary
+        K.ground(K.rect(fp.x1, f0, L.x1, fp.y1), STONE, { tex: 'gran' }); K.ground(K.rect(fp.x1 + .3, f0 + 2, fp.x1 + 2.3, fp.y1 - 2), [96, 128, 84]);
+        for (let v = f0 + 6; v < fp.y1 - 3; v += 9) { K.tree(L.x1 - 2.6, v, 2.8); K.shrub(fp.x1 + 1.3, v + 4.5, .9); }
+        K.ground(K.rect(L.x0, f0, fp.x0, L.y1), [150, 146, 138]);
+        // north: the service apron with the loading dock, a delivery truck at the bay, pallets, and the stage door under a small canopy
+        K.ground(K.rect(fp.x0, fp.y1, L.x1, L.y1), [96, 98, 100]); K.stalls(-12, 6, fp.y1 + .6, L.y1 - .6, 3);
+        box(K, -5.2, fp.y1 + .4, -2.8, L.y1 - 2.6, .4, 3.4, [226, 228, 230]); box(K, -5.1, L.y1 - 2.6, -2.9, L.y1 - .3, .3, 2.7, [70, 90, 120]);
+        for (const u of [9, 10.6]) box(K, u - .6, fp.y1 + .8, u + .6, fp.y1 + 2, 0, .9, [150, 120, 84]);
+        box(K, 15, fp.y1, 19, fp.y1 + 1.6, 3, 3.3, [60, 56, 52]); K.lamp(17, fp.y1 + 2.2); });
+    }
+    // Midtown Cinema: 33 m on East Street, 55 m along South Second Street. A 48 x 27 retro buff brick block with terracotta bands, the
+    // auditorium higher at the back (west) and the lobby lower at the front (east), a screened HVAC plant to the northwest, the white
+    // marquee with the name above and both films on it, the red neon CINEMA blade at the southeast corner of the front, lit poster
+    // cases down the south wall, a 5 m east forecourt, and round planters, lamps, bins, bike racks and bollards on the south pavement.
     const M = byPos(2326, 759, 'mid');
     if (M && M[0] < 20) { M[1].name = 'Midtown Cinema';
       landmarkB(M[1], 'N', K => { const L = K.lot, side = (() => { const a = K.W(L.x1 + 6, 0), b = K.W(L.x0 - 6, 0), da = kerbDist(a[0], a[1]), db = kerbDist(b[0], b[1]); return (da[1] ? da[0] : 99) < (db[1] ? db[0] : 99) ? 1 : -1; })();
-        const u0 = side > 0 ? L.x1 - 4 - 27 : L.x0 + 4, fp = { x0: u0, y0: L.y0 + 5, x1: u0 + 27, y1: L.y0 + 5 + 48 };
-        K.setBuilding(fp, [{ ...fp, y1: fp.y0 + 12, zb: 0, zt: 11, mat: MAT.buffbrick, pat: 'punch' }, { ...fp, y0: fp.y0 + 12, zb: 0, zt: 16, mat: MAT.buffbrick }], { roofC: [112, 116, 120], lit: 'office', kit: [{ x0: fp.x0 + 3, y0: fp.y1 - 10, x1: fp.x0 + 9, y1: fp.y1 - 4, h: 1.4, c: [150, 154, 156] }] });
+        const u0 = side > 0 ? L.x1 - 4 - 27 : L.x0 + 4, fp = { x0: u0, y0: L.y0 + 5, x1: u0 + 27, y1: L.y0 + 5 + 48 }, sU = side > 0 ? fp.x1 : fp.x0, sO = side; // sU the south wall, sO the way out from it
+        K.setBuilding(fp, [{ ...fp, y1: fp.y0 + 9, zb: 0, zt: 14, mat: MAT.buffbrick, pat: 'punch' }, { ...fp, y0: fp.y0 + 9, zb: 0, zt: 16, mat: MAT.buffbrick }], { roofC: [120, 124, 128], lit: 'office',
+          kit: [{ x0: side > 0 ? fp.x0 + 1.5 : fp.x1 - 9.5, y0: fp.y1 - 11, x1: side > 0 ? fp.x0 + 9.5 : fp.x1 - 1.5, y1: fp.y1 - 2, h: 1.8, c: [150, 154, 156] }] });
         K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), [196, 184, 166], { tex: 'gran' });
-        K.ground(side > 0 ? K.rect(fp.x1, fp.y0, L.x1, L.y1) : K.rect(L.x0, fp.y0, fp.x0, L.y1), [190, 182, 168], { grid: 1.2 });
-        const mu = (fp.x0 + fp.x1) / 2; K.slab(fp.x0 + 3, fp.y0 - 2.6, fp.x1 - 3, fp.y0, 4.8, 1.8, [150, 36, 40], 'MIDTOWN CINEMA', { posts: false, textCol: [250, 236, 210], glow: [255, 226, 170] });
-        { const bu = side > 0 ? fp.x1 - 3 : fp.x0 + 3, q = K.W(bu, fp.y0 - .5); props.push({ t: 'box', poly: [K.W(bu - .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - .1), K.W(bu - .6, fp.y0 - .1)], z0: 6.6, z1: 16.5, col: [186, 34, 38], top: [220, 60, 60], glowN: [255, 80, 70], x: q[0], y: q[1], h: 16.5, rad: 1 }); }
-        const su = side > 0 ? fp.x1 + .25 : fp.x0 - .25; for (let v = fp.y0 + 6; v < fp.y1 - 3; v += 7) { const q = K.W(su, v); props.push({ t: 'box', poly: [K.W(su - .2, v - .9), K.W(su + .2, v - .9), K.W(su + .2, v + .9), K.W(su - .2, v + .9)], z0: .5, z1: 2.8, col: [150, 40, 44], top: [120, 30, 34], glowN: [255, 200, 160], x: q[0], y: q[1], h: 2.8, rad: 1 }); }
-        for (const u of [fp.x0 + 2, fp.x1 - 2]) { K.prop('planter', u, L.y0 + 2.5); K.shrub(u, L.y0 + 2.5, 1); }
-        K.lamp(side > 0 ? fp.x0 + 1 : fp.x1 - 1, L.y0 + 1.5); K.bollards(fp.x0 + 4, fp.x1 - 4, L.y0 + 1, 3.2); K.glow(mu, fp.y0 - 2, 11, [255, 220, 170], .5); }); } }
+        K.ground(side > 0 ? K.rect(fp.x1, fp.y0, L.x1, L.y1) : K.rect(L.x0, fp.y0, fp.x0, L.y1), [204, 170, 140], { grid: 1.2 });
+        K.slab(fp.x0 + 3, fp.y0 - 3, fp.x1 - 3, fp.y0, 4.4, 1.8, [244, 240, 230], 'THE LAST ORBIT     WINTER IN THE CITY', { posts: false, textCol: [30, 28, 28], glow: [255, 226, 170] });
+        K.slab(fp.x0 + 4, fp.y0 - 1.6, fp.x1 - 4, fp.y0, 6.2, 1.1, [236, 228, 212], 'MIDTOWN CINEMA', { posts: false, textCol: [176, 30, 36] });
+        { const bu = sU - sO * 2.2, q = K.W(bu, fp.y0 - .5), ua = bu - 1.2, ub = bu + 1.2; K.prop('blade', bu, fp.y0 - .5, { poly: [K.W(ub, fp.y0 - .8), K.W(ua, fp.y0 - .8), K.W(ua, fp.y0 - .1), K.W(ub, fp.y0 - .1)], z0: 6.4, z1: 18, col: [176, 30, 36], text: 'CINEMA', h: 18, rad: 1.4 }); }
+        for (let v = fp.y0 + 5; v < fp.y1 - 3; v += 6.5) box(K, sU + (sO > 0 ? 0 : -.35), v - .8, sU + (sO > 0 ? .35 : 0), v + .8, .5, 2.8, [150, 40, 44], { glowN: [255, 200, 160] });
+        for (const u of [fp.x0 + 1.6, fp.x1 - 1.6]) box(K, u - .8, fp.y0 - .4, u + .8, fp.y0 - .05, .5, 2.8, [150, 40, 44], { glowN: [255, 200, 160] });
+        const pav = sU + sO * 2.2; for (let v = fp.y0 + 8; v < fp.y1 - 4; v += 13) { K.prop('rplanter', pav, v, { r: 1.0 }); K.shrub(pav, v, .9); }
+        for (let v = fp.y0 + 2; v < fp.y1; v += 13) K.lamp(sU + sO * 3.3, v); K.prop('bin', pav, fp.y0 + 14.5); K.prop('rack', pav, fp.y0 + 18, { ax: K.W(0, 1)[0] - K.W(0, 0)[0], ay: K.W(0, 1)[1] - K.W(0, 0)[1] });
+        K.prop('rplanter', side > 0 ? fp.x1 - .5 : fp.x0 + .5, L.y0 + 1.6, { r: 1.2 }); K.shrub(side > 0 ? fp.x1 - .5 : fp.x0 + .5, L.y0 + 1.6, 1);
+        K.lamp(side > 0 ? fp.x0 + 1 : fp.x1 - 1, L.y0 + 1.5); K.bollards(fp.x0 + 4, fp.x1 - 4, L.y0 + .8, 3.2); K.glow((fp.x0 + fp.x1) / 2, fp.y0 - 2, 11, [255, 220, 170], .5);
+        { const p = K.W(sU - sO * 3.5, fp.y0 - .9), q = K.W(sU - sO * 3.5, fp.y0 - 1.9), l = Math.hypot(q[0] - p[0], q[1] - p[1]); K.b.frontDoor = { x: p[0], y: p[1], nx: (q[0] - p[0]) / l, ny: (q[1] - p[1]) / l }; } }); } }
 // ---------- City Hall, from the concept sheet ----------
 // Two tall storeys of cream stone with pilasters, a columned portico with a pediment, a copper dome on a drum,
 // four roof skylights. The sheet's site was larger than the lot, so the building is scaled to leave a civic plaza in front:
@@ -2818,20 +2837,20 @@ function civicFace(b, T, s, ti, pt, L, zb, zt, sh2) {
   ctx.strokeStyle = tone(dark, zt, sh2); ctx.lineWidth = clamp(k * .06, .5, 2); ctx.beginPath(); const a = pt(0, top - .9), c2 = pt(L, top - .9); ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke();
 }
 // a copper dome on a windowed drum over a stone plinth, with ribs and a lantern
-function drawDome(b, zt) {
-  const d = b.dome, x = d.u, y = d.v, n = ENV.night, R = d.rDome, zs = d.zSpring, H = d.hDome, pl = d.plinth;
+function drawDome(b, zt, d = b.dome) {
+  const x = d.u, y = d.v, n = ENV.night, R = d.rDome, zs = d.zSpring, H = d.hDome, pl = d.plinth;
   const sq = [[x - pl, y - pl], [x + pl, y - pl], [x + pl, y + pl], [x - pl, y + pl]];
-  drawPrism(sq, sq, zt, d.zDrum, [222, 212, 190], tone([200, 198, 188], d.zDrum));
+  drawPrism(sq, sq, d.zb != null ? d.zb : zt, d.zDrum, [222, 212, 190], tone([200, 198, 188], d.zDrum));
   drawCyl(x, y, d.rDrum, d.zDrum, zs, [236, 226, 204]);
   const face = a => Math.cos(a) * (cx - x) + Math.sin(a) * (cy - y) > 0;
-  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (!face(a)) continue; const r = d.rDrum + .05, a0 = a - .075, a1 = a + .075, lit = n > .2 && hsh(b.id, i, 3, 9) < .7;
+  if (zs - d.zDrum > 3) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (!face(a)) continue; const r = d.rDrum + .05, a0 = a - .075, a1 = a + .075, lit = n > .2 && hsh(b.id, i, 3, 9) < .7;
     fillPoly([P(x + Math.cos(a0) * r, y + Math.sin(a0) * r, d.zDrum + 1.2), P(x + Math.cos(a1) * r, y + Math.sin(a1) * r, d.zDrum + 1.2), P(x + Math.cos(a1) * r, y + Math.sin(a1) * r, zs - 1.2), P(x + Math.cos(a0) * r, y + Math.sin(a0) * r, zs - 1.2)], lit ? `rgba(255,214,150,${.6 + .35 * n})` : tone([46, 70, 76], zs)); }
   drawCyl(x, y, d.rDrum + .5, zs - .7, zs, [244, 236, 216]);
   const N = 12; for (let i = 0; i < N; i++) { const t0 = i / N * Math.PI / 2, t1 = (i + 1) / N * Math.PI / 2; drawCyl(x, y, R * Math.cos(t0), zs + H * Math.sin(t0), zs + H * Math.sin(t1), ENV.snow && i > 3 ? [226, 230, 236] : mixc([66, 116, 106], [124, 172, 158], i / N)); }
   ctx.strokeStyle = tone([46, 88, 80], zs + H / 2); ctx.lineWidth = clamp(k * .07, .5, 2.2);
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (!face(a)) continue; ctx.beginPath(); for (let j = 0; j <= 8; j++) { const t = j / 8 * Math.PI / 2, q = P(x + Math.cos(a) * R * Math.cos(t), y + Math.sin(a) * R * Math.cos(t), zs + H * Math.sin(t)); j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.stroke(); }
-  drawCyl(x, y, 1.7, zs + H - .2, zs + H + 1.4, [236, 226, 204]); drawCyl(x, y, 2, zs + H + 1.4, zs + H + 1.8, [210, 200, 178]);
-  const f0 = P(x, y, zs + H + 1.8), f1 = P(x, y, d.top); ctx.strokeStyle = tone([196, 160, 80], d.top); ctx.lineWidth = clamp(k * .14, .8, 3); ctx.beginPath(); ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.stroke();
+  const lr = Math.min(1.7, R * .3), lh = Math.min(1.4, R * .25); drawCyl(x, y, lr, zs + H - .2, zs + H + lh, [236, 226, 204]); drawCyl(x, y, lr * 1.18, zs + H + lh, zs + H + lh + .4, [210, 200, 178]);
+  const f0 = P(x, y, zs + H + lh + .4), f1 = P(x, y, d.top); ctx.strokeStyle = tone([196, 160, 80], d.top); ctx.lineWidth = clamp(k * .14, .8, 3); ctx.beginPath(); ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.stroke();
   if (n > .3) beaconSoft(P(x, y, zs + H * .4), [255, 222, 170], clamp(k * 9, 14, 200));
 }
 // the portico: a raised floor, a row of columns, the entablature and a pediment with the name across it
@@ -2950,7 +2969,7 @@ function drawRoof(b, T, top) {
   if (b.rail) { ctx.strokeStyle = tone([96, 98, 100], zt); ctx.lineWidth = Math.max(1, k * .08); const rr = roofPoly(T.x0 + 1.4, T.y0 + 1.4, T.x1 - 1.4, T.y1 - 1.4, zt + .05); ctx.beginPath(); rr.forEach((p, j) => j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
   if (b.sky) { const s = b.sky; ctx.fillStyle = tone([60, 74, 86], zt); ctx.strokeStyle = tone([90, 92, 94], zt); ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { const q = roofPoly(s.x0 + i * 2.4, s.y0, s.x0 + i * 2.4 + 1.8, s.y0 + 5, zt + .1); fillPoly(q, ctx.fillStyle); } if (ENV.night > .3) { for (let i = 0; i < 4; i++) fillPoly(roofPoly(s.x0 + i * 2.4, s.y0, s.x0 + i * 2.4 + 1.8, s.y0 + 5, zt + .1), `rgba(255,214,160,${.5 * ENV.night})`); } }
   if (b.vents) for (const [vx, vy] of b.vents) drawBox(vx - .35, vy - .35, vx + .35, vy + .35, zt, zt + .7, [118, 118, 116]);
-  if (b.dome && top) drawDome(b, zt);
+  if (top) for (const d of b.domes || (b.dome ? [b.dome] : [])) drawDome(b, zt, d);
   if (b.top && top) drawTop(b, T, zt);
   if (b.casino && top) { // a gold crown ring on the tower roof, lit after dark
     const i = 2.2, rr = T.poly ? (() => { const c = polyCentroid(T.poly); return polyXform(T.poly, c[0], c[1], .88).map(q => P(q[0], q[1], zt + .1)); })() : roofPoly(T.x0 + i, T.y0 + i, T.x1 - i, T.y1 - i, zt + .1), n = ENV.night;
@@ -3298,6 +3317,12 @@ function drawProp(p) {
       const pts = []; for (let i = 0; i <= 4; i++) { const f = i / 4 * fl; pts.push(P(p.x + ca * f - sa * fw(i), p.y + sa * f + ca * fw(i), h - .3)); } for (let i = 4; i >= 0; i--) { const f = i / 4 * fl; pts.push(P(p.x + ca * f - sa * fw(i), p.y + sa * f + ca * fw(i), h - 2.2)); }
       fillPoly(pts, tone(p.c, h)); break; }
     case 'bollard': drawCyl(p.x, p.y, .12, 0, .9, [44, 46, 48]); break;
+    case 'rplanter': drawCyl(p.x, p.y, p.r || 1, 0, .7, [176, 116, 92]); break;
+    case 'rack': { const ax = p.ax || 1, ay = p.ay || 0; ctx.strokeStyle = tone([150, 154, 158], .8); ctx.lineWidth = clamp(k * .06, .6, 2); for (let i = -1; i <= 1; i++) { const x = p.x + ax * i * .9, y = p.y + ay * i * .9; ctx.beginPath(); for (let j = 0; j <= 8; j++) { const t = j / 8 * Math.PI, q = P(x + ay * .35 * Math.cos(t), y - ax * .35 * Math.cos(t), .8 * Math.sin(t)); j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.stroke(); } break; }
+    case 'blade': { const pz = p.poly; drawPrism(pz, pz, p.z0, p.z1, p.col, tone(mixc(p.col, [255, 255, 255], .2), p.z1)); // a vertical sign, its letters stacked down the front face
+      const a = pz[0], b2 = pz[1], Lb = Math.hypot(b2[0] - a[0], b2[1] - a[1]), ux = (b2[0] - a[0]) / Lb, uy = (b2[1] - a[1]) / Lb, n = p.text.length, lh = (p.z1 - p.z0 - 1) / n, fill = ENV.night > .3 ? `rgba(255,236,226,${.7 + .3 * ENV.night})` : tone([250, 236, 226], p.z1);
+      for (let i = 0; i < n; i++) { const zt2 = p.z1 - .5 - i * lh, w = Math.min(Lb * .7, lh * .8), u0 = (Lb - w) / 2, o = P(a[0] + ux * u0, a[1] + uy * u0, zt2), ex = sub(P(a[0] + ux * (u0 + 1), a[1] + uy * (u0 + 1), zt2), o), ey = sub(P(a[0] + ux * u0, a[1] + uy * u0, zt2 - 1), o); planeText(o, ex, ey, w, lh * .85, p.text[i], fill, { w: 800 }); }
+      if (ENV.night > .3) beaconSoft(P(p.x, p.y, (p.z0 + p.z1) / 2), [255, 60, 60], clamp(k * 4, 8, 90)); break; }
     case 'kiosk': {
       const x0 = p.x - p.w / 2 - .2, x1 = p.x + p.w / 2 + .2, y0 = p.y - p.d / 2, y1 = p.y + p.d / 2, n = ENV.night;
       drawBox(x0 + .2, y0 + .1, x1 - .2, y1 - .1, 0, 2.3, [44, 60, 52], [40, 52, 46]);
@@ -6302,7 +6327,7 @@ const LOOKOUT = ((CITY) => {
       if (t && t.type === 'crown') ring(.98, zt, zt + (t.h || 7), [204, 166, 92], [255, 214, 130]);
       if (t && t.type === 'antenna') ring(.05, zt, zt + (t.h || 28), [80, 82, 86]);
       if (b.spire) ring(.04, zt, zt + 46, [150, 154, 160]);
-      if (b.dome) { const d = b.dome; const dl = [[d.u - d.rDrum, d.v - d.rDrum], [d.u + d.rDrum, d.v - d.rDrum], [d.u + d.rDrum, d.v + d.rDrum], [d.u - d.rDrum, d.v + d.rDrum]]; const w = toW(b.F, d.u, d.v);
+      for (const d of b.domes || (b.dome ? [b.dome] : [])) { const dl = [[d.u - d.rDrum, d.v - d.rDrum], [d.u + d.rDrum, d.v - d.rDrum], [d.u + d.rDrum, d.v + d.rDrum], [d.u - d.rDrum, d.v + d.rDrum]]; const w = toW(b.F, d.u, d.v);
         for (let i = 0; i < 5; i++) { const f = Math.cos(i / 5 * Math.PI / 2); out.push({ cs: dl.map(q => toW(b.F, d.u + (q[0] - d.u) * f, d.v + (q[1] - d.v) * f)), zb: zb + (i ? d.zSpring + d.hDome * Math.sin((i - 1) / 5 * Math.PI / 2) : zt), zt: zb + d.zSpring + d.hDome * Math.sin(i / 5 * Math.PI / 2), kind: 'top', col: i ? [96, 146, 134] : [236, 226, 204], seed, x: w[0], y: w[1], h: 4 }); } }
       return out; };
     for (const L of C.lots) {
