@@ -9337,6 +9337,10 @@ window.GAME = (() => {
   const hallDoor = placeDoor(buildings.find(b => b.name === 'Great Hall'), { k: 'place', to: 'hall', name: 'Great Hall', sub: 'College dining hall', front: true });
   const libraryDoor = placeDoor(buildings.find(b => b.name === 'College Library'), { k: 'place', to: 'library', name: 'College Library', sub: 'Open 7 am to 11 pm' });
   const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures from 8 am to 8 pm' });
+  // the Residence Hall is the crossbar of a U of housing blocks, so its door opens into the courtyard between the two arms
+  { const rh = buildings.find(b => b.name === 'Residence Hall'); if (rh && !rh.frontDoor) { const F2 = rh.F, fp = rh.fp, mid = s => toW(F2, 0, s > 0 ? fp.y1 + 6 : fp.y0 - 6);
+      const near = buildings.filter(o => o !== rh && o.lot !== rh.lot && (LOTS.get(o.lot) || {}).kind === 'campus').map(o => toW(o.F, (o.fp.x0 + o.fp.x1) / 2, (o.fp.y0 + o.fp.y1) / 2)), arms = s => { const m = mid(s); return near.filter(c => Math.hypot(c[0] - m[0], c[1] - m[1]) < 40).length; };
+      const s = arms(1) >= arms(-1) ? 1 : -1, p = toW(F2, 0, s > 0 ? fp.y1 + .9 : fp.y0 - .9), q = toW(F2, 0, s > 0 ? fp.y1 + 1.9 : fp.y0 - 1.9); rh.frontDoor = { x: p[0], y: p[1], nx: q[0] - p[0], ny: q[1] - p[1] }; } }
   const dormDoor = placeDoor(buildings.find(b => b.name === 'Residence Hall'), { k: 'place', to: 'dorm', name: 'Residence Hall', sub: 'Residents only' });
   const hubDoor = placeDoor(buildings.find(b => b.name === 'Student Hub'), { k: 'place', to: 'hub', name: 'Student Hub', sub: 'Cafeteria, coffee and the student lounge', vk: 'cafe', front: true });
   placeDoor(buildings.find(b => b.name === 'Grand Theatre'), { k: 'place', to: 'theatre', name: 'Grand Theatre', sub: 'The Last Voyage, nightly at 7.30, matinees at 2', vk: 'ent', front: true });
