@@ -9322,9 +9322,9 @@ window.GAME = (() => {
   // ---------- parties in the Residence Hall ----------
   // A party is a plan at the dorm door. Turn up in its window and you choose the party or your own room; the party is a walkable
   // flat with music, lights and a crowd. Drinks, beer pong, Kings and dancing pass time; Kim the RA shuts it down at the end.
-  const partyDue = () => isCol() && evC().plans.find(p => !p.done && p.scene === 'party' && S.time >= p.t0 - 20 && S.time <= p.t1);
+  const partyDue = () => isCol() && S.col && evC().plans.find(p => !p.done && p.scene === 'party' && S.time >= p.t0 - 20 && S.time <= p.t1);
   const inParty = () => { const r = roomKey(); return r === 'dormparty' || r === 'myparty'; };
-  window.partyNow = () => !!(S && isCol() && !inParty() && (partyDue() || (S.col.party && S.col.party.end > S.time)));
+  window.partyNow = () => !!(S && isCol() && S.col && !inParty() && (partyDue() || (S.col.party && S.col.party.end > S.time)));
   function partyEnter(d, pl) {
     const go = async () => { pl.done = true; if (S.time < pl.t0) CR.passMinutes(S, pl.t0 - S.time); const key = pl.own ? 'myparty' : 'dormparty';
       S.col.party = { end: pl.t1, own: !!pl.own, host: pl.host || 'rob', drunk: 0, met: 0 };
