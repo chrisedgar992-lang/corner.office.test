@@ -74,7 +74,7 @@ kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid rgba(
 #ghud .job{font-size:12px}
 #prompt{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:8px 14px;font-size:14px;z-index:13;white-space:nowrap}
 #prompt kbd{font:600 12px var(--num);border:1px solid var(--acc);border-radius:4px;padding:1px 6px;margin-right:6px;color:var(--acc)}
-#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;z-index:30;max-width:min(520px,calc(100% - 32px));text-align:center}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;z-index:45;max-width:min(520px,calc(100% - 32px));text-align:center}
 #radio{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;z-index:12;max-width:260px}
 #radio b{display:block;font-size:13px}
 #radio span{color:var(--muted)}
@@ -194,7 +194,7 @@ img.adlogo{display:inline-block;object-fit:cover;padding:0}img.nlogo{display:inl
 .phthread{display:flex;flex-direction:column;gap:5px;margin-top:6px}.phthread p{margin:0;background:#22262c;border-radius:12px;padding:7px 10px;max-width:80%;font-size:13px}.phthread p.me{align-self:flex-end;background:#3a5f8f}
 .phbal{display:grid;grid-template-columns:1fr auto;gap:6px 10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px}.phbal span{color:var(--muted)}.phbal b{font:600 15px var(--num);text-align:right}
 .phtx p{display:flex;justify-content:space-between;gap:10px;margin:0;padding:7px 2px;border-bottom:1px solid var(--line);font-size:12.5px}.phtx small{display:block;color:var(--muted);font-size:11px}.phtx b{font:500 12.5px var(--num);white-space:nowrap}.phtx b.in{color:var(--good)}
-.phday b{display:block;margin:8px 0 3px;font-size:13px}.phday p{margin:0;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px;display:grid;grid-template-columns:70px 1fr;gap:8px}.phday p span{color:var(--muted);font-family:var(--num);font-size:11.5px}
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.calbar .phbtn{width:auto;margin:0;padding:4px 12px}.calbar b{font-size:14px}.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.calh{text-align:center;font-size:11px;color:var(--muted);padding-bottom:2px}.calc{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;min-height:40px;padding:3px 2px;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}.calc b{font-size:12px;font-weight:500;font-family:var(--num)}.calc i{display:flex;gap:2px}.calc em{width:5px;height:5px;border-radius:50%;background:#9aa4ad}.calc em.w{background:#6fa8dc}.calc em.iv{background:#e0a84a}.calc em.b{background:#d06a6a}.calc em.p{background:#7cc08a}.calc.past{opacity:.45}.calc.today{border-color:var(--acc)}.calc.sel{background:rgba(255,255,255,.12)}.phday .calmap{display:inline-block;width:auto;margin:0 0 0 6px;padding:1px 8px;font-size:11px}.phday b{display:block;margin:8px 0 3px;font-size:13px}.phday p{margin:0;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px;display:grid;grid-template-columns:70px 1fr;gap:8px}.phday p span{color:var(--muted);font-family:var(--num);font-size:11.5px}
 .phnow{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px}.phnow span{color:var(--muted);font-size:12px}.phnow b{font-size:15px}
 .phctl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.phctl button{background:var(--btn);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:8px 0;font:12.5px var(--ui);cursor:pointer}
 .phlog{margin:0;padding:6px 2px;border-bottom:1px solid var(--line);font-size:12.5px}.phlog small{display:block;color:var(--muted);font-size:11px}
@@ -2259,9 +2259,14 @@ function updatePlazaPeds(dt) {
     if (!p.route.length) { const [x, y, stop] = plazaTarget(p); p.route = [[x, y]]; p.pause = (R() < .35 || stop) ? (stop ? rnd(6, 14) : rnd(1.5, 6)) : 0; }
     const [tx, ty] = p.route[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     if (d < .3) { p.route.shift(); p.idle = p.pause || 0; continue; }
-    const hx = dx / d, hy = dy / d, step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
-    // wait for the player to pass rather than walking through
-    if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .7) { p.hx = hx; p.hy = hy; continue; }
+    let hx = dx / d, hy = dy / d;
+    // step round whoever is in the way, the player or another walker, rather than stopping dead in front of them
+    { let ob = null, of = 9, ol = 0; const look = (ox, oy) => { const ex = ox - p.x, ey = oy - p.y, f = ex * hx + ey * hy, l = -ex * hy + ey * hx; if (f > 0 && f < 1.8 && f < d + .4 && Math.abs(l) < .8 && f < of) { ob = true; of = f; ol = l; } };
+      if (!player.driving && !INSIDE) look(player.x, player.y); peopleNear(p.x, p.y, 2, o => { if (o !== p && !o.gone) look(o.x, o.y); });
+      if (ob) { const s = ol >= 0 ? -1 : 1, w = of < .6 ? 1.6 : 1.0; hx = hx - hy * s * w; hy = hy + (dx / d) * s * w; const m = Math.hypot(hx, hy); hx /= m; hy /= m; } }
+    const step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
+    // only wait if even the step aside would walk into someone
+    if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .5) { p.hx = dx / d; p.hy = dy / d; continue; }
     if (!p.campus && !p.free && blocked(nx, ny, .3)) { p.route = []; continue; }
     p.x = nx; p.y = ny; p.hx = hx; p.hy = hy; p.moving = true; p.phase += dt * p.speed * (p.jog ? 3.2 : 4.6);
   }
@@ -4278,6 +4283,8 @@ function drawBigMap() {
   drawCityMap(bmx, MAPV.x, MAPV.y, bigMapView().sc, 0, w, h, { big: true });
 }
 function toggleMap(v) { mapOpen = v === undefined ? !mapOpen : v; bigMap.style.display = mapOpen ? 'flex' : 'none'; if (mapOpen) { routeInfo(); buildMapKey(); } }
+// open the big map centred and zoomed on a place, with the route to it drawn
+function mapFocus(x, y) { setRoute(x, y); toggleMap(true); const v = bigMapView(); MAPV.sc = clamp(Math.max(MAPV.sc, v.sc, MAPV.fit * 4), MAPV.fit, 3); MAPV.x = x; MAPV.y = y; mapClampView(); }
 document.getElementById('bmx').onclick = () => toggleMap(false);
 
 // ================= conversations =================
@@ -4353,11 +4360,12 @@ const TOPICS = {
     { say: () => wxLine(), k: 'small' },
     { say: () => 'Do you live around here?', k: 'small', good: p => [`A few blocks that way. Been here ${3 + (p.uid || 1) % 9} years.`, 'Just around the corner. I love it.'], meh: () => ['Not far.', 'Sort of.'], bad: () => ["That's a bit personal.", 'Why do you ask?'] },
     { say: () => 'Anywhere good around here you would recommend?', k: 'small', good: () => { const v = nearbyVenue(); return v ? [`Try ${v.name}. Thank me later.`, `${v.name} is the spot. Trust me.`] : ['Honestly, the hot dog carts. Best food in the city.']; }, meh: () => ['Not really. I mostly go home.'], bad: () => ['Google it.'] }],
+  // students get the same thread about their studies instead of a job
   work: [
-    { say: () => 'So what do you do?', k: 'job' },
-    { say: p => p.fin ? 'How are the hours treating you?' : "How's work going?", k: 'work' },
-    { say: () => "What's the best part of it?", k: 'work', good: p => [p.fin ? 'The deals. When one closes, there is nothing like it.' : 'The people. Most days.', 'Honestly? I like being good at something.'], meh: () => ['Payday.', 'Going home.'], bad: () => ["Can we talk about something else?"] },
-    { say: () => 'Ever think about doing something else?', k: 'work', good: p => [`Every day. I'd do something with ${p.hobby[0]} if it paid.`, 'Sometimes. Maybe my own thing one day.'], meh: () => ['Who has time to think?'], bad: () => ["That's a strange thing to ask a stranger."] }],
+    { say: p => isStu(p) ? 'So what are you studying?' : 'So what do you do?', k: 'job' },
+    { say: p => isStu(p) ? "How's the semester going?" : p.fin ? 'How are the hours treating you?' : "How's work going?", k: 'work', good: p => isStu(p) ? ['Good, actually. I am on top of my reading for once.', 'Busy, but I am enjoying the classes.'] : null, meh: p => isStu(p) ? ['Getting through it.', 'Assignments are piling up.'] : null, bad: p => isStu(p) ? ['Please do not mention the semester.', 'I would rather not think about it.'] : null },
+    { say: p => isStu(p) ? "What's your favourite class?" : "What's the best part of it?", k: 'work', good: p => isStu(p) ? [`${p.major[1]}. The lecturer is brilliant.`, 'Anything with a group project that actually works.'] : [p.fin ? 'The deals. When one closes, there is nothing like it.' : 'The people. Most days.', 'Honestly? I like being good at something.'], meh: p => isStu(p) ? ['The one that finishes earliest.', 'Lunch, honestly.'] : ['Payday.', 'Going home.'], bad: () => ["Can we talk about something else?"] },
+    { say: p => isStu(p) ? 'Know what you want to do after you graduate?' : 'Ever think about doing something else?', k: 'work', good: p => isStu(p) ? ['Grad programme, hopefully. Applications are brutal.', `Something with ${p.hobby[0]}, if it ever pays.`] : [`Every day. I'd do something with ${p.hobby[0]} if it paid.`, 'Sometimes. Maybe my own thing one day.'], meh: p => isStu(p) ? ['No idea. Ask me in June.'] : ['Who has time to think?'], bad: p => isStu(p) ? ['Everyone keeps asking me that.'] : ["That's a strange thing to ask a stranger."] }],
   sport: [
     { say: () => 'Catch the game last night?', k: 'sport' },
     { say: () => 'Who do you follow?', k: 'sport', when: p => p.fan && p.topics.sportGood, good: p => [`${p.team[0].toUpperCase() + p.team.slice(1)}. Through thick and thin. Mostly thin.`], meh: p => [`${p.team[0].toUpperCase() + p.team.slice(1)}, I guess.`], bad: () => ['Does it matter?'] },
@@ -4368,11 +4376,13 @@ const TOPICS = {
     { say: () => 'Any tips for someone starting out?', k: 'market', when: p => p.fin || p.trait === 'ambitious', good: () => ['Buy low, sell high. That is all you get for free.', 'Keep a journal of every trade. Humbling stuff.'], meh: () => ['Index funds. Boring, but it works.'], bad: () => ['Find a financial advisor.'] }],
   compliment: [{ say: p => complimentLine(p.L), k: 'compliment' }],
   personal: [
-    { say: () => 'What do you get up to outside work?', k: 'personal', good: p => [p.hobby[1]], meh: p => [`Bit of ${p.hobby[0]}. Nothing exciting.`], bad: () => ['This and that.'] },
+    { say: p => isStu(p) ? 'What do you get up to outside class?' : 'What do you get up to outside work?', k: 'personal', good: p => [p.hobby[1]], meh: p => [`Bit of ${p.hobby[0]}. Nothing exciting.`], bad: () => ['This and that.'] },
     { say: p => p.hobby ? `How did you get into ${p.hobby[0]}?` : 'How did you get into that?', k: 'personal', good: () => ['A friend dragged me along years ago. Never stopped.', 'Bad breakup, needed a hobby. Best thing that came of it.'], meh: () => ['Just did, I guess.'], bad: () => ['Long story.'] },
     { say: () => 'Where did you grow up?', k: 'personal', good: p => [`I'm from ${p.from}.`], meh: p => [`${p.from[0].toUpperCase() + p.from.slice(1)}.`], bad: () => ['Here and there.'] },
     { say: () => 'Any plans this weekend?', k: 'personal', good: p => [p.weekend], meh: () => ['Not really.'], bad: () => ['Why, are you asking me out?'] }],
 };
+const MAJORS = [['Finance', 'Corporate Finance'], ['Economics', 'Game Theory'], ['Computer Science', 'Machine Learning'], ['Law', 'Contract Law'], ['Marketing', 'Consumer Behaviour'], ['Psychology', 'Social Psychology'], ['Engineering', 'Structures'], ['History', 'Modern History']];
+const isStu = p => /^Student$/.test(p.job || '') && (p.major || (p.major = MAJORS[(p.uid || 7) % MAJORS.length]));
 const PERSONAL = { chatty: 3, warm: 3, reserved: -1, ambitious: 0, busy: -1, grumpy: -1 };
 const TOPIC_ORDER = ['small', 'work', 'sport', 'market', 'personal', 'compliment'];
 const topicStep = (p, t) => { const L = TOPICS[t], i = p.topics[t] || 0; if (i >= L.length) return null; const st = L[i]; if (st.when && !st.when(p)) return null; if (t === 'personal' && p.rel < 10) return null; return st; };
@@ -4398,7 +4408,7 @@ function say(kind) {
     talk[kind + 'Tried'] = true;
   } else {
     const st = topicStep(p, kind), idx = p.topics[kind] || 0; p.topics[kind] = idx + 1;
-    if (st.k === 'job') { v = 1; line = p.jobLine || `I'm ${/^[AEIOU]/i.test(p.job) ? 'an' : 'a'} ${p.job.toLowerCase()}. ${p.fin ? 'Long hours, decent coffee.' : 'Pays the rent, mostly.'}`; p.knownJob = true; }
+    if (st.k === 'job') { v = 1; line = p.jobLine || (isStu(p) ? pick([`${p.major[0]}. Final year, thank god.`, `${p.major[0]}. Second year, still deciding if I like it.`]) : `I'm ${/^[AEIOU]/i.test(p.job) ? 'an' : 'a'} ${p.job.toLowerCase()}. ${p.fin ? 'Long hours, decent coffee.' : 'Pays the rent, mostly.'}`); p.knownJob = true; }
     else {
       let base = st.k === 'personal' ? PERSONAL[p.trait] : T[st.k];
       if (st.k === 'sport' && p.fan) base += 2;
@@ -8161,7 +8171,7 @@ window.GAME = (() => {
     r => { const up = r() < .5; return up ? { head: 'City Hall approves the harbor redevelopment', body: 'Thousands of new homes and offices along the waterfront over ten years.', eff: [['Property', 2 + r() * 3], ['PNC', 3 + r() * 4], ['Industrial', 1 + r()]] } : { head: 'City Hall shelves the harbor redevelopment', body: 'The council says the cost has blown out. Builders had been counting on it.', eff: [['Property', -(2 + r() * 3)], ['PNC', -(3 + r() * 4)], ['Industrial', -(1 + r())]] }; },
     r => { const up = r() < .5; return { head: `Jobs report ${up ? 'beats expectations' : 'comes in weak'}`, body: up ? 'Hiring picked up across the country last month.' : 'Employers added far fewer jobs than forecast.', eff: [['all', up ? .8 + r() * .8 : -(.8 + r())], ['Retail', up ? 1 : -1]] }; },
     r => { const up = r() < .5; return { head: `Tech stocks ${up ? 'rally' : 'sell off'} on Wall Street overnight`, body: up ? 'Chipmakers led the way.' : 'Investors took profits after a long run.', eff: [['Tech', up ? 1.5 + r() * 2.5 : -(1.5 + r() * 3)]] }; },
-    r => { const up = r() < .5; return { head: `Metal prices ${up ? 'surge' : 'fall'} on demand from overseas`, body: up ? 'Factories are buying again.' : 'Orders have dried up.', eff: [['Mining', up ? 2 + r() * 3 : -(2 + r() * 3)]] }; },
+    r => { const up = r() < .5; return { head: up ? 'Metal prices climb as overseas demand picks up' : 'Metal prices slip as overseas demand cools', body: up ? 'Factories overseas have been rebuilding stock for several weeks.' : 'Overseas orders have been slowing for a month.', eff: [['Mining', up ? 2 + r() * 3 : -(2 + r() * 3)]] }; },
     r => ({ head: 'Heatwave grips the city for a week', body: 'Power use is at a record. Shops report strong sales of fans and cold drinks.', eff: [['Energy', 1 + r() * 2], ['Utilities', .5 + r()], ['Hospitality', -(1 + r())], ['Transport', -(.5 + r())]] }),
     r => { const up = r() < .5; return { head: `Holiday shopping season ${up ? 'starts strong' : 'gets off to a slow start'}`, body: up ? 'Malls report foot traffic up on last year.' : 'Shoppers are holding back. Discounts have started early.', eff: [['Retail', up ? 1.5 + r() * 2 : -(1.5 + r() * 2)]] }; },
     r => { const up = r() < .5; return { head: `Casino visitor numbers ${up ? 'hit a record' : 'fall for a third month'}`, body: up ? 'The Strip had its busiest month on record.' : 'Operators blame the cost of living.', eff: [['Gaming', up ? 2 + r() * 3 : -(2 + r() * 3)], ['Hospitality', up ? .5 + r() : -(.5 + r())]] }; },
@@ -8169,6 +8179,9 @@ window.GAME = (() => {
     r => { const up = r() < .5; return { head: `Government ${up ? 'extends' : 'ends'} electric car rebates`, body: up ? 'Buyers keep the discount for two more years.' : 'The discount ends next month.', eff: [['VLT', up ? 4 + r() * 5 : -(4 + r() * 5)], ['Autos', up ? 1 + r() : -(1 + r())]] }; },
     r => { const up = r() < .5; return { head: `Regulator ${up ? 'approves' : 'blocks'} a rise in power prices`, body: up ? 'Bills go up from next quarter.' : 'Households are spared, for now.', eff: [['Utilities', up ? 1.5 + r() * 2 : -(1.5 + r() * 2)]] }; },
     r => { const up = r() < .5; return { head: `Tourist bookings ${up ? 'surge' : 'slump'} ahead of the season`, body: up ? 'Hotels near the harbor report full weekends.' : 'Visitors are staying shorter and spending less.', eff: [['Hospitality', up ? 2 + r() * 2 : -(2 + r() * 2)], ['SKA', up ? 1 + r() : -(1 + r())]] }; } ];
+  // per macro story: days before it can run again, days before it can run the other way, and the months it fits
+  const SMETA = [{ cool: 5, rev: 14 }, { cool: 42, rev: 42 }, { cool: 45, rev: 45 }, { cool: 180, rev: 365 }, { cool: 28, rev: 28 }, { cool: 3, rev: 5 }, { cool: 12, rev: 30 }, { cool: 30, rev: 30, when: mo => mo >= 6 && mo <= 8 }, { cool: 300, rev: 300, when: (mo, d) => mo === 11 && d >= 20 || mo === 12 && d <= 12 },
+    { cool: 28, rev: 28 }, { cool: 300, rev: 300, when: mo => mo === 5 || mo === 6 }, { cool: 180, rev: 365 }, { cool: 90, rev: 180 }, { cool: 45, rev: 60 }];
   const CITY = ['A new bike lane opens downtown', 'The Arena announces a sold-out concert season', 'Tourist numbers at a five-year high', 'Commuters face delays as roadworks begin on the avenue', 'Harbor Grand Hotel reopens its rooftop bar', 'College enrollments rise again', 'Fan zone opens ahead of race weekend', 'Midtown Plaza hosts a weekend food festival'];
 
   // ---------- The Harbor Ledger: the city's newspaper site, owned by Marlowe Media ----------
@@ -8293,7 +8306,12 @@ window.GAME = (() => {
   function writeDay(S, d) { const M = S.mkt, r = rngFor(d * 977 + 13), td = tradingDay(d), out = [], ALL = cosOf(M);
     const at = () => Math.round(360 + r() * (td ? 600 : 720));
     const n = td ? 4 + Math.floor(r() * 4) : 1 + Math.floor(r() * 2);
-    for (let i = 0; i < n; i++) { const st = r() < .4 ? pickR(r, SECTOR)(r) : companyStory(r, pickR(r, ALL)); st.t = d * 1440 + at(); out.push(st); }
+    // Macro stories keep to a believable pace: each kind has a cooldown before it runs again, a reversal needs weeks to build,
+    // and seasonal ones only run in their season. If the pick does not fit, the slot goes to a company story instead.
+    const mm = M.macro = M.macro || {}, mo = CR.parts(d * 1440 + 720).mo, md = CR.parts(d * 1440 + 720).d, sdir = st => { const v = (st.eff || []).reduce((a, [, p]) => a + p, 0) + (st.rate || 0) * 8; return v > .3 ? 1 : v < -.3 ? -1 : 0; };
+    const macro = () => { for (let k = 0; k < 6; k++) { const i = Math.floor(r() * SECTOR.length), m = SMETA[i], last = mm[i]; if (m.when && !m.when(mo, md)) continue; const st = SECTOR[i](r), dir = sdir(st);
+        if (last && d - last.d < m.cool) continue; if (last && dir && last.dir && dir !== last.dir && d - last.d < m.rev) continue; mm[i] = { d, dir: dir || (last && last.dir) || 0 }; return st; } return null; };
+    for (let i = 0; i < n; i++) { const st = (r() < .4 && macro()) || companyStory(r, pickR(r, ALL)); st.t = d * 1440 + at(); out.push(st); }
     for (const e of M.earn) if (e.day === d && !e.done) { const c = coBy(e.sym); if (!c) { e.done = true; continue; } const s = e.surprise, pct = s > .35 ? 3 + s * 3 : s < -.35 ? -(3 - s * 3) : s * 2, dps = c[5] ? Math.round(M.px[e.sym] * c[5] / 400) : 0, ex = tdAdd(d, 10), pay = tdAdd(ex, 10);
       out.push({ t: d * 1440 + 480, head: s > .35 ? `${c[1]} profit beats forecasts` : s < -.35 ? `${c[1]} misses profit forecasts` : `${c[1]} results in line with forecasts`, body: (s > .35 ? 'Revenue and margins both came in ahead. The company raised its outlook for the year.' : s < -.35 ? 'Costs ran higher than expected and the outlook was cut.' : 'No surprises. Management kept its guidance.') + (dps ? ` The board declared a dividend of ${money(dps)} a share. It goes ex ${CR.fmtDate(ex * 1440)}, so hold the shares at the close the session before to receive it. Paid ${CR.fmtDate(pay * 1440)}.` : ''), eff: [[e.sym, pct]], earn: true }); e.done = true;
       if (dps) M.divs.push({ sym: e.sym, dps, ex, pay, ent: null }); }
@@ -8529,28 +8547,29 @@ window.GAME = (() => {
     const c = cs[Math.floor(Math.random() * cs.length)], day0 = d + 1, wkend = [0, 6].includes(CR.parts(day0 * 1440 + 720).dow), pool = DOORS.filter(q => q.k === 'venue' && q.vk === (wkend ? 'cafe' : 'bar'));
     const v = pool.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 4)[Math.floor(Math.random() * 4)] || pool[0]; if (!v) return;
     const t = day0 * 1440 + (wkend ? 660 : 1110); c.last = S.time; S.plans.push({ cid: c.cid, door: doorKey(v), place: v.name, t, done: false, soft: true });
-    S.msgs.unshift({ cid: c.cid, me: false, t: S.time, text: wkend ? `Hey! Free tomorrow morning? Coffee at ${v.name}, 11?` : `Drinks after work tomorrow? ${v.name}, 6:30. Come if you can.` }); phoneBadge(); toast(`New message from ${c.name.split(' ')[0]}.`, 3); }
+    S.msgs.unshift({ cid: c.cid, me: false, t: S.time, text: wkend ? `Hey! Free tomorrow morning? Coffee at ${v.name}, 11?` : S.mode === 'college' ? `Drinks tomorrow after class? ${v.name}, 6:30. You in?` : `Drinks after work tomorrow? ${v.name}, 6:30. You in?` }); phoneBadge(); toast(`New message from ${c.name.split(' ')[0]}.`, 3); }
   function robDropsBy() { const d = Math.floor(S.time / 1440), h = gHour(); if (S.robChat === d || h < 17 || h > 22 || roomKey() !== 'house' || !['couch', 'kitchen'].includes(robWhere())) return; S.robChat = d;
     if (Math.random() < .35) setTimeout(() => { if (!modalOpen && !dlgOpen && !FF && roomKey() === 'house') talkRob(); }, 2500); }
   function phoneBadge() { const n = S ? unread() : 0; $('phoneBtn').innerHTML = `Phone <small style="color:var(--muted)">P</small>${n ? `<em>${n}</em>` : ''}`; }
   // tapping outside the phone, or the bar at the bottom, puts it away
   $('phone').addEventListener('pointerdown', e => { if (e.target === $('phone')) closePhone(); });
-  function openPhone(view) { if (FF || fading) return; if (S && S.col) setTimeout(() => tutDone('phone'), 0); phoneOpen = true; G.hold = true; phoneView = [view || 'home']; $('phone').hidden = false; drawPhone(); }
+  function openPhone(view) { if (FF || fading) return; calView.off = 0; calView.sel = null; if (S && S.col) setTimeout(() => tutDone('phone'), 0); phoneOpen = true; G.hold = true; phoneView = [view || 'home']; $('phone').hidden = false; drawPhone(); }
   function closePhone() { phoneOpen = false; $('phone').hidden = true; G.hold = !!(modalOpen || dlgOpen || fading || FF); phoneBadge(); }
   $('phhome').onclick = () => back();
   const go = v => { phoneView.push(v); drawPhone(); }, back = () => { if (phoneView.length > 1) { phoneView.pop(); drawPhone(); } else closePhone(); };
   // what an app shows, shared by the phone and the laptop's windows; bodyOf() is the element it lands in (portraits draw there)
+  const calView = { off: 0, sel: null, selMo: null };
   function appView(v, bodyOf) { const [app, arg] = v.split(':'); let title = '', html = ''; const body = { querySelector: q => { const e = bodyOf(); return e && e.querySelector(q); } };
     const A = APPS.find(a => a[0] === app);
     if (app === 'home') { html = `<div class="phdate">${CR.fmtDate(S.time)}</div><div class="phgrid">${APPS.map(([k, n, c, d], i) => `<button data-go="${k}"><i style="background:${c}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${k === 'messages' && unread() ? `<em>${unread()}</em>` : ''}</i><span>${n}</span><kbd>${i + 1}</kbd></button>`).join('')}</div>`; }
     else if (app === 'contacts' && !arg) { title = 'Contacts'; const L = contactList().sort((a, b) => b.rel - a.rel);
       html = L.map(c => `<button class="phrow" data-go="contacts:${c.cid}"><b>${esc(c.name)}</b><span>${esc(c.knownJob === false ? 'Job unknown' : c.job)} · ${relWord(c.rel)}</span><i class="rb"><em style="width:${(c.rel + 100) / 2}%"></em></i></button>`).join('') + (L.length < 2 ? '<p class="phnote">Get to know people around the city. Once they like you enough, ask to swap numbers or get a coffee and they will turn up here.</p>' : ''); }
     else if (app === 'contacts') { const c = contactList().find(q => q.cid === arg); if (!c) return null; title = c.name.split(' ')[0];
-      const lastT = c.rob ? S.robMsg : c.last, today = Math.floor(S.time / 1440), texted = lastT != null && Math.floor(lastT / 1440) === today, plan = S.plans.find(pl => pl.cid === c.cid && !pl.done);
+      const today = Math.floor(S.time / 1440), texted = (c.rob ? S.robHiDay : c.hiDay) === today, plan = S.plans.find(pl => pl.cid === c.cid && !pl.done), lastIn = S.msgs.find(m => m.cid === c.cid), inviteOpen = plan && plan.soft && !plan.ans, needsReply = lastIn && !lastIn.me && !lastIn.ev && !inviteOpen && /\?\s*$/.test(lastIn.text);
       const facts = c.rob ? [S.mode === 'college' ? 'Your roommate. Final year, Communications.' : 'Your housemate. Between jobs.'] : [c.knownJob ? c.job : 'You have not asked what they do', c.traitKnown && c.trait ? TRAITS[c.trait].label : null, c.topics && c.topics.personal ? `Into ${c.hobby[0]}` : null, c.topics && c.topics.sport > 1 ? `Follows ${c.team}` : null].filter(Boolean);
       html = `<div class="phcard"><canvas class="phpt"></canvas><div><b>${esc(c.name)}</b><span>${relWord(c.rel)}</span><i class="rb"><em style="width:${(c.rel + 100) / 2}%"></em></i></div></div><ul class="phfacts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-        <button class="phbtn" data-act="hi:${c.cid}" ${texted ? 'disabled' : ''}>${texted ? 'You have messaged today' : 'Send a message'}</button>
-        ${c.rob ? '' : `<button class="phbtn" data-act="coffee:${c.cid}" ${plan || texted ? 'disabled' : ''}>${plan ? `Coffee ${CR.fmtTime(plan.t)} ${dayWord(plan.t)}` : 'Ask them to get a coffee'}</button>`}
+        ${inviteOpen ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="phbtn" data-act="pin:${c.cid}.yes">Say you will be there</button><button class="phbtn" data-act="pin:${c.cid}.no">Say you cannot make it</button></div>` : needsReply ? `<button class="phbtn" data-act="reply:${c.cid}">Reply</button>` : `<button class="phbtn" data-act="hi:${c.cid}" ${texted ? 'disabled' : ''}>${texted ? 'You already said hi today' : 'Send a message'}</button>`}
+        ${c.rob ? '' : `<button class="phbtn" data-act="coffee:${c.cid}" ${plan || c.coffeeDay === today ? 'disabled' : ''}>${plan ? `${plan.soft && CR.parts(plan.t).h >= 17 ? 'Drinks' : 'Coffee'} ${CR.fmtTime(plan.t)} ${dayWord(plan.t)}` : 'Ask them to get a coffee'}</button>`}
         ${plan ? `<button class="phbtn" data-act="route:${plan.door}">Show ${esc(plan.place)} on the map</button>` : ''}
         <button class="phbtn" data-act="tip:${c.cid}" ${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'disabled' : ''}>${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'Asked about the market today' : 'Ask if they have heard anything about the market'}</button>
         <div class="phthread">${S.msgs.filter(m => m.cid === c.cid).slice(0, 6).reverse().map(m => `<p class="${m.me ? 'me' : ''}">${esc(m.text)}</p>${colEvButtons(m)}`).join('')}</div>`;
@@ -8571,18 +8590,29 @@ window.GAME = (() => {
       else html = '<p class="phnote">Where to? A cab comes to the kerb beside you.</p>' + taxiDests().map(d => `<button class="phrow" data-go="taxi:${d.key}"><b>${esc(d.name)}</b><span>${esc(d.sub)}${d.dist != null ? ' · ' + (d.dist / 1000).toFixed(1) + ' km' : ''}</span></button>`).join(''); }
     else if (app === 'bank') { title = 'Bank'; const P0 = S.player;
       html = `<div class="phbal"><span>Checking</span><b>${money(P0.bank)}</b><span>Cash in your wallet</span><b>${money(P0.cash)}</b></div><p class="phnote">Cash comes out at your laptop for now. ATMs come in a later build.</p>${(S.fines || []).filter(f => !f.paid).map((f, i) => `<div class="phbal" style="border-color:var(--bad)"><span>Parking fine, ${esc(f.why)}</span><b>${money(f.fine)}</b><span>${f.late ? 'Overdue, doubled' : 'Due ' + CR.fmtDate(f.due)}</span><b><button class="phbtn" data-act="fine:${S.fines.indexOf(f)}">Pay</button></b></div>`).join('')}<div class="phtx">${S.tx.slice(0, 18).map(x => `<p><span>${esc(x.text)}<small>${CR.fmtDate(x.t)}</small></span><b class="${x.c > 0 ? 'in' : ''}">${x.c > 0 ? '+' : ''}${money(x.c)}</b></p>`).join('') || '<p><span>No transactions yet</span></p>'}</div>`; }
-    else if (app === 'calendar') { title = 'Calendar'; const out = [], J = S.player.job, d0 = Math.floor(S.time / 1440);
-      for (let d = d0; d < d0 + 7; d++) { const pp = CR.parts(d * 1440 + 720), items = [];
-        if (J.co && (J.leave || []).includes(d)) items.push(['All day', 'Annual leave']);
-        else if (J.co && pp.dow >= 1 && pp.dow <= 5 && d >= (J.startDay || 0) && !(J.leaveUntil > d)) items.push(['9:00 am', `Work at ${empName()}${J.lastShiftDay === d ? ', done' : ''}`]);
+    else if (app === 'calendar') { title = 'Calendar'; const J = S.player.job, d0 = Math.floor(S.time / 1440), col = isCol();
+      // everything on one day: work, interviews, plans you agreed to, college lectures and finals, bills and fines
+      const itemsFor = d => { const pp = CR.parts(d * 1440 + 720), items = [];
+        if (J && J.co && (J.leave || []).includes(d)) items.push(['All day', 'Annual leave']);
+        else if (J && J.co && pp.dow >= 1 && pp.dow <= 5 && d >= (J.startDay || 0) && !(J.leaveUntil > d)) items.push(['9:00 am', `Work at ${empName()}${J.lastShiftDay === d ? ', done' : ''}`]);
+        if (col && S.col && pp.dow === 1 && d >= Math.floor(S.time / 1440) - 400) { const wk = (S.week || 1) + Math.round((d - d0) / 7); if (wk >= 1 && wk <= 12) { if (EXAMWK[wk]) items.push(['9:00 am', `Finals, Great Hall${wk === S.week ? '' : `, week ${wk}`}`, 'hall']); else if (wk >= S.week) items.push(['All day', `Lectures, week ${wk}${wk === S.week && S.col.att && S.col.att[wk] ? ', attended' : ''}`, 'lecture']); } }
         for (const a of S.apps || []) if (a.status === 'interview' && Math.floor(a.at / 1440) === d) items.push([CR.fmtTime(a.at), `Interview at ${coById(a.co).name}, ${towerName(a.co)}`]);
+        if (col && S.col && S.col.ev) for (const p of S.col.ev.plans) if (Math.floor(p.t0 / 1440) === d) items.push([CR.fmtTime(p.t0), `${p.title}${p.done ? (S.time > p.t1 ? ', over' : ', done') : ''}`, p.done ? null : p.where]);
         if (pp.dow === 4 && S.flags && S.flags.poker_night) items.push(['8:00 pm', 'Poker night at home']);
-        if (pp.dow === 0) items.push(['Midnight', `Rent, ${money(26000)}`]);
-        for (const pl of S.plans) if (!pl.done && Math.floor(pl.t / 1440) === d) { const c = S.contacts[pl.cid]; items.push([CR.fmtTime(pl.t), `Coffee with ${c ? c.name.split(' ')[0] : 'someone'} at ${pl.place}`]); }
+        if (!col && pp.dow === 0) items.push(['Midnight', `Rent, ${money(26000)}`]);
+        for (const pl of S.plans) if (!pl.done && Math.floor(pl.t / 1440) === d) { const c = S.contacts[pl.cid]; items.push([CR.fmtTime(pl.t), `${pl.soft && /bar|pub|anchor|lounge/i.test(pl.place) && CR.parts(pl.t).h >= 17 ? 'Drinks' : 'Coffee'} with ${c ? c.name.split(' ')[0] : 'someone'} at ${pl.place}${pl.soft && !pl.ans ? ', not answered yet' : ''}`, 'door:' + pl.door]); }
         for (const f of S.fines || []) if (!f.paid && Math.floor(f.due / 1440) === d) items.push(['Due', `Parking fine, ${money(f.fine)}`]);
         const ev = eventFor(pp); if (ev === 'halloween') items.push(['All day', 'Halloween']); if (ev === 'nye') items.push(['All day', "New Year's Eve"]);
-        out.push(`<div class="phday"><b>${d === d0 ? 'Today' : d === d0 + 1 ? 'Tomorrow' : CR.fmtDate(d * 1440)}</b>${items.map(([t, x]) => `<p><span>${t}</span>${esc(x)}</p>`).join('') || '<p><span></span>Nothing on</p>'}</div>`); }
-      html = out.join(''); }
+        return items.sort((a, b) => (a[0] === 'All day' ? -1 : 0) - (b[0] === 'All day' ? -1 : 0)); };
+      // a month grid, Monday first, that you can page through; tap a day to see what is on
+      const tp = CR.parts(S.time), mo = ((tp.mo - 1 + calView.off) % 12 + 12) % 12 + 1, yr = tp.y + Math.floor((tp.mo - 1 + calView.off) / 12), first = Math.floor(CR.fromParts(yr, mo, 1, 12, 0) / 1440), dim = new Date(Date.UTC(yr, mo, 0)).getUTCDate(), lead = (CR.parts(first * 1440 + 720).dow + 6) % 7;
+      if (calView.sel == null || calView.off === 0 && calView.selMo !== mo) { calView.sel = d0; calView.selMo = mo; }
+      const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span class="calh">${x}</span>`).join('') + '<span></span>'.repeat(lead);
+      for (let i = 0; i < dim; i++) { const d = first + i, it = itemsFor(d); cells += `<button class="calc${d === d0 ? ' today' : ''}${d === calView.sel ? ' sel' : ''}${d < d0 ? ' past' : ''}" data-act="calday:${d}"><b>${i + 1}</b><i>${it.slice(0, 3).map(q => `<em class="${/Work|Lectures|Finals/.test(q[1]) ? 'w' : /Interview/.test(q[1]) ? 'iv' : /Rent|fine/.test(q[1]) ? 'b' : 'p'}"></em>`).join('')}</i></button>`; }
+      const sel = calView.sel, si = itemsFor(sel);
+      html = `<div class="calbar"><button class="phbtn" data-act="calmo:-1">‹</button><b>${MN[mo - 1]} ${yr}</b><button class="phbtn" data-act="calmo:1">›</button></div><div class="calgrid">${cells}</div>
+        <div class="phday"><b>${sel === d0 ? 'Today' : sel === d0 + 1 ? 'Tomorrow' : CR.fmtDate(sel * 1440)}</b>${si.map(([tm, x, w]) => `<p><span>${tm}</span>${esc(x)}${w ? ` <button class="phbtn calmap" data-act="${w.startsWith('door:') ? 'route:' + w.slice(5) : 'evmap:' + w}">Map</button>` : ''}</p>`).join('') || '<p><span></span>Nothing on</p>'}</div>`; }
     else if (app === 'music') { title = 'Music'; const P1 = music.playing, on = music.phoneOn;
       html = `<div class="phnow">${on && P1 && P1.src === 'phone' ? `<span>Now playing</span><b>${esc(P1.t)}</b><span>${esc(P1.a)}</span>` : on && player.driving ? '<span>Paused while you drive. The car radio takes over.</span>' : '<span>Earbuds out</span>'}</div>
         <div class="phctl"><button data-act="mprev">Back</button><button data-act="${on ? 'mstop' : 'mplay'}">${on ? 'Pause' : 'Play'}</button><button data-act="mnext">Next</button><button data-act="mshuf">Shuffle</button></div>
@@ -8714,7 +8744,12 @@ window.GAME = (() => {
     if (k === 'gigquit') { quitGig(); return refreshApps(); }
     if (k === 'taxiorder') { orderTaxi(arg); phoneView = ['home', 'taxi']; return refreshApps(); }
     if (k === 'taxicancel') { const here = S.taxi && S.taxi.state === 'here'; cancelTaxi(here); toast(here ? `Cancelled. ${money(TAXI.noshow)} fee.` : 'Booking cancelled.', 2.5); return refreshApps(); }
-    if (k === 'route') { const d = DOORS.find(q => doorKey(q) === arg); closePhone(); closeLaptop(); if (d) { setRoute(d.x, d.y); toggleMap(true); } return; }
+    if (k === 'route') { const d = DOORS.find(q => doorKey(q) === arg); closePhone(); closeLaptop(); if (d) mapFocus(d.x, d.y); return; }
+    if (k === 'evmap') { const L = PLACES()[arg]; closePhone(); closeLaptop(); if (L) mapFocus(L.x, L.y); return; }
+    if (k === 'reply') { textReply(arg); return refreshApps(); }
+    if (k === 'calday') { calView.sel = +arg; return refreshApps(); }
+    if (k === 'calmo') { calView.off += +arg; const tp = CR.parts(S.time), m0 = tp.mo - 1 + calView.off, yr = tp.y + Math.floor(m0 / 12), mo = (m0 % 12 + 12) % 12 + 1; calView.sel = calView.off === 0 ? Math.floor(S.time / 1440) : Math.floor(CR.fromParts(yr, mo, 1, 12, 0) / 1440); return refreshApps(); }
+    if (k === 'pin') { const [cid, a] = arg.split('.'); answerInvite(cid, a === 'yes'); return refreshApps(); }
     if (k === 'hi') { textHi(arg); return refreshApps(); }
     if (k === 'coffee') { askCoffee(arg); return refreshApps(); }
     if (k === 'fine') { const f = S.fines[+arg]; if (f && !f.paid) { if (spend(f.fine, 'Parking fine')) { f.paid = true; toast('Fine paid.', 2); } else toast('Not enough in your account.'); } return refreshApps(); } }
@@ -9089,7 +9124,11 @@ window.GAME = (() => {
   function colEvButtons(m) { if (!m.ev || !S.col || !S.col.ev) return ''; const E = S.col.ev, e = EVS.find(q => q.id === m.ev); if (!e || (E.ans && E.ans[m.ev] != null) || E.done[m.ev] !== S.week) return ''; return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">${e.ch.map((c, i) => `<button class="phbtn" data-act="cev:${m.ev}.${i}">${esc(c.t)}</button>`).join('')}</div>`; }
   // a reply from the buttons in a thread
   function colEvReply(id, i) { const E = evC(), e = EVS.find(q => q.id === id); if (!e || E.ans && E.ans[id] != null) return; E.ans = E.ans || {}; E.ans[id] = i; const c = e.ch[i];
-    const cid = e.who === 'rob' ? 'rob' : 'col-' + e.who; S.msgs.unshift({ cid, me: true, t: S.time, text: c.t, read: true });
+    // the button says what you do; the message says it the way you would text it
+    const SAYS = { 'Send him $50': 'Sure, sending you $50 now.', 'Buy the answers': 'Fine, I will buy them.', 'Politely decline': 'Thanks, but I will pass this time.', 'Tell the professor': 'Not comfortable with this. I am going to tell the professor.', 'Skip it': 'I will skip it this time.',
+      'Hackathon weekend with Jordan': 'I am in for the hackathon.', 'Road trip to the lake with Rob': 'Lake trip. Let us do it.', 'Tutor first years': 'I will tutor the first years.', 'Volunteer at the food drive': 'I will help at the food drive.', 'Pull all-nighters before finals': 'I will pull all-nighters before finals.',
+      'Write it now, two hours': 'Writing it now.', 'Untag myself, thanks': 'I have untagged myself, thanks.', 'Put it in my calendar': 'Thanks, it is in my calendar.' };
+    const cid = e.who === 'rob' ? 'rob' : 'col-' + e.who; S.msgs.unshift({ cid, me: true, t: S.time, text: c.say || SAYS[c.t] || c.t, read: true });
     colFx(typeof c.fx === 'function' ? c.fx() : c.fx, CAST[e.who] && CAST[e.who][0]); if (c.spec) { E.spec.push(c.spec); toast(`Added to how you can spend the rest of the week. Pick it at your bed tonight.`, 4); }
     if (c.go) { const g = c.go(); if (typeof g === 'function') g(); } if (c.run) { closePhone(); colScene(c.run); } }
   // a plan you are on time for, at this door or this outdoor spot
@@ -9463,11 +9502,20 @@ window.GAME = (() => {
     if (!c.rob && (c.rel || 0) < 15) { S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: pick2(['Not really my thing, sorry.', 'Ha, no idea. Why?']) }); c.tipDay = d; return; }
     S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: tipFrom(c) }); if (c.rob) S.robTip = d; else c.tipDay = d; }
   function textHi(cid) { const mine = pick2(['Hey, how is your week going?', 'Hey! Hope the week is treating you well.', 'Hey, what are you up to?']);
-    if (cid === 'rob') { S.robMsg = S.time; const w = robWhere(); S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: w === 'couch' ? 'Couch. Game is on. Living the dream.' : w === 'kitchen' ? 'Making toast. Want some? Too late, ate it.' : w === 'robroom' ? 'zzz' : 'Out! Come find us, the Rusty Anchor probably.' }); S.msgs.splice(1, 0, { cid, me: true, t: S.time, text: 'What are you up to?' }); S.rels.rob.score += 1; return; }
-    const c = S.contacts[cid]; if (!c) return; c.last = S.time; const r = c.rel, warm = r > 10;
+    if (cid === 'rob') { S.robMsg = S.time; S.robHiDay = Math.floor(S.time / 1440); const w = robWhere(); S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: w === 'couch' ? 'Couch. Game is on. Living the dream.' : w === 'kitchen' ? 'Making toast. Want some? Too late, ate it.' : w === 'robroom' ? 'zzz' : 'Out! Come find us, the Rusty Anchor probably.' }); S.msgs.splice(1, 0, { cid, me: true, t: S.time, text: 'What are you up to?' }); S.rels.rob.score += 1; return; }
+    const c = S.contacts[cid]; if (!c) return; c.last = S.time; c.hiDay = Math.floor(S.time / 1440); const r = c.rel, warm = r > 10;
     S.msgs.unshift({ cid, me: true, t: S.time, text: mine }); if (warm) c.rel = clampv(c.rel + 2, -100, 100);
     S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: warm ? pick2([`Good! Busy, but good. ${c.hobby ? 'Got some ' + c.hobby[0] + ' in at least.' : ''}`, 'Not bad at all. Nice to hear from you!', 'Ha, surviving. You?']) : pick2(['Fine thanks.', 'Busy. You?', 'Hi.']) }); }
-  function askCoffee(cid) { const c = S.contacts[cid]; if (!c) return; c.last = S.time; const T = TRAITS[c.trait] || TRAITS.warm, needR = 22 - T.coffee * 3;
+  // answering a question they asked you, any time, as often as they ask
+  function textReply(cid) { const col = S.mode === 'college', c = cid === 'rob' ? null : S.contacts[cid]; if (cid !== 'rob' && !c) return;
+    S.msgs.unshift({ cid, me: true, t: S.time, text: pick2(col ? ['Good thanks. Flat out with assignments, but good.', 'Not bad. Library most of the day, ha.', 'Surviving. Week is flying.'] : ['Good thanks. Busy week, but good.', 'Not bad at all. Flat out at work.', 'Surviving. Week is flying.']) });
+    S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: pick2(['Ha, sounds about right.', 'Nice. We should catch up soon.', 'Same here. Talk soon!']) }); if (c && c.rel > 10) c.rel = clampv(c.rel + 1, -100, 100); }
+  // yes or no to a meet up they suggested
+  function answerInvite(cid, yes) { const pl = S.plans.find(q => q.cid === cid && !q.done && q.soft && !q.ans), c = S.contacts[cid]; if (!pl) return; pl.ans = yes ? 'yes' : 'no';
+    S.msgs.unshift({ cid, me: true, t: S.time, text: yes ? `Sounds good. See you at ${pl.place}.` : 'Can not make it, sorry. Another time?' });
+    S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: yes ? 'Great, see you then!' : pick2(['No worries. Next time.', 'All good, another time.']) });
+    if (!yes) { pl.done = true; if (c) c.rel = clampv(c.rel - 1, -100, 100); } else { setRoute(...(() => { const d = DOORS.find(q => doorKey(q) === pl.door); return d ? [d.x, d.y] : [player.x, player.y]; })()); toast(`${pl.place}, ${CR.fmtTime(pl.t)} ${dayWord(pl.t)}. It is in your calendar and on your map.`, 4); } }
+  function askCoffee(cid) { const c = S.contacts[cid]; if (!c) return; c.last = S.time; c.coffeeDay = Math.floor(S.time / 1440); const T = TRAITS[c.trait] || TRAITS.warm, needR = 22 - T.coffee * 3;
     S.msgs.unshift({ cid, me: true, t: S.time, text: 'Want to grab a coffee this week?' });
     if (c.rel < needR) { c.rel = clampv(c.rel - 1, -100, 100); S.msgs.unshift({ cid, me: false, t: S.time, read: true, text: pick2(['Slammed this week, sorry. Maybe another time.', 'Ah, I can not this week.']) }); return; }
     const near = cafes().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 4), d = pick2(near); if (!d) return;

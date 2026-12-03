@@ -2101,9 +2101,14 @@ function updatePlazaPeds(dt) {
     if (!p.route.length) { const [x, y, stop] = plazaTarget(p); p.route = [[x, y]]; p.pause = (R() < .35 || stop) ? (stop ? rnd(6, 14) : rnd(1.5, 6)) : 0; }
     const [tx, ty] = p.route[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     if (d < .3) { p.route.shift(); p.idle = p.pause || 0; continue; }
-    const hx = dx / d, hy = dy / d, step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
-    // wait for the player to pass rather than walking through
-    if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .7) { p.hx = hx; p.hy = hy; continue; }
+    let hx = dx / d, hy = dy / d;
+    // step round whoever is in the way, the player or another walker, rather than stopping dead in front of them
+    { let ob = null, of = 9, ol = 0; const look = (ox, oy) => { const ex = ox - p.x, ey = oy - p.y, f = ex * hx + ey * hy, l = -ex * hy + ey * hx; if (f > 0 && f < 1.8 && f < d + .4 && Math.abs(l) < .8 && f < of) { ob = true; of = f; ol = l; } };
+      if (!player.driving && !INSIDE) look(player.x, player.y); peopleNear(p.x, p.y, 2, o => { if (o !== p && !o.gone) look(o.x, o.y); });
+      if (ob) { const s = ol >= 0 ? -1 : 1, w = of < .6 ? 1.6 : 1.0; hx = hx - hy * s * w; hy = hy + (dx / d) * s * w; const m = Math.hypot(hx, hy); hx /= m; hy /= m; } }
+    const step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
+    // only wait if even the step aside would walk into someone
+    if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .5) { p.hx = dx / d; p.hy = dy / d; continue; }
     if (!p.campus && !p.free && blocked(nx, ny, .3)) { p.route = []; continue; }
     p.x = nx; p.y = ny; p.hx = hx; p.hy = hy; p.moving = true; p.phase += dt * p.speed * (p.jog ? 3.2 : 4.6);
   }
