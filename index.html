@@ -8617,6 +8617,7 @@ window.GAME = (() => {
       const facts = c.rob ? [S.mode === 'college' ? 'Your roommate. Final year, Communications.' : 'Your housemate. Between jobs.'] : [c.knownJob ? c.job : 'You have not asked what they do', c.traitKnown && c.trait ? TRAITS[c.trait].label : null, c.topics && c.topics.personal ? `Into ${c.hobby[0]}` : null, c.topics && c.topics.sport > 1 ? `Follows ${c.team}` : null].filter(Boolean);
       html = `<div class="phcard"><canvas class="phpt"></canvas><div><b>${esc(c.name)}</b><span>${relWord(c.rel)}</span><i class="rb"><em style="width:${(c.rel + 100) / 2}%"></em></i></div></div><ul class="phfacts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
         ${inviteOpen ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="phbtn" data-act="pin:${c.cid}.yes">Say you will be there</button><button class="phbtn" data-act="pin:${c.cid}.no">Say you cannot make it</button></div>` : needsReply ? `<button class="phbtn" data-act="reply:${c.cid}">Reply</button>` : `<button class="phbtn" data-act="hi:${c.cid}" ${texted ? 'disabled' : ''}>${texted ? 'You already said hi today' : 'Send a message'}</button>`}
+        ${c.rob && isCol() ? (() => { const st = robPartyState(); return `<button class="phbtn" data-act="robparty" ${st.ok ? '' : 'disabled'}>${esc(st.label)}</button>`; })() : ''}
         ${c.rob ? '' : `<button class="phbtn" data-act="coffee:${c.cid}" ${plan || c.coffeeDay === today ? 'disabled' : ''}>${plan ? `${plan.soft && CR.parts(plan.t).h >= 17 ? 'Drinks' : 'Coffee'} ${CR.fmtTime(plan.t)} ${dayWord(plan.t)}` : 'Ask them to get a coffee'}</button>`}
         ${plan ? `<button class="phbtn" data-act="route:${plan.door}">Show ${esc(plan.place)} on the map</button>` : ''}
         <button class="phbtn" data-act="tip:${c.cid}" ${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'disabled' : ''}>${(c.rob ? S.robTip : c.tipDay) === Math.floor(S.time / 1440) ? 'Asked about the market today' : 'Ask if they have heard anything about the market'}</button>
@@ -8795,6 +8796,7 @@ window.GAME = (() => {
     if (k === 'route') { const d = DOORS.find(q => doorKey(q) === arg); closePhone(); closeLaptop(); if (d) mapFocus(d.x, d.y); return; }
     if (k === 'evmap') { const L = PLACES()[arg]; closePhone(); closeLaptop(); if (L) mapFocus(L.x, L.y); return; }
     if (k === 'reply') { textReply(arg); return refreshApps(); }
+    if (k === 'robparty') { robParty(); return refreshApps(); }
     if (k === 'calday') { calView.sel = +arg; return refreshApps(); }
     if (k === 'calmo') { calView.off += +arg; const tp = CR.parts(S.time), m0 = tp.mo - 1 + calView.off, yr = tp.y + Math.floor(m0 / 12), mo = (m0 % 12 + 12) % 12 + 1; calView.sel = calView.off === 0 ? Math.floor(S.time / 1440) : Math.floor(CR.fromParts(yr, mo, 1, 12, 0) / 1440); return refreshApps(); }
     if (k === 'pin') { const [cid, a] = arg.split('.'); answerInvite(cid, a === 'yes'); return refreshApps(); }
@@ -9289,12 +9291,22 @@ window.GAME = (() => {
         if (!evFlag('met_lena')) { castCid('lena'); await sayC('lena', 'Wait, are you in Corporate Finance? I think you lent me a pen in week one. I still have it. I am Lena.', [{ text: 'Keep it. I am ' + nm() + '.', effects: {} }]); colFx({ flag: 'met_lena', rel: { lena: 8 } }); }
         else toast('You draw the last king. Everyone cheers, then groans.', 3); } }]);
     if (sk === 'partydance') return menu('The dance floor', 'Somebody has the aux and actually good taste.', [{ t: 'Dance', s: 'Half an hour. Mood up, energy down', fn: () => { closeMenu(); mins(30); colFx({ mood: 8, energy: -10 }); P2.drunk = Math.max(0, P2.drunk - .5); } }]); }
+  // any week, text Rob to throw a party in your room tonight. Once a week, and not if one is already on
+  function robPartyState() { const C = S.col, h = gHour(); if (!C) return { ok: false, label: '' };
+    if (evC().plans.some(p => !p.done && p.scene === 'party' && p.t1 > S.time) || (C.party && C.party.end > S.time)) return { ok: false, label: 'A party is already on tonight' };
+    if (C.robPartyWk === S.week) return { ok: false, label: 'You already had a party this week' };
+    if (h >= 23) return { ok: false, label: 'Too late to start a party tonight' };
+    return { ok: true, label: 'Ask Rob to throw a party in your room tonight' }; }
+  function robParty() { if (!robPartyState().ok) return; const h = gHour(), h0 = Math.max(20.5, Math.ceil((h + 1) * 2) / 2); S.col.robPartyWk = S.week;
+    S.msgs.unshift({ cid: 'rob', me: true, t: S.time, text: 'Party in our room tonight?' });
+    S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: true, text: `Say less. Telling the whole floor. From ${CR.fmtTime(Math.floor(S.time / 1440) * 1440 + h0 * 60)}. Hide anything you love.` });
+    plan('dorm', h0, 25, 'Party in your room', 'party', { own: true, host: 'rob' })(); colFx({ rob: 2 }); }
   // after finals: an invitation to a party down the hall, or get Rob to throw one in your room
   function postExam() { if (!isCol() || modalOpen || dlgOpen) return setTimeout(postExam, 800); const C = S.col, E = evC(), sem = colSem(), host = evFlag('sg') || evFlag('met_maya') ? 'maya' : 'jordan', hostN = CAST[host][0].split(' ')[0];
     if (E.plans.some(p => !p.done && p.scene === 'party')) return; const invited = Math.random() < .75;
     const O = [];
     if (invited) O.push({ t: `Go to ${hostN}'s party tonight`, s: 'Down the hall in 302, from 9 pm', fn: () => { closeMenu(); castCid(host); plan('dorm', 21, 25, `${hostN}'s end of exams party`, 'party', { host })(); S.msgs.unshift({ cid: castCid(host), me: false, t: S.time, text: 'Exams are DONE. Party in 302 tonight from 9. Bring people.' }); S.msgs.unshift({ cid: castCid(host), me: true, t: S.time, text: 'I am there.' }); } });
-    O.push({ t: 'Call Rob and throw one in your room', s: 'From 8.30 pm. The RA will not love it', fn: async () => { closeMenu(); await sayC('rob', 'Say less. I will tell the whole floor. Ours, from half eight. Hide anything you love.', [{ text: 'Do it' }]); plan('dorm', 20.5, 25, 'End of exams party in your room', 'party', { own: true, host: 'rob' })(); colFx({ rob: 3 }); } });
+    O.push({ t: 'Call Rob and throw one in your room', s: 'From 8.30 pm. The RA will not love it', fn: async () => { closeMenu(); await sayC('rob', 'Say less. I will tell the whole floor. Ours, from half eight. Hide anything you love.', [{ text: 'Do it' }]); plan('dorm', 20.5, 25, 'End of exams party in your room', 'party', { own: true, host: 'rob' })(); S.col.robPartyWk = S.week; colFx({ rob: 3 }); } });
     O.push({ t: 'Have a quiet night', s: 'You earned the sleep', fn: () => { closeMenu(); colFx({ mood: 2, energy: 6 }); } });
     menu(sem === 1 ? 'Finals are over' : 'That was your last exam', invited ? `Your phone buzzes before you are out of the hall. ${hostN} is having people over tonight.` : 'The whole floor is in the mood to celebrate.', O); }
   // ---------- graduation ----------
