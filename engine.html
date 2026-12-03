@@ -1542,6 +1542,47 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     for (const { b, c } of spread(byHash(buildings.filter(b => kindOf(b) === 'mid' && !b.store && Math.min(b.fp.x1 - b.fp.x0, b.fp.y1 - b.fp.y0) >= 16 && b.st && b.st.N), 9), 900, 5)) { const fp = b.fp; b.tiers = [{ ...fp, zb: 0, zt: 9, mat: MAT.vbrick, pat: 'punch' }]; b.H = 9; b.shape = null; b.pat = null; b.shop.N = { name: 'GYM', awn: [84, 92, 92], lit: true }; b.store = 'gym'; clearRoof(b); b.kit = []; C.STORES.push({ kind: 'gym', lot: b.lot, x: c[0], y: c[1] }); }
   }
 }
+  // ---------- Grand Theatre (CBD) and Midtown Cinema (Midtown), from their concept sheets ----------
+  // Each takes over one generic lot through the landmark kit, so the lot, its roads and its neighbours stay exactly where they were.
+  { const byPos = (x, y, kind) => buildings.filter(b => !b.name && LOTS.get(b.lot) && LOTS.get(b.lot).kind === kind).map(b => { const c = toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2); return [Math.hypot(c[0] - x, c[1] - y), b]; }).sort((a, c) => a[0] - c[0])[0];
+    MAT.theatre = { wall: [232, 220, 196], frame: [206, 190, 160], glass: [70, 58, 40], kind: 'deco' };
+    MAT.copper = { wall: [96, 138, 118], frame: [120, 156, 134], glass: [70, 104, 90], kind: 'deco' };
+    MAT.buffbrick = { wall: [222, 204, 168], frame: [176, 92, 64], glass: [52, 48, 40], kind: 'deco' };
+    const STONE = [214, 206, 190], WARM = [255, 214, 150];
+    // Grand Theatre: 84 x 88 corner lot, front on South Avenue, West Avenue down the side, stage door and loading on the north street.
+    // A 68 x 68 cream stone hall 24 m tall, a copper fly tower to 34 m over the stage at the back, a small copper dome over the
+    // entrance, the marquee canopy, poster boxes, a 12 m forecourt with lamps and planters, trees along West Avenue.
+    const T = byPos(1964, 1046, 'tower');
+    if (T && T[0] < 20) { LOTS.get(T[1].lot).noHQ = true; T[1].name = 'Grand Theatre';
+      landmarkB(T[1], 'S', K => { const L = K.lot, fp = { x0: -34, y0: L.y0 + 12, x1: 34, y1: L.y0 + 80 };
+        K.setBuilding(fp, [{ ...fp, zb: 0, zt: 24, mat: MAT.theatre, pat: 'tallbays' }, { x0: -22, y0: fp.y1 - 24, x1: 22, y1: fp.y1 - 6, zb: 24, zt: 34, mat: MAT.copper, roofC: [104, 150, 128] },
+          { x0: fp.x0, y0: fp.y0, x1: fp.x0 + 9, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }, { x0: fp.x1 - 9, y0: fp.y0, x1: fp.x1, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }],
+          { civic: { name: 'GRAND THEATRE' }, roofC: [158, 156, 150], lit: 'office', dome: { u: 0, v: fp.y0 + 7, plinth: 6, rDrum: 4.6, zDrum: 26.5, zSpring: 29.5, rDome: 4.8, hDome: 4.2, top: 36 } });
+        // forecourt: stone paving with an inlaid compass rose, lamps, planters and bollards on the avenue
+        K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), STONE, { tex: 'gran' }); K.circ(0, L.y0 + 5, 3.6, [184, 120, 110], { edge: { c: [236, 226, 206], w: .4 } }); K.circ(0, L.y0 + 5, 1.3, [226, 212, 186]);
+        K.slab(-14, fp.y0 - 3.4, 14, fp.y0, 5, 1.6, [112, 34, 38], 'GRAND THEATRE', { posts: false, textCol: [255, 226, 160], glow: WARM });
+        for (const u of [-26, 26]) { const q = K.W(u, fp.y0 - .4); props.push({ t: 'box', poly: [K.W(u - 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .1), K.W(u - 1.4, fp.y0 - .1)], z0: .6, z1: 3.4, col: [120, 70, 110], top: [90, 60, 80], glowN: [255, 190, 150], x: q[0], y: q[1], h: 3.4, rad: 1.5 }); }
+        for (const u of [-30, -18, 18, 30]) { K.lamp(u, L.y0 + 2.5); }
+        for (const u of [-32, -22, 22, 32]) { K.prop('planter', u, fp.y0 - 3); K.shrub(u, fp.y0 - 3, 1.1); }
+        K.bollards(-30, 30, L.y0 + 1.2, 3.4); K.glow(0, fp.y0 - 3, 16, WARM, .55);
+        // facing South Avenue, +u runs west: West Avenue gets a strip of street trees, the east side is a service passage, north the loading apron
+        K.ground(K.rect(fp.x1, fp.y0, L.x1, fp.y1), [124, 150, 108]); for (let v = fp.y0 + 5; v < fp.y1 - 2; v += 10) K.tree(L.x1 - 3.8, v, 2.8);
+        K.ground(K.rect(L.x0, fp.y0, fp.x0, L.y1), [150, 146, 138]); K.ground(K.rect(fp.x0, fp.y1, L.x1, L.y1), [96, 98, 100]); K.stalls(fp.x1 - 24, fp.x1 - 6, fp.y1 + .6, L.y1 - .6, 4); }); }
+    // Midtown Cinema: 33 m on the east street, 55 m along South Second Street. A 48 x 27 buff brick and terracotta block, the
+    // auditorium higher at the back, the lobby lower at the front, a projecting marquee, the red CINEMA blade, poster cases
+    // down the south wall, a 5 m forecourt at the entrance corner and a 4 m pavement on the south side.
+    const M = byPos(2326, 759, 'mid');
+    if (M && M[0] < 20) { M[1].name = 'Midtown Cinema';
+      landmarkB(M[1], 'N', K => { const L = K.lot, side = (() => { const a = K.W(L.x1 + 6, 0), b = K.W(L.x0 - 6, 0), da = kerbDist(a[0], a[1]), db = kerbDist(b[0], b[1]); return (da[1] ? da[0] : 99) < (db[1] ? db[0] : 99) ? 1 : -1; })();
+        const u0 = side > 0 ? L.x1 - 4 - 27 : L.x0 + 4, fp = { x0: u0, y0: L.y0 + 5, x1: u0 + 27, y1: L.y0 + 5 + 48 };
+        K.setBuilding(fp, [{ ...fp, y1: fp.y0 + 12, zb: 0, zt: 11, mat: MAT.buffbrick, pat: 'punch' }, { ...fp, y0: fp.y0 + 12, zb: 0, zt: 16, mat: MAT.buffbrick }], { roofC: [112, 116, 120], lit: 'office', kit: [{ x0: fp.x0 + 3, y0: fp.y1 - 10, x1: fp.x0 + 9, y1: fp.y1 - 4, h: 1.4, c: [150, 154, 156] }] });
+        K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), [196, 184, 166], { tex: 'gran' });
+        K.ground(side > 0 ? K.rect(fp.x1, fp.y0, L.x1, L.y1) : K.rect(L.x0, fp.y0, fp.x0, L.y1), [190, 182, 168], { grid: 1.2 });
+        const mu = (fp.x0 + fp.x1) / 2; K.slab(fp.x0 + 3, fp.y0 - 2.6, fp.x1 - 3, fp.y0, 4.8, 1.8, [150, 36, 40], 'MIDTOWN CINEMA', { posts: false, textCol: [250, 236, 210], glow: [255, 226, 170] });
+        { const bu = side > 0 ? fp.x1 - 3 : fp.x0 + 3, q = K.W(bu, fp.y0 - .5); props.push({ t: 'box', poly: [K.W(bu - .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - .1), K.W(bu - .6, fp.y0 - .1)], z0: 6.6, z1: 16.5, col: [186, 34, 38], top: [220, 60, 60], glowN: [255, 80, 70], x: q[0], y: q[1], h: 16.5, rad: 1 }); }
+        const su = side > 0 ? fp.x1 + .25 : fp.x0 - .25; for (let v = fp.y0 + 6; v < fp.y1 - 3; v += 7) { const q = K.W(su, v); props.push({ t: 'box', poly: [K.W(su - .2, v - .9), K.W(su + .2, v - .9), K.W(su + .2, v + .9), K.W(su - .2, v + .9)], z0: .5, z1: 2.8, col: [150, 40, 44], top: [120, 30, 34], glowN: [255, 200, 160], x: q[0], y: q[1], h: 2.8, rad: 1 }); }
+        for (const u of [fp.x0 + 2, fp.x1 - 2]) { K.prop('planter', u, L.y0 + 2.5); K.shrub(u, L.y0 + 2.5, 1); }
+        K.lamp(side > 0 ? fp.x0 + 1 : fp.x1 - 1, L.y0 + 1.5); K.bollards(fp.x0 + 4, fp.x1 - 4, L.y0 + 1, 3.2); K.glow(mu, fp.y0 - 2, 11, [255, 220, 170], .5); }); } }
 // ---------- City Hall, from the concept sheet ----------
 // Two tall storeys of cream stone with pilasters, a columned portico with a pediment, a copper dome on a drum,
 // four roof skylights. The sheet's site was larger than the lot, so the building is scaled to leave a civic plaza in front:
@@ -2894,7 +2935,7 @@ function roofPoly(x0, y0, x1, y1, z) { return [P(x0, y0, z), P(x1, y0, z), P(x1,
 function fillPoly(pts, style) { ctx.fillStyle = style; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
 function drawRoof(b, T, top) {
   const zt = T.zt, snow = ENV.snow;
-  const rc = snow ? [222, 226, 232] : ENV.wet ? mulc(b.roofC, .78) : b.roofC;
+  const rc0 = T.roofC || b.roofC, rc = snow ? [222, 226, 232] : ENV.wet ? mulc(rc0, .78) : rc0;
   if (b.pitched) { drawPitched(b, T, rc); return; }
   const zv = j => T.ztv ? T.ztv[j] : zt;
   const rp = T.poly ? T.poly.map((q, j) => P(q[0], q[1], zv(j))) : roofPoly(T.x0, T.y0, T.x1, T.y1, zt);

@@ -1700,6 +1700,47 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     for (const { b, c } of spread(byHash(buildings.filter(b => kindOf(b) === 'mid' && !b.store && Math.min(b.fp.x1 - b.fp.x0, b.fp.y1 - b.fp.y0) >= 16 && b.st && b.st.N), 9), 900, 5)) { const fp = b.fp; b.tiers = [{ ...fp, zb: 0, zt: 9, mat: MAT.vbrick, pat: 'punch' }]; b.H = 9; b.shape = null; b.pat = null; b.shop.N = { name: 'GYM', awn: [84, 92, 92], lit: true }; b.store = 'gym'; clearRoof(b); b.kit = []; C.STORES.push({ kind: 'gym', lot: b.lot, x: c[0], y: c[1] }); }
   }
 }
+  // ---------- Grand Theatre (CBD) and Midtown Cinema (Midtown), from their concept sheets ----------
+  // Each takes over one generic lot through the landmark kit, so the lot, its roads and its neighbours stay exactly where they were.
+  { const byPos = (x, y, kind) => buildings.filter(b => !b.name && LOTS.get(b.lot) && LOTS.get(b.lot).kind === kind).map(b => { const c = toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2); return [Math.hypot(c[0] - x, c[1] - y), b]; }).sort((a, c) => a[0] - c[0])[0];
+    MAT.theatre = { wall: [232, 220, 196], frame: [206, 190, 160], glass: [70, 58, 40], kind: 'deco' };
+    MAT.copper = { wall: [96, 138, 118], frame: [120, 156, 134], glass: [70, 104, 90], kind: 'deco' };
+    MAT.buffbrick = { wall: [222, 204, 168], frame: [176, 92, 64], glass: [52, 48, 40], kind: 'deco' };
+    const STONE = [214, 206, 190], WARM = [255, 214, 150];
+    // Grand Theatre: 84 x 88 corner lot, front on South Avenue, West Avenue down the side, stage door and loading on the north street.
+    // A 68 x 68 cream stone hall 24 m tall, a copper fly tower to 34 m over the stage at the back, a small copper dome over the
+    // entrance, the marquee canopy, poster boxes, a 12 m forecourt with lamps and planters, trees along West Avenue.
+    const T = byPos(1964, 1046, 'tower');
+    if (T && T[0] < 20) { LOTS.get(T[1].lot).noHQ = true; T[1].name = 'Grand Theatre';
+      landmarkB(T[1], 'S', K => { const L = K.lot, fp = { x0: -34, y0: L.y0 + 12, x1: 34, y1: L.y0 + 80 };
+        K.setBuilding(fp, [{ ...fp, zb: 0, zt: 24, mat: MAT.theatre, pat: 'tallbays' }, { x0: -22, y0: fp.y1 - 24, x1: 22, y1: fp.y1 - 6, zb: 24, zt: 34, mat: MAT.copper, roofC: [104, 150, 128] },
+          { x0: fp.x0, y0: fp.y0, x1: fp.x0 + 9, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }, { x0: fp.x1 - 9, y0: fp.y0, x1: fp.x1, y1: fp.y0 + 9, zb: 24, zt: 28, mat: MAT.theatre }],
+          { civic: { name: 'GRAND THEATRE' }, roofC: [158, 156, 150], lit: 'office', dome: { u: 0, v: fp.y0 + 7, plinth: 6, rDrum: 4.6, zDrum: 26.5, zSpring: 29.5, rDome: 4.8, hDome: 4.2, top: 36 } });
+        // forecourt: stone paving with an inlaid compass rose, lamps, planters and bollards on the avenue
+        K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), STONE, { tex: 'gran' }); K.circ(0, L.y0 + 5, 3.6, [184, 120, 110], { edge: { c: [236, 226, 206], w: .4 } }); K.circ(0, L.y0 + 5, 1.3, [226, 212, 186]);
+        K.slab(-14, fp.y0 - 3.4, 14, fp.y0, 5, 1.6, [112, 34, 38], 'GRAND THEATRE', { posts: false, textCol: [255, 226, 160], glow: WARM });
+        for (const u of [-26, 26]) { const q = K.W(u, fp.y0 - .4); props.push({ t: 'box', poly: [K.W(u - 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .5), K.W(u + 1.4, fp.y0 - .1), K.W(u - 1.4, fp.y0 - .1)], z0: .6, z1: 3.4, col: [120, 70, 110], top: [90, 60, 80], glowN: [255, 190, 150], x: q[0], y: q[1], h: 3.4, rad: 1.5 }); }
+        for (const u of [-30, -18, 18, 30]) { K.lamp(u, L.y0 + 2.5); }
+        for (const u of [-32, -22, 22, 32]) { K.prop('planter', u, fp.y0 - 3); K.shrub(u, fp.y0 - 3, 1.1); }
+        K.bollards(-30, 30, L.y0 + 1.2, 3.4); K.glow(0, fp.y0 - 3, 16, WARM, .55);
+        // facing South Avenue, +u runs west: West Avenue gets a strip of street trees, the east side is a service passage, north the loading apron
+        K.ground(K.rect(fp.x1, fp.y0, L.x1, fp.y1), [124, 150, 108]); for (let v = fp.y0 + 5; v < fp.y1 - 2; v += 10) K.tree(L.x1 - 3.8, v, 2.8);
+        K.ground(K.rect(L.x0, fp.y0, fp.x0, L.y1), [150, 146, 138]); K.ground(K.rect(fp.x0, fp.y1, L.x1, L.y1), [96, 98, 100]); K.stalls(fp.x1 - 24, fp.x1 - 6, fp.y1 + .6, L.y1 - .6, 4); }); }
+    // Midtown Cinema: 33 m on the east street, 55 m along South Second Street. A 48 x 27 buff brick and terracotta block, the
+    // auditorium higher at the back, the lobby lower at the front, a projecting marquee, the red CINEMA blade, poster cases
+    // down the south wall, a 5 m forecourt at the entrance corner and a 4 m pavement on the south side.
+    const M = byPos(2326, 759, 'mid');
+    if (M && M[0] < 20) { M[1].name = 'Midtown Cinema';
+      landmarkB(M[1], 'N', K => { const L = K.lot, side = (() => { const a = K.W(L.x1 + 6, 0), b = K.W(L.x0 - 6, 0), da = kerbDist(a[0], a[1]), db = kerbDist(b[0], b[1]); return (da[1] ? da[0] : 99) < (db[1] ? db[0] : 99) ? 1 : -1; })();
+        const u0 = side > 0 ? L.x1 - 4 - 27 : L.x0 + 4, fp = { x0: u0, y0: L.y0 + 5, x1: u0 + 27, y1: L.y0 + 5 + 48 };
+        K.setBuilding(fp, [{ ...fp, y1: fp.y0 + 12, zb: 0, zt: 11, mat: MAT.buffbrick, pat: 'punch' }, { ...fp, y0: fp.y0 + 12, zb: 0, zt: 16, mat: MAT.buffbrick }], { roofC: [112, 116, 120], lit: 'office', kit: [{ x0: fp.x0 + 3, y0: fp.y1 - 10, x1: fp.x0 + 9, y1: fp.y1 - 4, h: 1.4, c: [150, 154, 156] }] });
+        K.ground(K.rect(L.x0, L.y0, L.x1, fp.y0), [196, 184, 166], { tex: 'gran' });
+        K.ground(side > 0 ? K.rect(fp.x1, fp.y0, L.x1, L.y1) : K.rect(L.x0, fp.y0, fp.x0, L.y1), [190, 182, 168], { grid: 1.2 });
+        const mu = (fp.x0 + fp.x1) / 2; K.slab(fp.x0 + 3, fp.y0 - 2.6, fp.x1 - 3, fp.y0, 4.8, 1.8, [150, 36, 40], 'MIDTOWN CINEMA', { posts: false, textCol: [250, 236, 210], glow: [255, 226, 170] });
+        { const bu = side > 0 ? fp.x1 - 3 : fp.x0 + 3, q = K.W(bu, fp.y0 - .5); props.push({ t: 'box', poly: [K.W(bu - .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - 3), K.W(bu + .6, fp.y0 - .1), K.W(bu - .6, fp.y0 - .1)], z0: 6.6, z1: 16.5, col: [186, 34, 38], top: [220, 60, 60], glowN: [255, 80, 70], x: q[0], y: q[1], h: 16.5, rad: 1 }); }
+        const su = side > 0 ? fp.x1 + .25 : fp.x0 - .25; for (let v = fp.y0 + 6; v < fp.y1 - 3; v += 7) { const q = K.W(su, v); props.push({ t: 'box', poly: [K.W(su - .2, v - .9), K.W(su + .2, v - .9), K.W(su + .2, v + .9), K.W(su - .2, v + .9)], z0: .5, z1: 2.8, col: [150, 40, 44], top: [120, 30, 34], glowN: [255, 200, 160], x: q[0], y: q[1], h: 2.8, rad: 1 }); }
+        for (const u of [fp.x0 + 2, fp.x1 - 2]) { K.prop('planter', u, L.y0 + 2.5); K.shrub(u, L.y0 + 2.5, 1); }
+        K.lamp(side > 0 ? fp.x0 + 1 : fp.x1 - 1, L.y0 + 1.5); K.bollards(fp.x0 + 4, fp.x1 - 4, L.y0 + 1, 3.2); K.glow(mu, fp.y0 - 2, 11, [255, 220, 170], .5); }); } }
 // ---------- City Hall, from the concept sheet ----------
 // Two tall storeys of cream stone with pilasters, a columned portico with a pediment, a copper dome on a drum,
 // four roof skylights. The sheet's site was larger than the lot, so the building is scaled to leave a civic plaza in front:
@@ -3052,7 +3093,7 @@ function roofPoly(x0, y0, x1, y1, z) { return [P(x0, y0, z), P(x1, y0, z), P(x1,
 function fillPoly(pts, style) { ctx.fillStyle = style; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
 function drawRoof(b, T, top) {
   const zt = T.zt, snow = ENV.snow;
-  const rc = snow ? [222, 226, 232] : ENV.wet ? mulc(b.roofC, .78) : b.roofC;
+  const rc0 = T.roofC || b.roofC, rc = snow ? [222, 226, 232] : ENV.wet ? mulc(rc0, .78) : rc0;
   if (b.pitched) { drawPitched(b, T, rc); return; }
   const zv = j => T.ztv ? T.ztv[j] : zt;
   const rp = T.poly ? T.poly.map((q, j) => P(q[0], q[1], zv(j))) : roofPoly(T.x0, T.y0, T.x1, T.y1, zt);
@@ -4133,7 +4174,7 @@ function routeInfo() {
 // ---------- the full map: wheel or buttons to zoom, drag to pan, click to set a route ----------
 const MAPCAT = {
   home: { c: '#5aa05a', t: 'Home' }, college: { c: '#7a6fb0', t: 'College' }, work: { c: '#d6a347', t: 'Work' }, cafe: { c: '#9a6a44', t: 'Cafe' }, bar: { c: '#c78a2c', t: 'Bar' }, lounge: { c: '#8a5cb8', t: 'Cocktail and wine bar' },
-  restaurant: { c: '#c0504a', t: 'Restaurant' }, takeout: { c: '#e07b2e', t: 'Takeout' }, club: { c: '#c8458e', t: 'Nightclub' }, dealer: { c: '#3f7fc4', t: 'Car dealer' }, parking: { c: '#2f6fd0', t: 'Parking' }, shop: { c: '#3a9a8a', t: 'Shop, opens later' } };
+  restaurant: { c: '#c0504a', t: 'Restaurant' }, takeout: { c: '#e07b2e', t: 'Takeout' }, club: { c: '#c8458e', t: 'Nightclub' }, ent: { c: '#b03a4e', t: 'Theatre and cinema' }, dealer: { c: '#3f7fc4', t: 'Car dealer' }, parking: { c: '#2f6fd0', t: 'Parking' }, shop: { c: '#3a9a8a', t: 'Shop, opens later' } };
 const VK2 = { cafe: 'cafe', bar: 'bar', studentbar: 'bar', sportsbar: 'bar', cocktail: 'lounge', winebar: 'lounge', restaurant: 'restaurant', fine: 'restaurant', seafood: 'restaurant', cheapeats: 'takeout', takeout: 'takeout', foodcourt: 'takeout', fastfood: 'takeout', nightclub: 'club', club: 'club' };
 function doorCat(d) { if (window.mapRole) { const r = window.mapRole(d); if (r) return r; if (d.k === 'home' || d.to === 'house' || d.k === 'work' || d.to === 'lobby') return 'none'; } if (d.k === 'home' || d.to === 'house') return 'home'; if (d.k === 'work' || d.to === 'lobby') return 'work'; if (d.k === 'dealer' || d.dealer) return 'dealer'; return d.vk || VK2[d.use || d.venue] || 'shop'; }
 const MAPOFF = new Set(); const filterOn = cat => !MAPOFF.has(cat);
@@ -4151,6 +4192,7 @@ function drawMapIcon(g, cat, s) {
   else if (cat === 'takeout') { g.beginPath(); g.ellipse(0, -.18, .62, .42, 0, Math.PI, TAU); g.fill(); g.fillRect(-.62, -.08, 1.24, .2); g.fillRect(-.58, .2, 1.16, .32); }
   else if (cat === 'club') { g.beginPath(); g.ellipse(-.2, .38, .25, .19, -.4, 0, TAU); g.fill(); g.fillRect(-.02, -.62, .14, 1.0); poly([[.02, -.62], [.5, -.42], [.5, -.18], [.1, -.36]]); }
   else if (cat === 'dealer') { poly([[-.7, .3], [-.7, -.02], [-.38, -.08], [-.2, -.42], [.3, -.42], [.5, -.08], [.7, -.02], [.7, .3]]); g.fillStyle = MAPCAT[cat].c; for (const x of [-.38, .38]) { g.beginPath(); g.arc(x, .3, .16, 0, TAU); g.fill(); } g.fillStyle = '#fff'; for (const x of [-.38, .38]) { g.beginPath(); g.arc(x, .3, .09, 0, TAU); g.fill(); } }
+  else if (cat === 'ent') { g.beginPath(); g.ellipse(0, 0, .62, .68, 0, 0, TAU); g.fill(); g.fillStyle = MAPCAT[cat].c; for (const x of [-.24, .24]) { g.beginPath(); g.ellipse(x, -.18, .14, .1, 0, 0, TAU); g.fill(); } g.beginPath(); g.arc(0, .12, .3, .15 * Math.PI, .85 * Math.PI); g.lineWidth = .12; g.strokeStyle = MAPCAT[cat].c; g.stroke(); }
   else if (cat === 'parking') { g.font = '800 1.5px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 0, .08); }
   else { g.fillRect(-.5, -.2, 1, .82); g.beginPath(); g.arc(0, -.2, .27, Math.PI, TAU); g.lineWidth = .14; g.stroke(); }
   g.restore();
@@ -5240,7 +5282,7 @@ function insidePrompt() {
 // ================= venue interiors from the concept sheets =================
 // Each sheet's furnished floor plan, measured on its 1 m grid, front (street) wall at the bottom.
 // Every venue of a type shares its room; the room takes the venue's name when you walk in.
-Object.assign(MATS, { rubber: [74, 78, 82], mint: [196, 212, 204], plum: [104, 94, 118], cream: [222, 214, 192], latte: [214, 190, 150], walnut: [168, 136, 104], slate: [146, 150, 150], sand: [222, 218, 200], rose: [184, 166, 156] });
+Object.assign(MATS, { rubber: [74, 78, 82], mint: [196, 212, 204], plum: [104, 94, 118], cream: [222, 214, 192], latte: [214, 190, 150], walnut: [168, 136, 104], slate: [146, 150, 150], sand: [222, 218, 200], rose: [184, 166, 156], redcarpet: [112, 32, 40], cinecarpet: [70, 34, 44] });
 const _drawFloor0 = drawFloor;
 drawFloor = function (I, f) {
   if (f.m === 'dance') { // a lit checkerboard that cycles with the beat
@@ -5548,7 +5590,41 @@ function buildHub(ox) { const I = vroom('Student Hub', ox, 26, 14, { door: [11.5
   svcF(I, 'pooltable', 21.0, 6.0, {}, 'Play a game of pool', 'pool');
   for (const [x, y] of [[.5, 13.4], [15.6, 13.4], [25.4, 13.4], [16.4, .5]]) F(I, 'plant', x, y, {});
   patrons(I, .5, ['casual', 'casual', 'coat']); return I; }
-const VBUILD = { hub: buildHub, cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
+// The Grand Theatre, 24 x 24 from its sheet: the proscenium stage and red curtains at the back, the stalls in two blocks with a centre aisle,
+// the raised dress circle behind its brass rail, and the marble foyer with the box office and cloakroom on the left, the bar and grand stair on the right
+function buildTheatre(ox) { const I = vroom('Grand Theatre', ox, 24, 24, { door: [11.0, 13.0], wh: 7, frontWin: false, wallC: [150, 52, 58], wallTop: [70, 30, 34], nightAmb: [.6, .5, .46],
+    floors: [{ x0: 0, y0: 0, x1: 24, y1: 17, m: 'redcarpet', like: 'carpet' }, { x0: 0, y0: 0, x1: 24, y1: 4, m: 'walnut', like: 'oak' }, { x0: 0, y0: 17, x1: 24, y1: 24, m: 'sand', like: 'tile' }] });
+  F(I, 'blk', 12, 2.1, { w: 20, d: 3.6, h: .9, col: [92, 62, 44], top: [120, 84, 56] });
+  F(I, 'tall', 12, .14, { w: 20, d: .12, h: 5.2, z0: .9, col: [60, 54, 70] });
+  for (const x of [1.0, 23.0]) F(I, 'tall', x, 2.0, { w: 2.0, d: 3.6, h: 6.4, col: [150, 26, 36] });
+  F(I, 'tall', 12, 3.9, { w: 20, d: .3, h: 1.2, z0: 5.6, col: [176, 140, 64] });
+  for (const x of [5.5, 18.5]) F(I, 'blk', x, 2.6, { w: 1.6, d: 1.0, h: .5, z0: .9, col: [120, 96, 70] });
+  for (let r = 0; r < 9; r++) { const y = 5.0 + r * .95; for (const [x0, x1] of [[2.2, 10.6], [13.4, 21.8]]) for (let x = x0; x <= x1 + .01; x += .7) F(I, 'chair', x, y, { rot: 0, col: [150, 30, 40], solid: true, nosit: true }); }
+  F(I, 'flat', 12, 15.25, { w: 24, d: 3.5, col: [100, 30, 38] }); F(I, 'blk', 6.5, 13.6, { w: 9.0, d: .12, h: 1.0, col: [190, 150, 70], top: [210, 176, 96] }); F(I, 'blk', 17.5, 13.6, { w: 9.0, d: .12, h: 1.0, col: [190, 150, 70], top: [210, 176, 96] });
+  for (let r = 0; r < 3; r++) { const y = 14.4 + r * .95; for (const [x0, x1] of [[2.2, 10.6], [13.4, 18.6]]) for (let x = x0; x <= x1 + .01; x += .7) F(I, 'chair', x, y, { rot: 0, col: [120, 26, 34], solid: true, nosit: true }); }
+  for (let i = 0; i < 7; i++) F(I, 'flat', 21.6, 20.6 - i * .5, { w: 3.4, d: .5, col: [200 - i * 10, 190 - i * 10, 176 - i * 10] }); for (const x of [19.8, 23.4]) F(I, 'blk', x, 18.9, { w: .12, d: 3.6, h: 1.0, col: [190, 150, 70], top: [210, 176, 96] });
+  F(I, 'rug', 12, 20.6, { w: 6, d: 5, col: [150, 36, 44] });
+  svcF(I, 'counter2', 2.6, 22.2, { rot: 3, w: 2.6, d: .7, col: [110, 60, 46], top: [190, 150, 70], reg: .6 }, 'Box office', 'theatre'); staff(I, 'bar', 1.2, 22.2, 1, 0, 'Box office.');
+  F(I, 'counter2', 2.6, 18.8, { rot: 3, w: 2.8, d: .6, col: [110, 60, 46], top: [190, 150, 70] }); F(I, 'shelf', .4, 18.8, { rot: 1, w: 2.6 }); staff(I, 'cafe', 1.3, 19.4, 1, 0, 'Cloakroom attendant.');
+  svcF(I, 'counter2', 21.6, 22.6, { rot: 1, w: 2.2, d: .7, col: [110, 60, 46], top: [60, 40, 30], taps: [0] }, 'The theatre bar', 'thbar'); staff(I, 'bar', 23.2, 22.6, -1, 0, 'Bartender.');
+  for (const x of [6.2, 17.8]) F(I, 'sofa', x, 23.4, { w: 2.2, rot: 0, col: [150, 36, 44] });
+  for (const [x, y] of [[.5, 23.5], [9.6, 23.5], [14.4, 23.5], [.5, 17.4], [16.4, 17.4]]) F(I, 'plant', x, y);
+  patrons(I, .42, ['suit', 'coat', 'casual']); return I; }
+// Midtown Cinema, 24 x 16 from its sheet: the wide screen on the west wall, raked rows with two aisles, the premium recliners at the back,
+// and the east lobby with the snack bar, the waiting sofas and the ticket desk by the corner entrance
+function buildCinema(ox) { const I = vroom('Midtown Cinema', ox, 24, 16, { door: [19.4, 21.8], wh: 5, frontWin: false, wallC: [60, 50, 62], wallTop: [30, 26, 34], nightAmb: [.5, .46, .52],
+    floors: [{ x0: 0, y0: 0, x1: 18, y1: 16, m: 'cinecarpet', like: 'carpet' }, { x0: 18, y0: 0, x1: 24, y1: 16, m: 'latte', like: 'oak' }], wV: [[18, 0, 16, [[4.3, 5.9], [10.1, 11.7]]]] });
+  F(I, 'flat', .8, 8, { w: 1.6, d: 16, col: [40, 36, 44] }); F(I, 'tall', .12, 8, { w: .1, d: 13, h: 4.0, z0: .9, col: [236, 236, 240] });
+  const blocks = [[1.3, 3.8], [6.5, 9.5], [12.3, 14.8]];
+  for (let r = 0; r < 9; r++) { const x = 4.2 + r * 1.0, c = 52 + r * 5; F(I, 'flat', x, 8, { w: 1.0, d: 16, col: [c + 30, c, c + 6] });
+    for (const [y0, y1] of blocks) for (let y = y0; y <= y1 + .01; y += .7) F(I, 'chair', x, y, { rot: 3, col: [170, 36, 44], solid: true, nosit: true }); }
+  for (const x of [14.3, 15.9]) { F(I, 'flat', x, 8, { w: 1.6, d: 16, col: [110, 80, 86] }); for (const [y0, y1] of blocks) for (let y = y0 + .2; y <= y1 + .01; y += 1.1) F(I, 'armchair', x, y, { rot: 3, col: [92, 30, 36], solid: true, nosit: true }); }
+  svcF(I, 'counter2', 21.2, 1.4, { rot: 2, w: 5.2, d: .8, col: [170, 36, 44], top: [60, 54, 50], reg: 1.6 }, 'The snack bar', 'cinesnack'); staff(I, 'cafe', 20.0, .5, 0, 1, 'Snack bar.'); staff(I, 'cafe', 22.4, .5, 0, 1, 'Snack bar.');
+  F(I, 'sofa', 21, 6.6, { w: 2.4, rot: 2, col: [70, 64, 80] }); F(I, 'sofa', 21, 9.0, { w: 2.4, rot: 0, col: [70, 64, 80] }); F(I, 'table', 21, 7.8, { w: 1.2, d: .6, col: [60, 54, 50] });
+  svcF(I, 'counter2', 22.9, 12.4, { rot: 1, w: 2.6, d: .7, col: [170, 36, 44], top: [60, 54, 50], reg: .6 }, 'Buy a ticket', 'cinema'); staff(I, 'cafe', 23.6, 12.4, -1, 0, 'Tickets.');
+  for (const [x, y] of [[18.6, 15.4], [23.5, 15.4], [23.5, 3.2]]) F(I, 'plant', x, y);
+  patrons(I, .45, ['casual', 'casual', 'coat']); return I; }
+const VBUILD = { theatre: buildTheatre, cinema: buildCinema, hub: buildHub, cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
 const VORDER = Object.keys(VBUILD);
 const _interiorFor0 = interiorFor;
 interiorFor = function (key) { if (VBUILD[key]) { if (!INTERIORS[key]) INTERIORS[key] = VBUILD[key](24000 + VORDER.indexOf(key) * 1000); return INTERIORS[key]; } return _interiorFor0(key); };
@@ -9196,6 +9272,8 @@ window.GAME = (() => {
   const lectureDoor = placeDoor(buildings.find(b => b.name === 'Lecture Theatre'), { k: 'place', to: 'lecture', name: 'Lecture Theatre', sub: 'Lectures from 8 am to 8 pm' });
   const dormDoor = placeDoor(buildings.find(b => b.name === 'Residence Hall'), { k: 'place', to: 'dorm', name: 'Residence Hall', sub: 'Residents only' });
   const hubDoor = placeDoor(buildings.find(b => b.name === 'Student Hub'), { k: 'place', to: 'hub', name: 'Student Hub', sub: 'Cafeteria, coffee and the student lounge', vk: 'cafe', front: true });
+  placeDoor(buildings.find(b => b.name === 'Grand Theatre'), { k: 'place', to: 'theatre', name: 'Grand Theatre', sub: 'The Last Voyage, nightly at 7.30, matinees at 2', vk: 'ent', front: true });
+  placeDoor(buildings.find(b => b.name === 'Midtown Cinema'), { k: 'place', to: 'cinema', name: 'Midtown Cinema', sub: 'The Last Orbit and Winter in the City, 10 am to 1 am', vk: 'ent', front: true });
   for (const d of [hallDoor, libraryDoor, lectureDoor, dormDoor]) if (d) d.vk = 'college';
   // every campus door gets its own short path onto the campus network
   if (typeof CAMPUS !== 'undefined' && CAMPUS) for (const d of DOORS) CAMPUS.linkDoor(d);
@@ -9237,8 +9315,8 @@ window.GAME = (() => {
   // which inside a door leads to, whether it is open, and how busy it is at this hour
   const intKey = d => d.k === 'venue' ? ({ cafe: 'cafe', bar: 'bar', lounge: 'lounge', restaurant: 'rest', takeout: 'slice', club: 'club' })[d.vk] : d.k === 'store' ? ({ gym: 'gym', super: 'market', conv: 'conv' })[d.sk] : d.k === 'dealer' ? 'dealer' : d.k === 'place' ? (d.to === 'hall' ? hallKey() : d.to) : null;
   const placeOpen = d => { const h = gHour(), vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23);
-    if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hub') return h >= 7 && h < 22; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
-  const BUSY = { hub: h => h >= 11.5 && h < 14 ? .9 : h >= 17 && h < 20 ? .7 : .45, cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
+    if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hub') return h >= 7 && h < 22; if (d.to === 'theatre') return h >= 10 && h < 23; if (d.to === 'cinema') return h >= 10 || h < 1; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
+  const BUSY = { theatre: h => h >= 18.5 && h < 23 ? .85 : h >= 13 && h < 17 ? .5 : .12, cinema: h => h >= 18 || h < 1 ? .8 : h >= 12 ? .45 : .15, hub: h => h >= 11.5 && h < 14 ? .9 : h >= 17 && h < 20 ? .7 : .45, cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
     slice: h => h >= 21 || h < 3 ? .85 : h >= 11 && h < 14 ? .65 : .3, club: h => h >= 22 || h < 2 ? .95 : .45, gym: h => h >= 6 && h < 9 ? .75 : h >= 17 && h < 20 ? .85 : .35, market: h => h >= 17 && h < 19 ? .85 : h >= 10 && h < 17 ? .6 : .3,
     conv: h => h >= 7 && h < 22 ? .55 : .2, hospital: () => .65, hall: h => (h >= 7.5 && h < 9) || (h >= 12 && h < 14) || (h >= 18 && h < 20) ? .8 : .15, library: h => h >= 9 && h < 22 ? .6 : .2, dealer: h => h >= 10 && h < 17 ? .55 : .3, lecture: h => h >= 8 && h < 21 ? .85 : .05, dorm: h => h >= 8 && h < 23 ? .5 : .15, hallexam: () => 1, hallgrad: () => 1 };
   function crowd() { const I = INSIDE, room = roomKey(); if (!I || !BUSY[room]) return; const b = BUSY[room](gHour());
@@ -9256,6 +9334,10 @@ window.GAME = (() => {
     if (f.sk === 'listen') return menu('Piano', 'Standards, played low.', [{ t: 'Sit and listen for a while', s: 'Free, half an hour, mood up', fn: buy(0, 30, [{ need: { mood: 7 } }, { need: { energy: 2 } }], 'The pianist plays something slow and you forget the day.') }]);
     if (f.sk === 'stretch') return menu('Stretching mats', 'Foam rollers and a mirror.', [{ t: 'Stretch it out', s: 'Free, 20 minutes, mood up', fn: buy(0, 20, [{ need: { mood: 4 } }, { need: { energy: -2 } }], 'Loosened up.') }]);
     if (f.sk === 'hub') return menu('The servery', 'Trays, a queue and the smell of fries.', [{ t: 'Burger and fries', s: '$8, fills you up', fn: buy(800, 20, { need: { hunger: -40 } }, 'A burger the size of your fist and too many fries.') }, { t: 'Salad bowl', s: '$7, light but filling', fn: buy(700, 15, { need: { hunger: -30, mood: 1 } }, 'Greens, grains and a lot of dressing.') }, { t: 'Slice of pizza', s: '$3, quick', fn: buy(300, 8, { need: { hunger: -15 } }, 'Lukewarm. Still good.') }]);
+    if (f.sk === 'theatre') return menu('Box office', 'The Last Voyage. Curtain up at 7.30 tonight, matinee at 2.', [{ t: 'Stalls', s: '$45, two and a half hours, mood up', fn: buy(4500, 150, [{ need: { mood: 18 } }, { need: { energy: -6 } }], 'The ship goes down in the second act and the whole house goes quiet. A standing ovation.') }, { t: 'Dress circle', s: '$85, the best view in the house', fn: buy(8500, 150, [{ need: { mood: 24 } }, { need: { energy: -6 } }], 'From the circle you can see every face on stage. Worth every dollar.') }]);
+    if (f.sk === 'thbar') return menu('Theatre bar', 'Order your interval drinks before the show.', [{ t: 'A glass of champagne', s: '$16', fn: buy(1600, 10, { need: { mood: 5 } }, 'Bubbles under the chandelier.') }, { t: 'Gin and tonic', s: '$12', fn: buy(1200, 10, { need: { mood: 4 } }, 'Waiting on the table when the bell goes.') }]);
+    if (f.sk === 'cinema') return menu('Tickets', 'Screen one tonight. Recliners at the back.', [{ t: 'The Last Orbit, standard', s: '$15, two hours, mood up', fn: buy(1500, 125, [{ need: { mood: 12 } }, { need: { energy: -4 } }], 'Big ships, a bigger score and an ending that lands.') }, { t: 'The Last Orbit, premium recliner', s: '$24, two hours, mood up', fn: buy(2400, 125, [{ need: { mood: 15 } }, { need: { energy: 2 } }], 'You put your feet up and the universe ends beautifully.') }, { t: 'Winter in the City', s: '$15, under two hours', fn: buy(1500, 110, [{ need: { mood: 10 } }, { need: { energy: -3 } }], 'Snow, a missed train and a happy ending. The couple behind you cried.') }]);
+    if (f.sk === 'cinesnack') return menu('Snack bar', 'Popcorn, nachos and a wall of candy.', [{ t: 'Popcorn and a soda', s: '$9', fn: buy(900, 5, { need: { hunger: -15, mood: 2 } }, 'Butter on everything.') }, { t: 'Nachos', s: '$8', fn: buy(800, 5, { need: { hunger: -18 } }, 'The cheese is a colour not found in nature.') }]);
     if (f.sk === 'hubcoffee') return menu('Coffee bar', 'A chalkboard of drinks nobody can pronounce.', [{ t: 'Flat white', s: '$4, a lift', fn: buy(400, 8, { need: { energy: 10 } }, 'Strong enough to get you through the afternoon.') }, { t: 'Iced latte and a cookie', s: '$6', fn: buy(600, 12, { need: { energy: 8, hunger: -8, mood: 2 } }, 'Sugar and caffeine. The student diet.') }]);
     if (f.sk === 'hang') return hubHang();
     if (f.sk === 'hall') return menu('Servery', 'Trays, steam and a long queue.', [{ t: 'A hot plate', s: '$9, fills you up', fn: buy(900, 25, { need: { hunger: -40 } }, 'Roast, potatoes and too much gravy.') }, { t: 'Tea and a muffin', s: '$4', fn: buy(400, 10, [{ need: { hunger: -10 } }, { need: { energy: 4 } }], 'Tea and a muffin.') }]);
