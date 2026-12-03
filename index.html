@@ -1655,6 +1655,41 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     const doorLinks = new Map(); const linkDoor = d => { if (!inside(d.x, d.y) || doorLinks.has(d)) return; const r = attach(d.x, d.y); if (!r) return; doorLinks.set(d, r.n);
       if (r.d > .5) { mapLot(strip(r.from[0], r.from[1], d.x, d.y, 2.4)); } sq(d.x, d.y, 2.6, [212, 206, 192], 'gran'); };
     return { segs, nodes, inside, nearest, path, gates, attach, linkDoor, doorNode: d => doorLinks.get(d) }; })();
+  // ---------- building work: the CBD construction site with its tower crane, and small works yards in Midtown's bare gaps ----------
+  // The site takes over one low CBD tower lot without moving its lot, roads or neighbours. The yards only add props on open ground
+  // that is clear of buildings and footpaths, so the city plan is untouched.
+  var WORKS = (() => { const near2 = (x, y) => buildings.filter(b => LOTS.get(b.lot) && LOTS.get(b.lot).kind === 'tower').map(b => { const c = toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2); return [Math.hypot(c[0] - x, c[1] - y), b]; }).sort((a, c) => a[0] - c[0])[0];
+    const hit = near2(1448, 1707), out = { yards: [] };
+    if (hit && hit[0] < 20) { const b = hit[1], L = LOTS.get(b.lot); L.noHQ = true;
+      for (let i = storefronts.length - 1; i >= 0; i--) { const f = storefronts[i], mx = (f.ax + f.bx) / 2, my = (f.ay + f.by) / 2; if (mx > b.wb.x0 - 1 && mx < b.wb.x1 + 1 && my > b.wb.y0 - 1 && my < b.wb.y1 + 1) storefronts.splice(i, 1); }
+      for (let i = awnings.length - 1; i >= 0; i--) if (awnings[i].b === b.id) awnings.splice(i, 1);
+      Object.assign(b, { name: 'Construction site', shop: {}, blade: null, crown: null, plant: null, cool: [], vents: [], tank: null, sky: null, ant: null, rail: false, heli: false, kit: [], top: null, spire: null, pitched: null, works: true });
+      b.tiers = [{ ...b.fp, zb: 0, zt: .05, mat: MAT.concrete }]; b.H = .05; b.roofC = [128, 112, 92];
+      site = { x0: b.wb.x0 + 1, y0: b.wb.y0 + 1, x1: b.wb.x1 - 1, y1: b.wb.y1 - 1, levels: 8, ang: .6 }; out.site = site;
+      // the frame rises on the north part of the lot, the south part is the site yard: cabins, skips, stacks and plant
+      site.bx0 = site.x0 + 3; site.bx1 = site.x1 - 3; site.by0 = site.y0 + 3; site.by1 = site.y0 + (site.y1 - site.y0) * .62;
+      out.yardSite = [site.x0 + 2, site.by1 + 3, site.x1 - 2, site.y1 - 2]; }
+    // the yards: hand-picked from a survey of bare ground (open, off the footpath, not part of any designed grounds)
+    const GAPS = [[1905, 603, 2085, 666], [2703, 747, 2784, 852], [2382, 717, 2469, 780], [1662, 627, 1740, 714], [2532, 720, 2595, 792], [2238, 633, 2340, 675], [2253, 813, 2349, 876], [2634, 798, 2685, 840], [2127, 615, 2166, 669], [2379, 651, 2457, 687], [1518, 678, 1593, 720], [2016, 759, 2091, 783], [1353, 762, 1389, 801], [1398, 759, 1428, 801], [2676, 678, 2703, 711], [1821, 615, 1845, 639], [1461, 699, 1512, 720], [2820, 801, 2865, 822], [2046, 651, 2091, 669], [1905, 759, 1968, 774]];
+    const WG = { wb: { x0: 0, y0: 0, x1: C.W, y1: C.H }, clip: null, shapes: [], glows: [] }; GROUNDS.push(WG);
+    const Q = mulberry(7311), clear = (x, y, r) => { if (blocked(x, y, r)) return false; const [d, e] = kerbDist(x, y); return !e || d > e.w + e.sw + r + 1; };
+    const put = (k, x, y, a, r, extra) => { props.push(Object.assign({ t: 'pobj', k, x, y, a, h: 2.6, rad: r + .5 }, extra || {})); solids.push({ round: r, x, y, wb: { x0: x - r - .1, y0: y - r - .1, x1: x + r + .1, y1: y + r + .1 } }); };
+    for (const [x0, y0, x1, y1] of GAPS) { const spots = [], tries = 260; const yard = { box: [x0, y0, x1, y1], spots };
+      for (let n = 0; n < tries && spots.length < 9; n++) { const x = x0 + 3 + Q() * (x1 - x0 - 6), y = y0 + 3 + Q() * (y1 - y0 - 6); if (spots.some(s => Math.hypot(s[0] - x, s[1] - y) < 5.5)) continue; if (!clear(x, y, 2.6)) continue; spots.push([x, y]); }
+      if (spots.length < 3) continue;
+      const kinds = ['cabin', 'skip', 'stack', Q() < .5 ? 'mixer' : 'excav', 'stack', 'barrier', 'rebar', 'skip', 'barrier'];
+      { const xs = spots.map(p => p[0]), ys = spots.map(p => p[1]), fx0 = Math.max(x0, Math.min(...xs) - 4), fy0 = Math.max(y0, Math.min(...ys) - 4), fx1 = Math.min(x1, Math.max(...xs) + 4), fy1 = Math.min(y1, Math.max(...ys) + 4);
+        const ring = [[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]]; for (const [sx, sy] of spots) WG.shapes.push({ pts: [[sx - 4.5, sy - 4.5], [sx + 4.5, sy - 4.5], [sx + 4.5, sy + 4.5], [sx - 4.5, sy + 4.5]], c: [138, 128, 112], grid: 2.2 });
+        let ok = true; for (let i = 0; i < 4 && ok; i++) { const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 4], L = Math.hypot(bx - ax, by - ay); for (let t = 0; t <= L; t += 1.5) { const px = ax + (bx - ax) * t / L, py = ay + (by - ay) * t / L; if (!clear(px, py, .4)) { ok = false; break; } } }
+        if (ok) { const gate = 2 + Math.floor(Q() * 4); const pts = [...ring, ring[0]]; props.push({ t: 'fence', pts: pts.slice(0, 4).concat([[fx0, fy1 - Math.min(6, (fy1 - fy0) / 3)]]), x: (fx0 + fx1) / 2, y: (fy0 + fy1) / 2, h: 2.2, rad: Math.max(fx1 - fx0, fy1 - fy0) / 2 }); } }
+      spots.forEach(([x, y], i) => { const k = kinds[i], a = Math.round(Q() * 4) * Math.PI / 2 + (Q() - .5) * .3; put(k, x, y, a, k === 'cabin' ? 2.6 : k === 'excav' ? 2 : k === 'skip' ? 1.6 : k === 'barrier' ? 1 : 1.2); });
+      out.yards.push(yard); }
+    if (out.site) { const s2 = out.site; WG.shapes.push({ pts: [[s2.x0, s2.y0], [s2.x1, s2.y0], [s2.x1, s2.y1], [s2.x0, s2.y1]], c: [128, 112, 92], grid: 3 });
+      const [ux0, uy0, ux1, uy1] = out.yardSite, mw = (ux1 - ux0);
+      put('cabin', ux0 + 5, uy0 + 3, 0, 2.6); put('cabin', ux0 + 5, uy0 + 7, 0, 2.6); put('cabin', ux0 + 12, uy0 + 3, 0, 2.6);
+      put('skip', ux1 - 4, uy0 + 3, Math.PI / 2, 1.6); put('skip', ux1 - 4, uy0 + 8, Math.PI / 2, 1.6); put('excav', ux0 + mw * .55, uy1 - 6, .4, 2); put('mixer', ux0 + mw * .35, uy1 - 5, 0, 1.2);
+      for (const [px, py] of [[ux0 + 20, uy0 + 4], [ux0 + 26, uy0 + 4], [ux0 + 32, uy0 + 4], [ux0 + 22, uy0 + 10]]) put(Q() < .5 ? 'stack' : 'rebar', px, py, 0, 1.2); }
+    gridSolids(); return out; })();
   // stores for the shopping update: 24-hour markets in town (never near the estates), supermarkets and gyms in the suburbs
   { const estates = C.lots.filter(l => l.kind === 'mansion'), nearEstate = (x, y) => estates.some(l => Math.hypot(l.cx - x, l.cy - y) < 450);
     const spread = (list, gap, n) => { const out = []; for (const b of list) { const c = toW(b.F, 0, 0); if (out.every(o => Math.hypot(o.c[0] - c[0], o.c[1] - c[1]) > gap)) out.push({ b, c }); if (out.length >= n) break; } return out; };
@@ -2105,7 +2140,14 @@ function recyclePeds(force) {
       const f = Object.assign({}, p, { uid: PUID++, L: randomLook('police'), follow: p, cop: true, side: TR() < .5 ? 1 : -1, phase: R() * TAU, cross: null }); PEDS.push(f); }
   }
 }
-function spawnPeds() { recyclePeds(true); warm = true; spawnPlaza(); spawnCartVendors(); spawnTopher(); spawnCampus(); }
+function spawnPeds() { recyclePeds(true); warm = true; spawnPlaza(); spawnCartVendors(); spawnTopher(); spawnCampus(); spawnWorks(); }
+// builders in hard hats and hi-vis: a crew working the CBD site, two or three at each Midtown works yard
+let worksSpawned = false;
+function spawnWorks() { if (worksSpawned || typeof WORKS === 'undefined' || !WORKS) return; worksSpawned = true; const Q = mulberry(9182);
+  const add = (x, y, box, fixed) => { const L = randomLook('hivis'); L.hat = true; L.hatId = 'hard_hat'; PLAZAPEDS.push({ uid: PUID++, L, x, y, route: [], speed: .7 + Q() * .4, phase: Q() * TAU, moving: false, idle: Q() * 3, hx: Q() - .5, hy: Q() - .5, plaza: true, free: true, box, fixed, plazaW: !fixed, job: 'Builder' }); };
+  if (WORKS.site) { const s = WORKS.site; for (let i = 0; i < 12; i++) { const x = s.x0 + 4 + Q() * (s.x1 - s.x0 - 8), y = s.y0 + 4 + Q() * (s.y1 - s.y0 - 8); add(x, y, [s.x0 + 3, s.y0 + 3, s.x1 - 3, s.y1 - 3], i % 3 === 0); } }
+  for (const yd of WORKS.yards) { const n = 2 + Math.floor(Q() * 2); for (let i = 0; i < n; i++) { const sp = yd.spots[i % yd.spots.length], x = sp[0] + 3 * (Q() - .5) + 2.5, y = sp[1] + 2.5 * (Q() - .5); add(x, y, [sp[0] - 6, sp[1] - 6, sp[0] + 6, sp[1] + 6], Q() < .5); } }
+}
 // students on campus: walkers on the paths, friends standing about the quad, a few on the bleachers and joggers on the track
 let campusSpawned = false;
 function spawnCampus() { if (campusSpawned || typeof CAMPUS === 'undefined' || !CAMPUS) return; campusSpawned = true; const Q = mulberry(4242);
@@ -2150,6 +2192,7 @@ function updatePlazaPeds(dt) {
     if (talk && talk.p === p) { const dx = player.x - p.x, dy = player.y - p.y, m = Math.hypot(dx, dy) || 1; p.hx = dx / m; p.hy = dy / m; continue; }
     if (p.fixed || !p.plazaW) continue;
     if (p.idle > 0) { p.idle -= dt; continue; }
+    if (!p.route.length && p.box) { const [bx0, by0, bx1, by1] = p.box; p.route = [[bx0 + R() * (bx1 - bx0), by0 + R() * (by1 - by0)]]; p.pause = R() < .5 ? rnd(3, 12) : rnd(.5, 2); }
     if (!p.route.length && p.campus) { // students wander the campus paths junction to junction; joggers lap the track
       if (p.jog) { p.ja = (p.ja || 0) + .12; p.route = [[p.jc[0] + Math.cos(p.ja) * p.jr[0], p.jc[1] + Math.sin(p.ja) * p.jr[1]]]; p.pause = 0; }
       else { const n = p.cn, opts = n.adj.filter(q => q[0] !== p.cprev); const nx = (opts.length ? opts : n.adj)[Math.floor(R() * (opts.length || n.adj.length))][0]; p.cprev = n; p.cn = nx; const side = p.side || .8; const ddx = nx.x - n.x, ddy = nx.y - n.y, dl = Math.hypot(ddx, ddy) || 1; p.route = [[nx.x - ddy / dl * side, nx.y + ddx / dl * side]]; p.pause = R() < .12 ? rnd(2, 8) : 0; } }
@@ -2159,7 +2202,7 @@ function updatePlazaPeds(dt) {
     const hx = dx / d, hy = dy / d, step = Math.min(d, p.speed * dt), nx = p.x + hx * step, ny = p.y + hy * step;
     // wait for the player to pass rather than walking through
     if (!player.driving && !INSIDE && Math.hypot(nx - player.x, ny - player.y) < .7) { p.hx = hx; p.hy = hy; continue; }
-    if (!p.campus && blocked(nx, ny, .3)) { p.route = []; continue; }
+    if (!p.campus && !p.free && blocked(nx, ny, .3)) { p.route = []; continue; }
     p.x = nx; p.y = ny; p.hx = hx; p.hy = hy; p.moving = true; p.phase += dt * p.speed * (p.jog ? 3.2 : 4.6);
   }
 }
@@ -3476,7 +3519,7 @@ function drawSite() {
   const hc = [70, 84, 96];
   drawBox(s.x0, s.y0, s.x1, s.y0 + .2, 0, 2.4, hc); drawBox(s.x0, s.y1 - .2, s.x1, s.y1, 0, 2.4, hc);
   drawBox(s.x0, s.y0, s.x0 + .2, s.y1, 0, 2.4, hc); drawBox(s.x1 - .2, s.y0, s.x1, s.y1, 0, 2.4, hc);
-  const fx0 = s.x0 + i, fy0 = s.y0 + i, fx1 = s.x1 - i, fy1 = s.y1 - i;
+  const fx0 = s.bx0 != null ? s.bx0 : s.x0 + i, fy0 = s.by0 != null ? s.by0 : s.y0 + i, fx1 = s.bx1 != null ? s.bx1 : s.x1 - i, fy1 = s.by1 != null ? s.by1 : s.y1 - i;
   const ccx = (fx0 + fx1) / 2, ccy = (fy0 + fy1) / 2;
   const cols = []; for (let x = fx0 + .5; x <= fx1 - .4; x += 6) for (let y = fy0 + .5; y <= fy1 - .4; y += 6) cols.push([x, y]);
   const core = [ccx - 4, ccy - 4, ccx + 4, ccy + 4];
@@ -3495,6 +3538,11 @@ function drawSite() {
     }
   }
   drawBox(core[0], core[1], core[2], core[3], built * FH, built * FH + 7.6, [128, 126, 120]);
+  { // the next level going up: bare columns over the whole deck, formwork boxed in over part of it, materials waiting
+    const zt = built * FH, zc = zt + 2.2; ctx.strokeStyle = tone([132, 130, 124], zc); ctx.lineWidth = clamp(k * .3 * LS(zc), 1, 6); ctx.beginPath();
+    for (const [x, y] of cols) { if (x > core[0] - .5 && x < core[2] + .5 && y > core[1] - .5 && y < core[3] + .5) continue; const a = P(x, y, zt + .3), b2 = P(x, y, zc); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); } ctx.stroke();
+    const mx = fx0 + (fx1 - fx0) * .45; drawBox(fx0 + .5, fy0 + .5, mx, ccy - 4.5, zt + .3, zt + 1.1, [150, 104, 64], [170, 120, 76]);
+    for (const [x, y] of [[fx1 - 6, fy1 - 5], [fx1 - 10, fy1 - 5], [mx + 4, fy0 + 3]]) drawBox(x - 1.2, y - .8, x + 1.2, y + .8, zt + .3, zt + 1.2, [190, 186, 176], [206, 202, 192]); }
   drawCrane();
 }
 function drawCrane() {
@@ -3547,6 +3595,14 @@ function drawShrub(p) {
 function propBoxR(x, y, a, u0, u1, v0, v1, z0, z1, side, top) { const ca = Math.cos(a), sa = Math.sin(a); drawPrism([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), z0, z1, side, tone(top, z1)); }
 function propLineR(x, y, a, pts, col, wid) { const ca = Math.cos(a), sa = Math.sin(a); ctx.strokeStyle = tone(col, 1.5); ctx.lineWidth = Math.max(1, k * wid); ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([u, v, z], i) => { const r = P(x + ca * u - sa * v, y + sa * u + ca * v, z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }); ctx.stroke(); ctx.lineCap = 'butt'; }
 function drawParkObj(o) { const { x, y, a } = o;
+  if (o.k === 'cabin') { propBoxR(x, y, a, -3, 3, -1.2, 1.2, .2, 2.6, [214, 216, 210], [196, 198, 194]); propBoxR(x, y, a, -2.6, 1.6, 1.19, 1.24, 1.1, 1.9, [60, 76, 90], [60, 76, 90]); propBoxR(x, y, a, 2, 2.8, 1.19, 1.24, .2, 2.1, [90, 96, 104], [90, 96, 104]); propBoxR(x, y, a, -3.1, 3.1, -1.3, 1.3, 2.6, 2.7, [170, 172, 168], [182, 184, 180]); return; }
+  if (o.k === 'skip') { propBoxR(x, y, a, -1.8, 1.8, -.95, .95, 0, 1.25, [214, 168, 44], [120, 96, 70]); propBoxR(x, y, a, -1.3, 1.1, -.6, .6, 1.0, 1.45, [128, 114, 98], [146, 130, 110]); return; }
+  if (o.k === 'stack') { for (const [u, v, h] of [[-.7, -.5, .9], [.6, -.5, .6], [-.7, .6, .45], [.6, .6, 1.1]]) { propBoxR(x, y, a, u - .55, u + .55, v - .5, v + .5, 0, .14, [150, 112, 70], [170, 130, 84]); propBoxR(x, y, a, u - .5, u + .5, v - .45, v + .45, .14, .14 + h, [196, 190, 178], [214, 208, 196]); } return; }
+  if (o.k === 'rebar') { for (let i = -3; i <= 3; i++) propLineR(x, y, a, [[-3, i * .12, .2], [3, i * .12, .2]], [130, 84, 60], .05); propBoxR(x, y, a, -2.4, -2.2, -.5, .5, 0, .2, [140, 104, 66], [150, 112, 70]); propBoxR(x, y, a, 2.2, 2.4, -.5, .5, 0, .2, [140, 104, 66], [150, 112, 70]); return; }
+  if (o.k === 'mixer') { propBoxR(x, y, a, -1, 1, -.6, .6, .3, .6, [70, 74, 80], [80, 84, 90]); propBoxR(x, y, a, -.75, .75, -.55, .55, .6, 1.5, [226, 120, 40], [236, 136, 56]); propLineR(x, y, a, [[-1, -.6, .3], [-1, -.6, 0]], [40, 40, 40], .12); propLineR(x, y, a, [[1, .6, .3], [1, .6, 0]], [40, 40, 40], .12); return; }
+  if (o.k === 'excav') { propBoxR(x, y, a, -1.4, 1.4, -1.1, 1.1, 0, .6, [50, 52, 56], [60, 62, 66]); propBoxR(x, y, a, -1.2, 1.2, -1, 1, .6, 1.4, [228, 180, 40], [236, 192, 60]); propBoxR(x, y, a, -.2, 1.1, -.9, .1, 1.4, 2.5, [60, 70, 80], [228, 180, 40]);
+    propLineR(x, y, a, [[1.2, .5, 1.2], [3.0, .5, 2.6], [4.2, .5, .6]], [220, 172, 36], .3); propBoxR(x, y, a, 3.9, 4.6, .1, .9, .1, .7, [70, 66, 60], [80, 76, 70]); return; }
+  if (o.k === 'barrier') { for (const u of [-1.5, .1]) { propBoxR(x, y, a, u - .7, u + .7, -.28, .28, 0, .8, [214, 60, 50], [232, 90, 80]); propBoxR(x, y, a, u - .7, u + .7, -.29, .29, .45, .6, [236, 236, 232], [236, 236, 232]); } return; }
   if (o.k === 'goal') { const fr = [240, 240, 236]; for (const v of [-3.66, 3.66]) propLineR(x, y, a, [[0, v, 0], [0, v, 2.44]], fr, .12); propLineR(x, y, a, [[0, -3.66, 2.44], [0, 3.66, 2.44]], fr, .12);
     for (const v of [-3.66, 3.66]) propLineR(x, y, a, [[0, v, 2.44], [1.6, v, 0]], [200, 200, 196], .05); return; }
   if (o.k === 'picnic') { propBoxR(x, y, a, -1, 1, -.4, .4, .7, .76, [120, 88, 58], [150, 112, 76]); for (const v of [-.75, .75]) propBoxR(x, y, a, -1, 1, v - .15, v + .15, .4, .45, [112, 82, 54], [140, 104, 70]); for (const u of [-.8, .8]) propLineR(x, y, a, [[u, 0, 0], [u, 0, .7]], [70, 60, 50], .1); return; }
@@ -6036,8 +6092,8 @@ function renderScene() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // tall things, sorted far to near
   const bigs = [];
-  for (const b of vBld(vwBig)) if (rectHit(b.wb, vwBig)) bigs.push({ bid: b.id, r: b.fp, F: b.F, h: b.H, d: distRect(b.fp, b.F), draw: () => drawBuilding(b), box: bigBox(b.fp, b.H + (b.spire ? 46 : b.pitched ? b.pitched.h + 1 : 8), b.F) });
-  if (false) { bigs.push({ r: site, d: distRect(site), draw: drawSite, box: [-1e5, -1e5, 1e5, 1e5] }); const jr = jibRect(); bigs.push({ r: jr, d: Math.max(0, distRect(jr) - 1), draw: drawJib, box: [-1e5, -1e5, 1e5, 1e5], jib: true }); }
+  for (const b of vBld(vwBig)) if (!b.works && rectHit(b.wb, vwBig)) bigs.push({ bid: b.id, r: b.fp, F: b.F, h: b.H, d: distRect(b.fp, b.F), draw: () => drawBuilding(b), box: bigBox(b.fp, b.H + (b.spire ? 46 : b.pitched ? b.pitched.h + 1 : 8), b.F) });
+  if (site && rectHit(site, vwBig)) { bigs.push({ r: site, d: distRect(site), draw: drawSite, box: [-1e5, -1e5, 1e5, 1e5] }); const jr = jibRect(); bigs.push({ r: jr, d: Math.max(0, distRect(jr) - 1), draw: drawJib, box: [-1e5, -1e5, 1e5, 1e5], jib: true }); }
   bigs.sort((a, b) => b.d - a.d);
   const slots = bigs.map(() => []); slots.push([]);
   const smalls = [];
@@ -7132,7 +7188,7 @@ window.GAME = (() => {
   const TOWERN = ['Atlas', 'Beacon', 'Crown', 'Liberty', 'Summit', 'Union', 'Exchange', 'Pinnacle', 'Granite', 'Sterling', 'Commerce', 'Harbor Point', 'Park Avenue', 'Lexington', 'Keystone', 'Founders', 'Harborview', 'Ironbridge', 'Chancery', 'Waterfront', 'Grand Central', 'Bayside'];
   // HQ towers: each major takes a tall tower in its preferred districts, the smaller firms lease floors in others. Chosen once per save.
   function assignHQ(S) { const old = S.hq && S.hq.v === 2 ? S.hq : null; if (old && COS.every(c => old[c.id] || (old.miss || []).includes(c.id))) return mountHQ(S); const rnd = rngFor((S.hqSeed || (S.hqSeed = Math.floor(Math.random() * 1e9))) + (old ? 7 : 0)), used = new Set([WORK && WORK.id, HOME && HOME.id]); if (old) for (const c of COS) if (old[c.id]) used.add(old[c.id]);
-    const towers = LOTL.filter(l => l.kind === 'tower' && l.cs && LOTB.has(l.id) && !used.has(l.id)), HQ = old || { v: 2, names: {} };
+    const towers = LOTL.filter(l => l.kind === 'tower' && l.cs && !l.noHQ && LOTB.has(l.id) && !used.has(l.id)), HQ = old || { v: 2, names: {} };
     if (WORK) { HQ.meridian = WORK.id; HQ.names.meridian = 'Northgate tower'; }
     let tn = 0; const nameFor = id => { const b = LOTB.get(id)[0]; return b && b.name && !/tower$/i.test(b.name) ? b.name : (b && b.name) || (() => { const taken = new Set(Object.values(HQ.names).map(x => x.toLowerCase())); for (let i = 0; i < TOWERN.length; i++) { const n = TOWERN[(tn + i) % TOWERN.length] + ' Tower'; if (!taken.has(n.toLowerCase())) { tn += i + 1; return n; } } return TOWERN[tn++ % TOWERN.length] + ' Tower'; })(); };
     for (const c of COS) { if (HQ[c.id]) continue; const tall = c.small ? 25 : 60, pool = towers.filter(l => !used.has(l.id) && (l.h || 0) > tall), pref = pool.filter(l => (c.area || []).includes(C.districtAt(l.cx, l.cy)));
@@ -9441,7 +9497,7 @@ window.GAME = (() => {
     if (mapOpen && !G.hold) { G.hold = true; tick.mapHeld = true; } else if (!mapOpen && tick.mapHeld) { tick.mapHeld = false; G.hold = !!(modalOpen || dlgOpen || fading || phoneOpen); }
     if (!paused) runClock(dt);
     if (seated && !paused) { need('energy', dt * .004); if (seated.st.bench) need('mood', dt * .003); }
-    if ((tick.pl = (tick.pl || 0) - dt) < 0) { tick.pl = .5; if (tick.hqFor !== S) { tick.hqFor = S; assignHQ(S); } refreshJobs(); checkApps(); socialPing(); checkPlans(); checkOrders(); taxiTick(); if (S.mkt) stepMarket(S, S.time); window.RUNMUL = S.owned && S.owned.shoes ? 1.12 : 1; if (S.owned && S.owned.headphones && music.phoneOn && !paused) need('mood', .02); if (parcelP) parcelP.show = S.orders.some(o => o.arrived && !o.got); else if (S.orders.some(o => o.arrived && !o.got)) parcelProp(); parkPatrol(); fineCheck(); music.level(); const st = INSIDE && INSIDE.furn.find(f => f.t === 'stereo'); if (st) st.on = !!S.stereo.on; }
+    if ((tick.pl = (tick.pl || 0) - dt) < 0) { tick.pl = .5; if (site) { if (S.siteT0 == null) S.siteT0 = S.time; site.levels = Math.min(22, 6 + Math.floor((S.time - S.siteT0) / 1440 / 10)); } if (tick.hqFor !== S) { tick.hqFor = S; assignHQ(S); } refreshJobs(); checkApps(); socialPing(); checkPlans(); checkOrders(); taxiTick(); if (S.mkt) stepMarket(S, S.time); window.RUNMUL = S.owned && S.owned.shoes ? 1.12 : 1; if (S.owned && S.owned.headphones && music.phoneOn && !paused) need('mood', .02); if (parcelP) parcelP.show = S.orders.some(o => o.arrived && !o.got); else if (S.orders.some(o => o.arrived && !o.got)) parcelProp(); parkPatrol(); fineCheck(); music.level(); const st = INSIDE && INSIDE.furn.find(f => f.t === 'stereo'); if (st) st.on = !!S.stereo.on; }
     hour = gHour(); flow = 0; // the game's clock drives the street's light
     roomTick(dt);
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
