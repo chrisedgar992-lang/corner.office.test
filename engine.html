@@ -2028,7 +2028,7 @@ function recyclePeds(force) {
   const vr = viewR(), Rr = Math.min(300, vr + 60), px = player.x, py = player.y, R2 = (Rr + 60) ** 2;
   for (let i = PEDS.length - 1; i >= 0; i--) { const p = PEDS[i]; if (talk && talk.p === p) continue; if (p.plaza || p.gone || (p.x - px) ** 2 + (p.y - py) ** 2 > R2) PEDS.splice(i, 1); }
   // the plaza crowd joins the street crowd only while you are near enough to see it
-  if (!INSIDE) for (const p of PLAZAPEDS) if (Math.hypot(p.x - px, p.y - py) < Rr + 40 && !(p.campus && (hour < 7 || hour > 22.5) && p.uid % 5)) PEDS.push(p);
+  if (!INSIDE) for (const p of PLAZAPEDS) if (Math.hypot(p.x - px, p.y - py) < Rr + 40 && !(p.campus && !p.life && (hour < 7 || hour > 22.5) && p.uid % 5) && (!p.life || lifeOn(p))) PEDS.push(p);
   if (k < 7 || INSIDE) { if (!talk) PEDS.length = 0; return; }
   const nonPlaza = () => PEDS.reduce((a, p) => a + (p.plaza ? 0 : 1), 0); // too small to see: not simulated
   const nearS = PSEG.filter(s => (s.mx - px) ** 2 + (s.my - py) ** 2 < Rr * Rr), target = Math.min(420, nearS.reduce((a, s) => a + s.len * s.dens, 0));
@@ -2053,6 +2053,11 @@ function spawnWorks() { if (worksSpawned || typeof WORKS === 'undefined' || !WOR
 }
 // students on campus: walkers on the paths, friends standing about the quad, a few on the bleachers and joggers on the track
 let campusSpawned = false;
+// campus life comes and goes with the hour and the weather: o.hrs is when it happens, o.fair keeps it in for rain and snow,
+// o.snow only in the snow, o.dry only when it is not snowing
+const inHrs = h => h[0] < h[1] ? hour >= h[0] && hour < h[1] : hour >= h[0] || hour < h[1];
+const lifeOn = o => (!o.hrs || inHrs(o.hrs)) && (!o.fair || !(weather === 'rain' || weather === 'snow')) && (!o.snow || weather === 'snow') && (!o.dry || weather !== 'snow') && (!o.when || o.when());
+const BOOMSPOTS = [];
 function spawnCampus() { if (campusSpawned || typeof CAMPUS === 'undefined' || !CAMPUS) return; campusSpawned = true; const Q = mulberry(4242);
   const add = (x, y, extra) => { const L = randomLook(Q() < .15 ? 'coat' : 'casual'); L.age = 'young'; const p = Object.assign({ uid: PUID++, L, x, y, route: [], speed: .9 + Q() * .5, phase: Q() * TAU, moving: false, idle: Q() * 3, hx: 0, hy: 1, plaza: true, campus: true, job: 'Student' }, extra); PLAZAPEDS.push(p); return p; };
   const live = CAMPUS.nodes.filter(n => n.adj.length);
@@ -2063,7 +2068,51 @@ function spawnCampus() { if (campusSpawned || typeof CAMPUS === 'undefined' || !
   const OV = C.lots.find(l => l.kind === 'oval' && CAMPUS.inside(l.cx, l.cy));
   if (OV) { for (let i = 0; i < 4; i++) add(OV.cx, OV.cy, { plazaW: true, jog: true, jc: [OV.cx, OV.cy], jr: [OV.hw - 4.5 - i * .9, OV.hd - 4.5 - i * .9], ja: i * 1.6, speed: 2.6 + Q() * .8 });
     for (let i = 0; i < 6; i++) add(OV.cx - 20 + Q() * 40, OV.cy - OV.hd - 2.5 + Q(), { fixed: true, hx: 0, hy: 1 }); }
+  campusLife(Q, add, OV);
 }
+// ---------- campus life: what students do between classes, through the day and into the night ----------
+// Daytime: picnic blankets with a speaker on the quad lawns, frisbee on the oval (snowball fights when it snows), people studying on
+// the benches and picnic tables, a busker outside the Student Hub. Evening: a crowd in every housing courtyard with music going, beer
+// pong in two of them, and when a party is on in the Residence Hall you hear it from outside.
+function campusLife(Q, add, OV) {
+  const sitAt = (x, y, z, hx, hy, o) => add(x, y, Object.assign({ fixed: true, life: true, sit: { x, y, z, hx, hy }, hx, hy }, o));
+  const stand = (x, y, hx, hy, o) => add(x, y, Object.assign({ fixed: true, life: true, hx, hy }, o));
+  const prop = o => { props.push(Object.assign({ t: 'pobj', h: 1, rad: 1.5, a: 0, life: true }, o)); };
+  const boom = (x, y, o) => { const st = BOOMSTY[Math.floor(Q() * BOOMSTY.length)]; BOOMSPOTS.push(Object.assign({ x, y, boom: { st, bpm: st.bpm[0] + Q() * (st.bpm[1] - st.bpm[0]), root: 38 + Q() * 12, keys: BOOMKEYS[Math.floor(Q() * BOOMKEYS.length)] } }, o)); };
+  const BLK = [[200, 70, 60], [60, 110, 170], [230, 180, 60], [90, 150, 100], [170, 90, 160]];
+  // picnic blankets on the quad lawns, three or four sitting round each, one with a speaker
+  [[845, 1468], [915, 1492], [868, 1523], [770, 1440], [1000, 1505]].forEach(([x, y], g) => { const a = Q() * Math.PI, fair = { hrs: [10.5, 18], fair: true };
+    prop({ k: 'blanket', x, y, a, col: BLK[g % BLK.length], rad: 1.6, ...fair }); const n = 3 + Math.floor(Q() * 2);
+    for (let i = 0; i < n; i++) { const b = i / n * TAU + Q() * .4, sx = x + Math.cos(b) * .85, sy = y + Math.sin(b) * .65; sitAt(sx, sy, .14, -Math.cos(b), -Math.sin(b), fair); }
+    if (g % 2 === 0) { prop({ k: 'speaker', x: x + .2, y: y + .1, ...fair }); boom(x, y, { ...fair, far: 1.6 }); } });
+  // frisbee on the oval and the quad, snowball fights there when it snows, and a snowman or two
+  const tosses = OV ? [[OV.cx - 14, OV.cy - 4, OV.cx - 2, OV.cy + 2], [OV.cx + 6, OV.cy - 8, OV.cx + 18, OV.cy - 3]] : []; tosses.push([798, 1478, 810, 1490]);
+  tosses.forEach(([x0, y0, x1, y1], i) => { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1;
+    for (const [kind, o] of [['frisbee', { hrs: [10, 18], dry: true, fair: true }], ['ball', { hrs: [9, 17], snow: true }]]) { stand(x0, y0, dx / d, dy / d, o); stand(x1, y1, -dx / d, -dy / d, o);
+      prop({ k: 'toss', x: (x0 + x1) / 2, y: (y0 + y1) / 2, p0: [x0 + dx / d * .4, y0 + dy / d * .4], p1: [x1 - dx / d * .4, y1 - dy / d * .4], per: kind === 'ball' ? .9 : 1.6, ph: i * .7, ball: kind === 'ball', rad: d / 2 + 1, h: 3.5, ...o }); } });
+  for (const [x, y] of [[880, 1500], [OV ? OV.cx + 24 : 700, OV ? OV.cy + 10 : 1550]]) prop({ k: 'snowman', x, y, snow: true, h: 1.6, rad: .6 });
+  // studying on the benches round the fountain and at the picnic tables, in daylight and good weather
+  const study = { hrs: [8, 20], fair: true };
+  for (const pr of props.filter(p => p.t === 'pobj' && (p.k === 'bench' || p.k === 'picnic') && CAMPUS.inside(p.x, p.y))) { const ca = Math.cos(pr.a || 0), sa = Math.sin(pr.a || 0), W2 = (u, v) => [pr.x + ca * u - sa * v, pr.y + sa * u + ca * v];
+    if (pr.k === 'bench') { if (Q() < .45) continue; for (const u of Q() < .4 ? [-.45, .45] : [Q() < .5 ? -.45 : .45]) { const [sx, sy] = W2(u, -.02); sitAt(sx, sy, .46, sa, -ca, study); } }
+    else { if (Q() < .3) continue; for (const v of [-.75, .75]) for (const u of [-.5, .5]) { if (Q() < .35) continue; const [sx, sy] = W2(u, v), s = v < 0 ? 1 : -1; sitAt(sx, sy, .45, -sa * s, ca * s, study); } } }
+  // a busker outside the Student Hub, case open
+  { const hub = buildings.find(b => b.name === 'Student Hub'); if (hub) { const F = hub.F, p0 = toW(F, 6, hub.fp.y0 - 3.2), p1 = toW(F, 6, hub.fp.y0 - 2.2), hx = p1[0] - p0[0], hy = p1[1] - p0[1], m = Math.hypot(hx, hy) || 1, cp = toW(F, 6, hub.fp.y0 - 4.4);
+    const o = { hrs: [11, 19], fair: true }; stand(p0[0], p0[1], -hx / m, -hy / m, Object.assign({ job: 'Busker' }, o)); prop({ k: 'gcase', x: cp[0], y: cp[1], a: Math.atan2(hy, hx) + Math.PI / 2, ...o }); } }
+  // evenings in the housing courtyards: a crowd in each, music going, beer pong in two of them
+  const housing = buildings.filter(b => (LOTS.get(b.lot) || {}).school === 'Student Housing' && b.fp.x1 - b.fp.x0 > 40);
+  const all = buildings.filter(b => (LOTS.get(b.lot) || {}).school === 'Student Housing');
+  housing.forEach((b, i) => { const F = b.F, fp = b.fp, side = s => { const m = toW(F, 0, s > 0 ? fp.y1 + 19 : fp.y0 - 19); return all.filter(o => o !== b && Math.hypot(toW(o.F, (o.fp.x0 + o.fp.x1) / 2, (o.fp.y0 + o.fp.y1) / 2)[0] - m[0], toW(o.F, (o.fp.x0 + o.fp.x1) / 2, (o.fp.y0 + o.fp.y1) / 2)[1] - m[1]) < 22).length; };
+    const s = side(1) >= side(-1) ? 1 : -1, C = (u, v) => toW(F, u, s > 0 ? fp.y1 + v : fp.y0 - v), eve = { hrs: [18.5, .5] }, cold = { hrs: [18.5, .5], dry: true };
+    const [gx, gy] = C(-4, 9), n = 5 + Math.floor(Q() * 3); for (let j = 0; j < n; j++) { const a = j / n * TAU + Q() * .5; stand(gx + Math.cos(a) * .9, gy + Math.sin(a) * .9, -Math.cos(a), -Math.sin(a), eve); }
+    const [sx, sy] = C(-4, 8.2); prop({ k: 'speaker', x: sx, y: sy, ...eve }); boom(gx, gy, { ...eve, far: 1.3 });
+    if (i % 2 === 0) { const [px, py] = C(4, 16), [qx, qy] = C(5, 16), ax = qx - px, ay = qy - py, m = Math.hypot(ax, ay) || 1; prop({ k: 'pong', x: px, y: py, a: Math.atan2(ay, ax), rad: 1.4, ...cold });
+      for (const sgn of [-1, 1]) for (const w of [-.35, .35]) stand(px + ax / m * 1.55 * sgn - ay / m * w, py + ay / m * 1.55 * sgn + ax / m * w, -ax / m * sgn, -ay / m * sgn, cold);
+      for (let j = 0; j < 3; j++) { const a = Q() * TAU; stand(px + Math.cos(a) * 2.2, py + Math.sin(a) * 1.4, -Math.cos(a), -Math.sin(a), cold); } } });
+  // a party in the Residence Hall carries out of the windows
+  { const rh = buildings.find(b => b.name === 'Residence Hall'); if (rh) { const c = toW(rh.F, 0, 0); boom(c[0], c[1], { when: () => !!(window.partyNow && window.partyNow()), far: .7 }); } }
+}
+
 // ---------- the plaza: vendors, queues, chatting groups, strollers and pigeons, there whenever you are ----------
 const PIGEONS = [], PLAZAPEDS = [];
 function spawnPlaza() {
@@ -3508,7 +3557,16 @@ function drawShrub(p) {
 // park benches and play equipment: boxes and posts in the object's own rotation
 function propBoxR(x, y, a, u0, u1, v0, v1, z0, z1, side, top) { const ca = Math.cos(a), sa = Math.sin(a); drawPrism([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [x + ca * u - sa * v, y + sa * u + ca * v]), z0, z1, side, tone(top, z1)); }
 function propLineR(x, y, a, pts, col, wid) { const ca = Math.cos(a), sa = Math.sin(a); ctx.strokeStyle = tone(col, 1.5); ctx.lineWidth = Math.max(1, k * wid); ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([u, v, z], i) => { const r = P(x + ca * u - sa * v, y + sa * u + ca * v, z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }); ctx.stroke(); ctx.lineCap = 'butt'; }
-function drawParkObj(o) { const { x, y, a } = o;
+function drawParkObj(o) { const { x, y, a } = o; if (o.life && !lifeOn(o)) return;
+  if (o.k === 'blanket') { propBoxR(x, y, a, -1.1, 1.1, -.8, .8, 0, .03, o.col, o.col); for (const u of [-.6, 0, .6]) propBoxR(x, y, a, u - .05, u + .05, -.8, .8, .03, .035, mixc(o.col, [255, 255, 255], .35), mixc(o.col, [255, 255, 255], .35)); return; }
+  if (o.k === 'speaker') { propBoxR(x, y, a, -.18, .18, -.1, .1, 0, .26, [36, 38, 42], [60, 62, 68]); if (ENV.night > .3) beaconSoft(P(x, y, .3), [120, 180, 255], k * .25 + 2); return; }
+  if (o.k === 'pong') { propBoxR(x, y, a, -1.2, 1.2, -.3, .3, .72, .76, [40, 70, 120], [60, 100, 160]); for (const u of [-1.05, 1.05]) for (const [du, dv] of [[0, 0], [.1, -.07], [.1, .07], [.2, -.13], [.2, 0], [.2, .13]]) { const uu = u + (u < 0 ? du : -du); propBoxR(x, y, a, uu - .04, uu + .04, dv - .04, dv + .04, .76, .87, [200, 36, 40], [230, 220, 210]); } for (const u of [-1, 1]) propLineR(x, y, a, [[u, 0, 0], [u, 0, .72]], [60, 60, 64], .06); return; }
+  if (o.k === 'gcase') { propBoxR(x, y, a, -.5, .5, -.18, .18, 0, .1, [60, 40, 30], [150, 30, 40]); return; }
+  if (o.k === 'snowman') { drawCyl(x, y, .45, 0, .7, [240, 244, 250]); drawCyl(x, y, .32, .7, 1.2, [240, 244, 250]); drawCyl(x, y, .22, 1.2, 1.55, [240, 244, 250]); propBoxR(x, y, a, -.03, .03, -.32, -.2, 1.35, 1.4, [230, 120, 40], [230, 120, 40]); return; }
+  if (o.k === 'toss') { // a frisbee, or a snowball in the snow, going back and forth between two people
+    const f = (simT / o.per + o.ph) % 2, g = f < 1 ? f : 2 - f, e = g * g * (3 - 2 * g), px2 = o.p0[0] + (o.p1[0] - o.p0[0]) * e, py2 = o.p0[1] + (o.p1[1] - o.p0[1]) * e, z = 1.2 + Math.sin(Math.PI * e) * (o.ball ? 1.4 : 2.2), q = P(px2, py2, z), sh = P(px2, py2, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], .14 * k, .06 * k, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = o.ball ? '#f4f6fa' : 'rgb(240,90,60)'; ctx.beginPath(); if (o.ball) ctx.arc(q[0], q[1], Math.max(1.5, .1 * k), 0, TAU); else ctx.ellipse(q[0], q[1], Math.max(2, .16 * k), Math.max(1, .07 * k), (simT * 6) % TAU * 0, 0, TAU); ctx.fill(); return; }
   if (o.k === 'cabin') { propBoxR(x, y, a, -3, 3, -1.2, 1.2, .2, 2.6, [214, 216, 210], [196, 198, 194]); propBoxR(x, y, a, -2.6, 1.6, 1.19, 1.24, 1.1, 1.9, [60, 76, 90], [60, 76, 90]); propBoxR(x, y, a, 2, 2.8, 1.19, 1.24, .2, 2.1, [90, 96, 104], [90, 96, 104]); propBoxR(x, y, a, -3.1, 3.1, -1.3, 1.3, 2.6, 2.7, [170, 172, 168], [182, 184, 180]); return; }
   if (o.k === 'skip') { propBoxR(x, y, a, -1.8, 1.8, -.95, .95, 0, 1.25, [214, 168, 44], [120, 96, 70]); propBoxR(x, y, a, -1.3, 1.1, -.6, .6, 1.0, 1.45, [128, 114, 98], [146, 130, 110]); return; }
   if (o.k === 'stack') { for (const [u, v, h] of [[-.7, -.5, .9], [.6, -.5, .6], [-.7, .6, .45], [.6, .6, 1.1]]) { propBoxR(x, y, a, u - .55, u + .55, v - .5, v + .5, 0, .14, [150, 112, 70], [170, 130, 84]); propBoxR(x, y, a, u - .5, u + .5, v - .45, v + .45, .14, .14 + h, [196, 190, 178], [214, 208, 196]); } return; }
@@ -5872,6 +5930,7 @@ function updateBoom() {
   if (!au.boomG) { au.boomLP = filt('lowpass', 300, 1.2); au.boomG = gainN(0); au.boomPan = AC.createStereoPanner(); chain(au.boomLP, au.boomG, au.boomPan, au.traffic); au.boom = { car: null, t: 0, step: 0 }; }
   const B = au.boom; let best = null, bd = 60;
   if (!INSIDE) for (const c of CARS) { if (!boomFor(c)) continue; const d = Math.hypot(c.x - player.x, c.y - player.y); if (d < bd) { bd = d; best = c; } }
+  if (!INSIDE) for (const c of BOOMSPOTS) { if (!lifeOn(c)) continue; const d = Math.hypot(c.x - player.x, c.y - player.y) * (c.far || 1); if (d < bd) { bd = d; best = c; } }
   if (best !== B.car) { B.car = best; B.step = 0; B.t = AC.currentTime + .05; }
   if (!best) { ramp(au.boomG.gain, 0, .3); return 0; }
   const c = best, d = bd, inCar = player.driving ? .6 : 1, near = Math.max(0, 1 - d / 60);
@@ -5990,6 +6049,7 @@ function renderScene() {
   drawShadows(vw);
   drawLightPools(vw);
   for (const d of DOORS) drawDoorMarker(d);
+  for (const p of vProps(vw)) if (p.t === 'pobj' && p.k === 'blanket' && near(p, vw)) drawParkObj(p); // picnic blankets lie on the grass under everyone
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // tall things, sorted far to near
   const bigs = [];
@@ -6008,7 +6068,7 @@ function renderScene() {
   for (const p of vProps(vw)) if (near(p, vw)) {
     if (p.t === 'tree') { addSmall(p.x, p.y, 3, .3, () => drawTrunk(p)); addOver({ x0: p.x - p.r, x1: p.x + p.r, y0: p.y - p.r, y1: p.y + p.r }, 8, () => drawTree(p), true); }
     else if (p.t === 'shrub') addSmall(p.x, p.y, 1, p.r, () => drawShrub(p));
-    else if (p.t === 'pobj') addSmall(p.x, p.y, 2.6, p.k === 'bench' ? .9 : 2, () => drawParkObj(p));
+    else if (p.t === 'pobj') { if (p.k !== 'blanket') addSmall(p.x, p.y, p.k === 'toss' ? 3.5 : 2.6, p.k === 'bench' ? .9 : p.k === 'toss' ? p.rad : 2, () => drawParkObj(p)); }
     else if (p.t === 'cart') { addSmall(p.x, p.y, 1.2, 1.1, () => drawProp(p)); addOver({ x0: p.x - 1.45, x1: p.x + 1.45, y0: p.y - 1.45, y1: p.y + 1.45 }, 2.8, () => drawCartUmbrella(p), true); }
     else if (p.t === 'kiosk') addSmall(p.x, p.y, 2.6, 2, () => drawProp(p));
     else if (p.t === 'palm') { addSmall(p.x, p.y, p.h, .3, () => drawPalmTrunk(p)); const tp = palmTop(p); addOver({ x0: tp[0] - p.r, x1: tp[0] + p.r, y0: tp[1] - p.r, y1: tp[1] + p.r }, p.h + 1, () => drawPalmCrown(p), true); }
