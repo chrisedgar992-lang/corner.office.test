@@ -1576,9 +1576,10 @@ const PAVE2 = [226, 220, 204], DRIVE2 = [104, 106, 110];
     const school = n => cs.filter(b => (LOTS.get(b.lot) || {}).school === n), first = n => school(n)[0];
     const gh = first('Great Hall') || cs[0], lib = first('Library') || cs[1], lec = first('Lecture Halls') || cs[2];
     const wc = b => toW(b.F, (b.fp.x0 + b.fp.x1) / 2, (b.fp.y0 + b.fp.y1) / 2), housing = school('Student Housing'), mid = housing.length ? housing.map(wc).reduce((m, c) => [m[0] + c[0] / housing.length, m[1] + c[1] / housing.length], [0, 0]) : null;
-    // the residence hall is the long block nearest the middle of the housing quarter; every housing block reads as student flats
+    // the residence hall is the long block in the housing quarter nearest the heart of campus (Great Hall, Library, Lecture Halls), so it is the shortest walk to everything; every housing block reads as student flats
+    const core = (() => { const K = [gh, lib, lec].filter(Boolean).map(wc); return K.length ? K.reduce((m, q) => [m[0] + q[0] / K.length, m[1] + q[1] / K.length], [0, 0]) : mid; })();
     for (const b of housing) { setMat(b, MAT.vbrick); b.pat = 'punch'; b.lit = 'resi'; b.roofC = [120, 112, 104]; }
-    const rh = housing.slice().sort((a, c) => area(c) - area(a) || 0).filter((b, i, A) => area(b) >= area(A[0]) * .9).sort((a, c) => Math.hypot(wc(a)[0] - mid[0], wc(a)[1] - mid[1]) - Math.hypot(wc(c)[0] - mid[0], wc(c)[1] - mid[1]))[0] || cs[3];
+    const rh = housing.slice().sort((a, c) => area(c) - area(a) || 0).filter((b, i, A) => area(b) >= area(A[0]) * .9).sort((a, c) => Math.hypot(wc(a)[0] - core[0], wc(a)[1] - core[1]) - Math.hypot(wc(c)[0] - core[0], wc(c)[1] - core[1]))[0] || cs[3];
     if (lib) lib.name = 'College Library'; if (lec) lec.name = 'Lecture Theatre'; if (rh) rh.name = 'Residence Hall'; const hub = first('Student Hub'); if (hub) hub.name = 'Student Hub';
     if (gh) { const w = gh.fp.x1 - gh.fp.x0, d = gh.fp.y1 - gh.fp.y0; gh.name = 'Great Hall'; gh.tiers = [{ ...gh.fp, zb: 0, zt: Math.max(gh.H, 18), mat: MAT.vbrick, pat: 'tallbays' }]; gh.H = Math.max(gh.H, 18); gh.pitched = { h: Math.min(10, Math.min(w, d) * .3), axis: w >= d ? 'x' : 'y' }; gh.roofC = [134, 140, 136]; clearRoof(gh); gh.kit = [];
       const F = gh.F, c = toW(F, 0, gh.fp.y0 - 2), poly = [toW(F, 8, gh.fp.y0 - 4), toW(F, -8, gh.fp.y0 - 4), toW(F, -8, gh.fp.y0), toW(F, 8, gh.fp.y0)]; props.push({ t: 'slab', poly, z: 5, th: 1, col: [150, 158, 150], text: 'GREAT HALL', textCol: [236, 230, 210], posts: false, x: c[0], y: c[1], h: 6, rad: 8 }); } }
