@@ -5194,7 +5194,8 @@ function updateInside(dt) {
   if (I.cool > 0) I.cool -= dt;
   else for (const e of I.exits) { if (e.to !== 'street') continue; const d = Math.hypot(player.x - I.ox - e.x, player.y - I.oy - e.y); if (d < e.r) { if (e.to === 'street') leaveInterior(); else { const back = INSIDE.name.startsWith('Northgate lobby') ? 'office' : 'lobby'; fade(() => enterInteriorSwap(back)); } return; } }
   for (const n of I.npcs) {
-    n.moving = false; if (n.sit || n.fixed || talk && talk.p === n) continue;
+    n.moving = false; if (n.dancer && !(talk && talk.p === n)) { const a = (n.uid % 97) * .7 + Math.sin(simT * .8 + n.uid) * 1.3; n.hx = Math.cos(a); n.hy = Math.sin(a); n.moving = true; n.phase += dt * 7.5; continue; }
+    if (n.sit || n.fixed || talk && talk.p === n) continue;
     if (!n.hidden && blockedInside(n.x, n.y, .15)) { const N = navGrid(I), c = navNearestFree(N, ...navCell(N, I, n.x, n.y)); if (c) { n.x = I.ox + (c[0] + .5) * N.cs; n.y = I.oy + (c[1] + .5) * N.cs; } } // never left standing inside a desk
     if (n.idle > 0) { n.idle -= dt; continue; }
     if (!n.route.length && n.arrive) { const f = n.arrive; n.arrive = null; f(n); continue; }
@@ -5233,6 +5234,7 @@ function renderInterior() {
   // light pools
   ctx.globalCompositeOperation = 'lighter';
   for (const l of I.lights) { const x = I.ox + l.x, y = I.oy + l.y, r = 4.2; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,226,180,${.12 + .14 * n})`); g.addColorStop(1, 'rgba(255,226,180,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+  if (I.party) drawPartyFloor(I);
   if (n < .6) for (const w of I.walls) if (w.ext && w.win) { // daylight spilling in from the windows
     const horiz = w.x1 - w.x0 > w.y1 - w.y0;
     for (const [a, b] of w.win) { const g = horiz ? ctx.createLinearGradient(0, I.oy + w.y0, 0, I.oy + (w.y0 < 1 ? w.y0 + 3 : w.y0 - 3)) : ctx.createLinearGradient(I.ox + w.x0, 0, I.ox + (w.x0 < 1 ? w.x0 + 3 : w.x0 - 3), 0); g.addColorStop(0, `rgba(230,236,240,${.16 * (1 - n)})`); g.addColorStop(1, 'rgba(230,236,240,0)'); ctx.fillStyle = g; if (horiz) ctx.fillRect(I.ox + a, I.oy + Math.min(w.y0, w.y0 < 1 ? w.y0 : w.y0 - 3), b - a, 3); else ctx.fillRect(I.ox + Math.min(w.x0, w.x0 < 1 ? w.x0 : w.x0 - 3), I.oy + a, 3, b - a); }
@@ -5277,6 +5279,7 @@ function renderInterior() {
   drawBoxSorted(items);
   // ceiling light fittings
   for (const l of I.lights) { const q = P(I.ox + l.x, I.oy + l.y, (I.wallH || 2.7) - .05); beaconSoft(q, [255, 232, 196], k * .25 + 3); }
+  if (I.party) drawPartyRig(I);
   // fade on lift rides
   if (fadeT > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, (.45 - Math.abs(fadeT - .225) * 2) * 3)})`; ctx.fillRect(0, 0, W, H); }
   drawPost();
@@ -5319,6 +5322,14 @@ function insidePrompt() {
 // Each sheet's furnished floor plan, measured on its 1 m grid, front (street) wall at the bottom.
 // Every venue of a type shares its room; the room takes the venue's name when you walk in.
 Object.assign(MATS, { rubber: [74, 78, 82], mint: [196, 212, 204], plum: [104, 94, 118], cream: [222, 214, 192], latte: [214, 190, 150], walnut: [168, 136, 104], slate: [146, 150, 150], sand: [222, 218, 200], rose: [184, 166, 156], redcarpet: [112, 32, 40], cinecarpet: [52, 24, 32] });
+// party lights: coloured spots that sweep the dance floor and change colour every bar, pulsing on the beat, and the light rig glowing over it
+const PARTYC = [[255, 60, 140], [70, 140, 255], [140, 255, 120], [255, 170, 40], [190, 80, 255]];
+function partyBeat(I) { const b = simT * (I.party.bpm || 124) / 60; return { b, pulse: Math.pow(1 - (b % 1), 2.2), bar: Math.floor(b / 4) }; }
+function drawPartyFloor(I) { const Z = I.party.zone, { pulse, bar } = partyBeat(I), cxz = (Z[0] + Z[2]) / 2, cyz = (Z[1] + Z[3]) / 2, hw = (Z[2] - Z[0]) / 2, hh = (Z[3] - Z[1]) / 2;
+  for (let i = 0; i < 5; i++) { const a = simT * (.5 + i * .13) + i * 1.7, x = I.ox + cxz + Math.cos(a) * hw * .8, y = I.oy + cyz + Math.sin(a * 1.3 + i) * hh * .8, c = PARTYC[(i + bar) % PARTYC.length], r = 1.3 + pulse * .5;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${.28 + .3 * pulse})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+  const c = PARTYC[bar % PARTYC.length], g = ctx.createRadialGradient(I.ox + cxz, I.oy + cyz, 0, I.ox + cxz, I.oy + cyz, Math.max(hw, hh) * 1.8); g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${.1 + .12 * pulse})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`); ctx.fillStyle = g; ctx.fillRect(I.ox, I.oy, I.w, I.h); }
+function drawPartyRig(I) { const { pulse, bar } = partyBeat(I); I.party.rig.forEach(([x, y], i) => { const c = PARTYC[(i * 2 + bar) % PARTYC.length]; beaconSoft(P(I.ox + x, I.oy + y, i === 2 ? 2.6 : 1.25), c, k * (.35 + .35 * pulse) + 4); }); }
 const _drawFloor0 = drawFloor;
 drawFloor = function (I, f) {
   if (f.m === 'dance') { // a lit checkerboard that cycles with the beat
@@ -5596,6 +5607,40 @@ function buildDorm(ox) { const I = vroom('Residence Hall', ox, 16, 12, { door: [
   F(I, 'table', 13.0, 8.5, { w: 1.6, d: 1.0 }); four(I, 13.0, 8.5, .8, .45, [150, 120, 90]); F(I, 'plant', 15.4, 11.4); F(I, 'plant', .5, 11.4); F(I, 'shelf', 15.7, 7.5, { rot: 3, w: 1.6 });
   I.robSeat = { x: 5.6, y: 1.05, z: .48, hx: 0, hy: -1 }; I.myBed = [1.0, 1.6];
   patrons(I, .35, ['casual', 'casual']); return I; }
+// A party in a Residence Hall flat. Every flat on the floor has the same plan as yours, so this is the dorm room with the lights
+// down and a crowd in: drinks on the kitchen table, beer pong on the dining table, Kings on the coffee table, speakers and a dance
+// floor in the living room, coloured lights sweeping it on the beat. In someone else's flat nothing is yours to use. In your own
+// flat (own) your bed, laptop and wardrobe still work.
+function buildDormParty(ox, own) { const I = vroom(own ? 'Your room' : 'Room 302', ox, 16, 12, { door: [7.2, 8.8], wh: 3.0, wallC: [176, 170, 184], dayAmb: [.52, .47, .6], nightAmb: [.5, .45, .6],
+    floors: [{ x0: 0, y0: 0, x1: 9, y1: 5.5, m: 'carpet' }, { x0: 9, y0: 0, x1: 16, y1: 5.5, m: 'sand', like: 'tile' }, { x0: 0, y0: 5.5, x1: 16, y1: 12, m: 'latte', like: 'oak' }],
+    wH: [[5.5, 0, 9, [[6.6, 7.8]]]], wV: [[9, 0, 5.5, [[3.2, 4.4]]]] });
+  const mine = (sv, t, x, y, o, label, ck) => { if (own && sv) { svcF(I, t, x, y, o, label, 'college').ck = ck; } else F(I, t, x, y, o); };
+  mine(1, 'bed', 1.0, 1.6, { col: [70, 84, 110] }, 'Your bed', 'bed'); F(I, 'bedside', 2.0, .45, { lamp: true }); mine(1, 'desk', 3.4, .45, { laptop: true, w: 1.2 }, 'Your laptop', 'desk'); F(I, 'chair', 3.4, 1.0, {});
+  mine(1, 'wardrobe', .7, 4.8, { rot: 1 }, 'Your wardrobe', 'ward');
+  F(I, 'bed', 8.0, 1.6, { col: [120, 64, 56] }); F(I, 'bedside', 7.0, .45, { lamp: true }); F(I, 'desk', 5.6, .45, { monitor: true, w: 1.2 }); F(I, 'chair', 5.6, 1.0, {}); F(I, 'wardrobe', 8.3, 4.8, { rot: 3 }); F(I, 'rug', 4.5, 3.2, { w: 2.0, d: 1.3, col: [150, 120, 90] });
+  F(I, 'stove', 10.5, .4, { rot: 2 }); F(I, 'counter', 11.88, .4, { w: 2.14, rot: 2 }); F(I, 'sink', 13.4, .4, { rot: 2 }); F(I, 'counter', 14.43, .4, { w: 1.15, rot: 2 }); F(I, 'fridge', 15.4, .5, { rot: 2 });
+  for (const [x, c] of [[11.2, [60, 120, 70]], [11.5, [150, 90, 40]], [12.3, [60, 120, 70]], [14.2, [200, 200, 210]], [14.6, [150, 90, 40]]]) F(I, 'blk', x, .4, { w: .12, d: .12, h: .32, z0: .9, col: c, solid: false });
+  svcF(I, 'table', 12.5, 3.0, { w: 1.6, d: .9, col: [130, 104, 80] }, 'Drinks and snacks', 'partydrinks');
+  for (const [x, y, c] of [[12.0, 2.8, [200, 40, 44]], [12.3, 3.2, [200, 40, 44]], [12.7, 2.7, [60, 120, 70]], [13.0, 3.1, [230, 210, 120]], [12.5, 3.0, [220, 160, 60]]]) F(I, 'blk', x, y, { w: .14, d: .14, h: .3, z0: .75, col: c, solid: false });
+  // living room: speakers either side of the dance floor, Kings on the coffee table, beer pong on the dining table
+  svcF(I, 'blk', 1.0, 6.1, { w: .6, d: .5, h: 1.1, col: [30, 30, 34], top: [50, 50, 56] }, 'Dance', 'partydance'); F(I, 'blk', 9.4, 6.1, { w: .6, d: .5, h: 1.1, col: [30, 30, 34], top: [50, 50, 56] });
+  F(I, 'sofa', 4.0, 10.9, { w: 2.6, rot: 0, col: [96, 110, 130] }); F(I, 'armchair', 1.4, 9.0, { rot: 1, col: [130, 96, 80] });
+  svcF(I, 'table', 4.0, 9.0, { w: 1.2, d: .6 }, 'Kings', 'partykings'); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; F(I, 'blk', 4.0 + Math.cos(a) * .3, 9.0 + Math.sin(a) * .14, { w: .07, d: .1, h: .01, z0: .45, col: [236, 232, 224], solid: false }); }
+  svcF(I, 'table', 13.0, 8.6, { w: 2.4, d: .7, col: [60, 90, 140] }, 'Beer pong', 'partypong');
+  for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [.12, -.08], [.12, .08], [.24, -.16], [.24, 0], [.24, .16]]) F(I, 'blk', 13.0 + s * (1.05 - dx), 8.6 + dy, { w: .08, d: .08, h: .12, z0: .75, col: [200, 36, 40], solid: false });
+  F(I, 'plant', 15.4, 11.4); F(I, 'plant', .5, 11.4); F(I, 'shelf', 15.7, 7.5, { rot: 3, w: 1.6 });
+  if (!own) svcF(I, 'blk', 6.6, 11.6, { w: .5, d: .2, h: .02, col: [90, 80, 70], solid: false }, 'Head back to your room', 'partyroom');
+  // the crowd: dancers, a kitchen crowd, the pong game, people on the beds and couch. Every guest has a name, so you can talk to anyone
+  const Q = mulberry(own ? 812 : 302), guest = (x, y, a, extra) => { const fem = Q() < .5, nm = (fem ? FIRST_F : FIRST_M)[Math.floor(Q() * (fem ? FIRST_F : FIRST_M).length)] + ' ' + LAST[Math.floor(Q() * LAST.length)];
+    const p = roomNPC(I, nm, Q() < .2 ? 'coat' : 'casual', { fem }, null, 'Student', Object.assign({ fixedAt: [x, y, Math.cos(a), Math.sin(a)] }, extra || {})); p.trait = ['chatty', 'warm', 'reserved', 'ambitious', 'busy'][Math.floor(Q() * 5)]; p.knownJob = false; p.rel = Math.round(Q() * 10 - 2); p.guest = true; p.patron = true; I.npcs.push(p); return p; };
+  for (let i = 0; i < 9; i++) guest(6.4 + Q() * 3.6, 6.9 + Q() * 3.6, Q() * 6.283, { dancer: true });
+  for (const [x, y, a] of [[11.4, 2.4, .3], [13.6, 2.3, 2.6], [11.2, 3.8, -.4], [13.8, 3.9, 3.6], [10.4, 3.0, 0], [14.9, 2.6, 3.2]]) guest(x, y, a);
+  guest(11.5, 8.6, 0); guest(14.5, 8.6, Math.PI); for (const [x, y, a] of [[12.2, 9.6, -1.6], [13.6, 9.7, -1.4], [12.6, 7.6, 1.5], [15.2, 9.2, 3.4]]) guest(x, y, a);
+  for (const [x, y, a] of [[2.6, 7.4, 2], [5.8, 7.0, 2.6], [7.6, 11.2, -1.4], [6.0, 3.4, -1.2], [2.6, 3.0, -.8]]) guest(x, y, a);
+  const Q2 = mulberry(own ? 9 : 10); for (const ff of I.furn) if (['bed', 'sofa', 'armchair'].includes(ff.t)) for (const s of seatsOfF(ff)) { if (Q2() > .7) continue; const fem = Q2() < .5, nm = (fem ? FIRST_F : FIRST_M)[Math.floor(Q2() * 20) % (fem ? FIRST_F : FIRST_M).length] + ' ' + LAST[Math.floor(Q2() * LAST.length)];
+    const p = roomNPC(I, nm, 'casual', { fem }, null, 'Student', { sit: { x: s.x, y: s.y, z: s.z, hx: s.hx, hy: s.hy } }); p.trait = 'chatty'; p.knownJob = false; p.rel = 2; p.guest = true; p.patron = true; I.npcs.push(p); }
+  I.party = { zone: [5.6, 6.2, 10.6, 11.4], rig: [[1.0, 6.1], [9.4, 6.1], [8.0, 5.7]], bpm: 124 }; I.myBed = [1.0, 1.6]; I.robSeat = { x: 5.6, y: 1.05, z: .48, hx: 0, hy: -1 }; I.lights = [{ x: 12.5, y: 2.8 }];
+  return I; }
 // The Great Hall set for exams: rows of single desks facing the front, an invigilator's table and a clock
 function hallShell(name, ox) { return vroom(name, ox, 30, 20, { door: [13.73, 16.3], wh: 7, wallC: [150, 104, 92], wallTop: [70, 50, 44], gE: [[3.95, 5.57]], winW: [[3, 6], [8, 11], [13, 16]], winE: [[7, 10], [12, 15], [16.5, 18.5]], floors: [{ x0: 0, y0: 0, x1: 30, y1: 20, m: 'walnut', like: 'oak' }] }); }
 function buildHallExam(ox) { const I = hallShell('Great Hall', ox);
@@ -5663,7 +5708,7 @@ function buildCinema(ox) { const I = vroom('Midtown Cinema', ox, 24, 16, { door:
   svcF(I, 'counter2', 22.9, 11.6, { rot: 1, w: 2.6, d: .7, col: [170, 36, 44], top: [60, 54, 50], reg: .6 }, 'Buy a ticket', 'cinema'); staff(I, 'cafe', 23.6, 11.6, -1, 0, 'Tickets.'); for (const y of [4, 14]) F(I, 'tall', 23.9, y, { w: .1, d: 1.2, h: 1.8, z0: .6, col: [150, 40, 44] });
   for (const [x, y] of [[18.6, 15.4], [18.6, 5.6], [18.6, 10.4]]) F(I, 'plant', x, y);
   patrons(I, .45, ['casual', 'casual', 'coat']); return I; }
-const VBUILD = { theatre: buildTheatre, cinema: buildCinema, hub: buildHub, cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
+const VBUILD = { dormparty: ox => buildDormParty(ox, false), myparty: ox => buildDormParty(ox, true), theatre: buildTheatre, cinema: buildCinema, hub: buildHub, cafe: buildCafe, bar: buildBar, lounge: buildLounge, rest: buildRestaurant, slice: buildSlice, club: buildClub, gym: buildGym, market: buildMarket, conv: buildConv, hospital: buildHospital, hall: buildHall, library: buildLibrary, dealer: buildDealer, lecture: buildLecture, dorm: buildDorm, hallexam: buildHallExam, hallgrad: buildHallGrad };
 const VORDER = Object.keys(VBUILD);
 const _interiorFor0 = interiorFor;
 interiorFor = function (key) { if (VBUILD[key]) { if (!INTERIORS[key]) INTERIORS[key] = VBUILD[key](24000 + VORDER.indexOf(key) * 1000); return INTERIORS[key]; } return _interiorFor0(key); };
@@ -7964,7 +8009,7 @@ window.GAME = (() => {
       const st2 = !n && !f ? nearSeat() : null;
       if (seated) near = { id: 'seated', act: seated.st.f && seated.st.f.t === 'sofa' ? 'Watch TV or get up' : 'Stand up' };
       else if (n) near = { id: 'npc', n, act: 'Talk to ' + n.name }; else if (f) { const id = MYBED(f) ? 'bed' : MYDESK(f) ? 'desk' : MYWARD(f) ? 'wardrobe' : f.t === 'tvunit' ? 'sofa' : f.t; near = { id, act: { wardrobe: 'Your wardrobe', bed: 'Your bed', desk: 'Your laptop', fridge: 'Fridge', stove: 'Cook', sofa: 'Watch TV', shower: 'Shower', stereo: 'Stereo' }[id] }; } else if (st2) near = { id: 'sit', st: st2, act: st2.f.t === 'sofa' ? 'Sit on the couch' : 'Sit down' }; }
-    else { const lift = nearLift(); if (seated) near = { id: 'seated', act: 'Stand up' }; else if (lift) near = { id: 'lift', to: lift.to, act: lift.label }; else if (n) near = { id: 'npc', n, act: 'Talk to ' + n.name };
+    else { const lift = nearLift(), pf = n && n.guest ? nearFurn(g => !!g.svc, .9) : null; if (seated) near = { id: 'seated', act: 'Stand up' }; else if (lift) near = { id: 'lift', to: lift.to, act: lift.label }; else if (pf) near = { id: 'svc', f: pf, act: pf.svc }; else if (n) near = { id: 'npc', n, act: 'Talk to ' + n.name };
       else if (room === 'office') { const f = nearFurn(f => f.t === 'workdesk' || f.t === 'fridge' || f.t === 'counter', 1.0); if (f) near = f.t === 'workdesk' ? { id: 'work', f, act: 'Sit down at a desk and work' } : { id: 'coffee', act: 'Office kitchen' }; }
       else if (BUSY[room]) { const f = nearFurn(g => !!g.svc, 1.1); if (f) near = { id: 'svc', f, act: gigHere() && ['counter2', 'display', 'checkout'].includes(f.t) && (f.sk === 'venue' || f.sk === 'store') ? 'Start a shift, or order' : f.svc }; }
       if (!near) { const st2 = nearSeat(); if (st2 && st2.f.t !== 'officechair') near = { id: 'sit', st: st2, act: 'Sit down' }; } }
@@ -7973,6 +8018,7 @@ window.GAME = (() => {
     const N = S.player.needs, h = gHour();
     if (f.id === 'lift') { fadeTo('', '', () => { enterInteriorSwap(f.to); }, 250); return; }
     if (f.id === 'npc' && f.n.coll) { const nm = S.player.name || 'you'; f.n.open = f.n.metBefore ? null : f.n.sit ? ['Oh, hi. You are the new graduate, right? Welcome to the floor.', 'Hey. Settling in alright?', 'Hi. Sorry, head down on a deadline. What is up?'] : ['Hey, you are the new one, right? Welcome aboard.', 'Morning. Coffee run, want anything?']; return startTalk(f.n); }
+    if (f.id === 'npc' && f.n.guest) { f.n.open = f.n.metBefore ? null : ['Hey! Great party, right?', 'Hi! Do you live on this floor?', 'Oh hey. Have you tried the punch? Do not.', 'Hi. I think I know you from a lecture?']; return startTalk(f.n); }
     if (f.id === 'npc') { const nm = f.n.name; if (nm === 'Rob' && roomKey() === 'dorm') return robDorm(); if (nm === 'Rob') { if (robWhere() === 'robroom' || f.n.sleep) return toast('Rob is fast asleep.', 2); return talkRob(); } return say(nm, VOICE.forPerson(nm, f.n.L && f.n.L.fem ? 'f' : 'm', 30), { Jess: ({ desk: ['Hey! I am cramming for a pharmacology exam. Do not let me near the couch.', 'Do you know anything about the kidneys? No? Me neither, apparently.', 'Three more chapters. Then sleep. Then three more chapters.'], kitchen: gHour() < 12 ? ['Morning. Do not talk to me until this coffee kicks in.', 'Clinicals today. Wish me luck.'] : ['Rob burned the rice again. We are eating it anyway.', 'Long day on the wards. I could eat this whole pot.'], couch: ['One episode. Then back to study. Probably.', 'Do not tell my study group I am on the couch.'] }[jessWhere()] || ['Hey!']).sort(() => Math.random() - .5)[0], Grace: 'Good morning. Apogee is on thirty two, the lifts are just behind me.', Tom: 'Lanyard on you? Go on through.' }[nm] || 'Hi there.', [{ text: 'See you later', effects: { need: { mood: 1 } } }], f.n.L); }
     if (f.id === 'svc') return useSvc(f.f);
     if (f.id === 'work') return atWork(f.f); if (f.id === 'coffee') return menu('Office kitchen', 'Free coffee, one of the good things about the job.', [{ t: 'Make a coffee', s: 'Free, energy up', fn: () => { CR.passMinutes(S, 10); need('energy', 10); toast('Strong and bitter.'); closeMenu(); } }]);
@@ -8035,7 +8081,8 @@ window.GAME = (() => {
     const Q = { radio: { on: true, order: order(), idx: 0 }, phone: { on: false, order: TRACKS.map((_, i) => i), idx: 0 }, stereo: { order: order(), idx: 0 } };
     let src = null, cur = null, venueK = null, driving = false, gain = 1;
     const stereoOn = () => S && S.stereo.on && roomKey() === 'house';
-    const want = () => Q.phone.on && !driving ? 'phone' : driving ? (Q.radio.on ? 'radio' : 'radio-off') : venueK ? 'venue' : stereoOn() ? 'stereo' : null;
+    const partyRoom = () => { const r = roomKey(); return r === 'dormparty' || r === 'myparty'; };
+    const want = () => Q.phone.on && !driving ? 'phone' : driving ? (Q.radio.on ? 'radio' : 'radio-off') : venueK || partyRoom() ? 'venue' : stereoOn() ? 'stereo' : null;
     const base = { phone: .7, radio: .8, venue: .45, stereo: .6 };
     function show() { const R2 = $('radio'), T = cur;
       if (src === 'radio' && T) R2.innerHTML = `<span>City 98.1 · R off, Shift R skip</span><b>${T.t}</b><span>${T.a}</span>`;
@@ -8048,7 +8095,7 @@ window.GAME = (() => {
       if (part) el.addEventListener('loadedmetadata', function f() { el.removeEventListener('loadedmetadata', f); if (src === 'radio' && el.duration) el.currentTime = Math.random() * el.duration * .6; }); // tune in part way through, like a real station
       const pr = el.play(); if (pr) pr.catch(() => { }); show(); }
     const fromQ = (k, part) => { const q = Q[k]; play(TRACKS[q.order[q.idx % q.order.length]], part); };
-    const pickVenue = () => { const L = TRACKS.filter(T => T.v.includes(venueK)); if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
+    const pickVenue = () => { const L = TRACKS.filter(T => T.v.includes(venueK || 'club')); if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
     function sync(force) { const w = want(); if (w === src && !force) { show(); return; } src = w;
       if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
     function level() { let v = base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
@@ -8987,7 +9034,7 @@ window.GAME = (() => {
     box.remove(); C.examDone = true; CR.passMinutes(S, 150);
     const out = [], caught = C.ev && C.ev.f.cheat != null && Math.random() < .35 ? classes[2] : null; if (caught) { C.ev.f.caught = S.week; CR.note(S, `Caught with leaked answers in ${course(caught)}.`); }
     for (const k of classes) { const g = k === caught ? 0 : asked[k] ? right[k] / asked[k] * 4 : 0, key = course(k); C.results[key] = { k, final: g }; out.push(`${key}: ${letter(g)}`); }
-    G.hold = false; await say('Invigilator', 'none', `${caught ? `Your ${course(caught)} paper matched a leaked answer sheet. It scores zero. ` : ''}Pens down. Results: ${out.join(', ')}.`, [{ text: 'Hand in the paper' }]); CR.note(S, `Finals, semester ${colSem()}: ${out.join(', ')}.`); }
+    G.hold = false; await say('Invigilator', 'none', `${caught ? `Your ${course(caught)} paper matched a leaked answer sheet. It scores zero. ` : ''}Pens down. Results: ${out.join(', ')}.`, [{ text: 'Hand in the paper' }]); CR.note(S, `Finals, semester ${colSem()}: ${out.join(', ')}.`); setTimeout(postExam, 900); }
   // ---------- the end of the week ----------
   function colBed() { const C = S.col, hasGig = !!S.gig, classes = C.classes[colSem() - 1];
     if (!classes.length) return enrol();
@@ -9134,11 +9181,11 @@ window.GAME = (() => {
     if (c.go) { const g = c.go(); if (typeof g === 'function') g(); } if (c.run) { closePhone(); colScene(c.run); } }
   // a plan you are on time for, at this door or this outdoor spot
   const planAt = where => evC().plans.find(p => !p.done && p.where === where && S.time >= p.t0 - 20 && S.time <= p.t1);
-  function colEvTick() { if (!isCol() || G.hold || FF || modalOpen || dlgOpen) return; const E = evC();
+  function colEvTick() { if (!isCol() || G.hold || FF || modalOpen || dlgOpen) return; const E = evC(); if (partyTick()) return;
     for (const q of E.q) if (!q.sent && S.time >= q.at) { const e = EVS.find(v => v.id === q.id); if (!e) { q.sent = true; continue; } if (e.now === 'wallet' && INSIDE) continue; q.sent = true; colEvSend(e); return; }
     for (const p of E.plans) if (!p.done && S.time > p.t1) { p.done = true; toast(`You missed it: ${p.title}.`, 3.5); }
     if (!INSIDE) for (const p of E.plans) { if (p.done) continue; const L = PLACES()[p.where]; if (L && L.outdoor && S.time >= p.t0 - 20 && S.time <= p.t1 && Math.hypot(player.x - L.x, player.y - L.y) < 30) { p.done = true; colScene(p.scene, p); return; } } }
-  function colEvArrive(d) { if (!isCol()) return; const P2 = PLACES(); for (const p of evC().plans) { if (p.done || P2[p.where] !== d) continue; if (S.time >= p.t0 - 20 && S.time <= p.t1) { p.done = true; setTimeout(() => colScene(p.scene, p), 350); return; } } }
+  function colEvArrive(d) { if (!isCol()) return; const P2 = PLACES(); for (const p of evC().plans) { if (p.done || p.scene === 'party' || P2[p.where] !== d) continue; if (S.time >= p.t0 - 20 && S.time <= p.t1) { p.done = true; setTimeout(() => colScene(p.scene, p), 350); return; } } }
   const nm = () => S.player.name || 'Alex', waitT = h => { const d0 = Math.floor(S.time / 1440) * 1440, t = d0 + h * 60; if (S.time < t) CR.passMinutes(S, t - S.time); };
   const castLook = key => key === 'rob' ? robLook() : (S.contacts['col-' + key] || {}).L;
   const sayC = (key, text, ch) => say(key === 'rob' ? 'Rob' : CAST[key][0], key === 'rob' ? VOICES.rob : VOICE.forPerson(key, CAST[key][2] ? 'f' : 'm', 22), text, ch, castLook(key));
@@ -9210,6 +9257,46 @@ window.GAME = (() => {
     return say('Rob', VOICES.rob, line, [{ text: 'Ha. Fair enough.', effects: { rel: { rob: 2 } } }, { text: 'I have to get going.' }]); }
   function robInDorm(I) { if (I.npcs.some(n => n.name === 'Rob')) return; const H = interiorFor('house'), rob = H && H.npcs.find(n => n.name === 'Rob'); const look = rob ? { ...rob.L } : { fem: false, hair: 'bob', hairC: [86, 56, 38], skin: SKIN[1], top: [222, 214, 200], beard: 'beard', set: 'rob' };
     I.npcs.push(roomNPC(I, 'Rob', 'casual', look, null, 'Roommate. Final year, Communications.', I.npcs.length && I.npcs[0].placed ? { sit: { ...I.robSeat, x: I.ox + I.robSeat.x, y: I.oy + I.robSeat.y }, placed: true } : { sit: { ...I.robSeat } })); }
+  // ---------- parties in the Residence Hall ----------
+  // A party is a plan at the dorm door. Turn up in its window and you choose the party or your own room; the party is a walkable
+  // flat with music, lights and a crowd. Drinks, beer pong, Kings and dancing pass time; Kim the RA shuts it down at the end.
+  const partyDue = () => isCol() && evC().plans.find(p => !p.done && p.scene === 'party' && S.time >= p.t0 - 20 && S.time <= p.t1);
+  const inParty = () => { const r = roomKey(); return r === 'dormparty' || r === 'myparty'; };
+  function partyEnter(d, pl) {
+    const go = async () => { pl.done = true; if (S.time < pl.t0) CR.passMinutes(S, pl.t0 - S.time); const key = pl.own ? 'myparty' : 'dormparty';
+      S.col.party = { end: pl.t1, own: !!pl.own, host: pl.host || 'rob', drunk: 0, met: 0 };
+      await fadeTo('', '', () => { goIn(key, d); INSIDE.name = pl.own ? 'Your room' : 'Room 302'; if (!INSIDE.npcs.some(n => n.name === 'Rob')) { const r = roomNPC(INSIDE, 'Rob', 'casual', robLook(), null, 'Roommate. Final year, Communications.', { fixedAt: [INSIDE.ox + 11.0, INSIDE.oy + 9.4, 1, -.3] }); r.placed = true; INSIDE.npcs.push(r); } }, 250);
+      colFx({ flag: 'party', rob: 4 });
+      const host = S.col.party.host; await sayC(host, pl.own ? 'Okay, it is happening. Speakers are up, drinks in the kitchen, beer pong on the table. Nobody touch my bed.' : host === 'rob' ? 'You made it! Drinks in the kitchen, pong on the dining table. Do not go in the bathroom. Long story.' : 'Hey! You came! Drinks are in the kitchen, grab whatever. Pong table is free.', [{ text: 'Let us go' }]); };
+    if (pl.own) return go();
+    menu(pl.title, 'Music is thumping down the hall.', [{ t: 'Go to the party', s: `Until ${CR.fmtTime(pl.t1)}`, fn: () => { closeMenu(); go(); } }, { t: 'Go to your room', s: 'Maybe later', fn: () => { closeMenu(); enterPlace(d, true); } }]); }
+  function partyToRoom(title, sub) { S.col.party = null; return fadeTo(title || 'Back in your room', sub || 'Your ears are ringing', () => { const keep = savedOut; INSIDE = null; robInDorm(interiorFor('dorm')); enterInterior('dorm', 'street', dormDoor); savedOut = keep; music.refresh(); }, 900); }
+  function partyTick() { const P2 = S.col && S.col.party; if (!P2) return false; if (!inParty()) { if (S.time > P2.end) S.col.party = null; return false; }
+    if (S.time > P2.end) { say(CAST.ra[0], VOICE.forPerson('ra', 'f', 22), P2.own ? 'Okay, it is one in the morning. Everyone out, please. And you two, clean this up before breakfast.' : 'It is one o’clock. That is it, everyone. Music off, back to your rooms.', [{ text: 'Fair enough', then: () => { colFx({ rel: { ra: P2.own ? -2 : 0 } }); P2.own ? fadeTo('The party is over', 'Cups everywhere', () => { S.col.party = null; const keep = savedOut, px = player.x - INSIDE.ox, py = player.y - INSIDE.oy; INSIDE = null; robInDorm(interiorFor('dorm')); enterInterior('dorm', 'street', dormDoor); savedOut = keep; player.x = INSIDE.ox + px; player.y = INSIDE.oy + py; music.refresh(); }, 900) : partyToRoom(); } }]); return true; }
+    return false; }
+  async function partySvc(sk) { const P2 = S.col.party || (S.col.party = { end: S.time + 120, drunk: 0, met: 0 }), mins = m => CR.passMinutes(S, m), drink = n => { P2.drunk += n; colFx({ flag: 'drank' }); if (P2.drunk >= 7) { setTimeout(() => partyToRoom('The room is spinning', 'Rob walks you back to bed'), 300); colFx({ mood: -4, energy: -15, prep: -3 }); } else if (P2.drunk >= 5) toast('You are feeling it now. Maybe a water.', 3); };
+    if (sk === 'partyroom') return partyToRoom('Back in your room', 'The bass comes through the wall');
+    if (sk === 'partydrinks') return menu('The kitchen', 'Cans in the sink, a bowl of chips and a punch nobody will admit to making.', [
+      { t: 'Grab a beer', s: 'Mood up', fn: () => { closeMenu(); mins(10); colFx({ mood: 3, energy: -2 }); drink(1); } },
+      { t: 'Try the punch', s: 'Mood up more. It is strong', fn: () => { closeMenu(); mins(10); colFx({ mood: 5, energy: -3 }); drink(2); toast('Mostly fruit. Allegedly.', 2.5); } },
+      { t: 'Glass of water', s: 'Pace yourself', fn: () => { closeMenu(); mins(5); P2.drunk = Math.max(0, P2.drunk - 1); colFx({ energy: 2 }); } },
+      { t: 'Handful of chips', s: 'Hunger down', fn: () => { closeMenu(); mins(5); need('hunger', -10); } }]);
+    if (sk === 'partypong') return menu('Beer pong', 'Two on two. Winners stay on.', [
+      { t: 'Play a game', s: 'Twenty five minutes, mood up', fn: () => { closeMenu(); mins(25); const win = Math.random() < .6 - P2.drunk * .06; colFx({ mood: win ? 9 : 5, energy: -6, rob: 1 }); drink(win ? 1 : 2); if (P2.drunk < 7) toast(win ? 'You sink the last cup. The room loses it.' : 'Lost on a bounce shot. Rematch later.', 3); } },
+      { t: 'Watch for a bit', s: 'Ten minutes', fn: () => { closeMenu(); mins(10); colFx({ mood: 2 }); } }]);
+    if (sk === 'partykings') return menu('Kings', 'A circle of cards round a cup. Everyone has a rule.', [
+      { t: 'Sit in on a round', s: 'Half an hour. You might make a friend', fn: async () => { closeMenu(); mins(30); drink(1); colFx({ mood: 6, energy: -4 });
+        if (!evFlag('met_lena')) { castCid('lena'); await sayC('lena', 'Wait, are you in Corporate Finance? I think you lent me a pen in week one. I still have it. I am Lena.', [{ text: 'Keep it. I am ' + nm() + '.', effects: {} }]); colFx({ flag: 'met_lena', rel: { lena: 8 } }); }
+        else toast('You draw the last king. Everyone cheers, then groans.', 3); } }]);
+    if (sk === 'partydance') return menu('The dance floor', 'Somebody has the aux and actually good taste.', [{ t: 'Dance', s: 'Half an hour. Mood up, energy down', fn: () => { closeMenu(); mins(30); colFx({ mood: 8, energy: -10 }); P2.drunk = Math.max(0, P2.drunk - .5); } }]); }
+  // after finals: an invitation to a party down the hall, or get Rob to throw one in your room
+  function postExam() { if (!isCol() || modalOpen || dlgOpen) return setTimeout(postExam, 800); const C = S.col, E = evC(), sem = colSem(), host = evFlag('sg') || evFlag('met_maya') ? 'maya' : 'jordan', hostN = CAST[host][0].split(' ')[0];
+    if (E.plans.some(p => !p.done && p.scene === 'party')) return; const invited = Math.random() < .75;
+    const O = [];
+    if (invited) O.push({ t: `Go to ${hostN}'s party tonight`, s: 'Down the hall in 302, from 9 pm', fn: () => { closeMenu(); castCid(host); plan('dorm', 21, 25, `${hostN}'s end of exams party`, 'party', { host })(); S.msgs.unshift({ cid: castCid(host), me: false, t: S.time, text: 'Exams are DONE. Party in 302 tonight from 9. Bring people.' }); S.msgs.unshift({ cid: castCid(host), me: true, t: S.time, text: 'I am there.' }); } });
+    O.push({ t: 'Call Rob and throw one in your room', s: 'From 8.30 pm. The RA will not love it', fn: async () => { closeMenu(); await sayC('rob', 'Say less. I will tell the whole floor. Ours, from half eight. Hide anything you love.', [{ text: 'Do it' }]); plan('dorm', 20.5, 25, 'End of exams party in your room', 'party', { own: true, host: 'rob' })(); colFx({ rob: 3 }); } });
+    O.push({ t: 'Have a quiet night', s: 'You earned the sleep', fn: () => { closeMenu(); colFx({ mood: 2, energy: 6 }); } });
+    menu(sem === 1 ? 'Finals are over' : 'That was your last exam', invited ? `Your phone buzzes before you are out of the hall. ${hostN} is having people over tonight.` : 'The whole floor is in the mood to celebrate.', O); }
   // ---------- graduation ----------
   const majorOf = () => { const best = STATS.map(([k]) => [k, stat(k)]).sort((a, b) => b[1] - a[1])[0]; return best[1] >= 20 ? best[0] : null; };
   const degreeOf = () => { const m = majorOf(); return m ? DEGREE[m] : 'Bachelor of Arts in Communications'; };
@@ -9388,17 +9475,18 @@ window.GAME = (() => {
   const intKey = d => d.k === 'venue' ? ({ cafe: 'cafe', bar: 'bar', lounge: 'lounge', restaurant: 'rest', takeout: 'slice', club: 'club' })[d.vk] : d.k === 'store' ? ({ gym: 'gym', super: 'market', conv: 'conv' })[d.sk] : d.k === 'dealer' ? 'dealer' : d.k === 'place' ? (d.to === 'hall' ? hallKey() : d.to) : null;
   const placeOpen = d => { const h = gHour(), vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23);
     if (d.k === 'store') return STORE[d.sk].open(h); if (d.k === 'dealer') return h >= 9 && h < 19; if (d.to === 'library') return h >= 7 && h < 23; if (d.to === 'hub') return h >= 7 && h < 22; if (d.to === 'theatre') return h >= 10 && h < 23; if (d.to === 'cinema') return h >= 10 || h < 1; if (d.to === 'hall') return h >= 7 && h < 21; if (d.to === 'lecture') return h >= 7 && h < 21; if (d.to === 'dorm') return S.mode === 'college'; return true; };
-  const BUSY = { theatre: h => h >= 18.5 && h < 23 ? .85 : h >= 13 && h < 17 ? .5 : .12, cinema: h => h >= 18 || h < 1 ? .8 : h >= 12 ? .45 : .15, hub: h => h >= 11.5 && h < 14 ? .9 : h >= 17 && h < 20 ? .7 : .45, cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
+  const BUSY = { dormparty: () => 1, myparty: () => 1, theatre: h => h >= 18.5 && h < 23 ? .85 : h >= 13 && h < 17 ? .5 : .12, cinema: h => h >= 18 || h < 1 ? .8 : h >= 12 ? .45 : .15, hub: h => h >= 11.5 && h < 14 ? .9 : h >= 17 && h < 20 ? .7 : .45, cafe: h => h >= 7 && h < 10 ? .85 : h >= 12 && h < 14 ? .7 : .4, bar: h => h >= 17 || h < 1 ? .85 : .3, lounge: h => h >= 19 || h < 1 ? .8 : .35, rest: h => h >= 12 && h < 14 ? .7 : h >= 18 && h < 22 ? .9 : .25,
     slice: h => h >= 21 || h < 3 ? .85 : h >= 11 && h < 14 ? .65 : .3, club: h => h >= 22 || h < 2 ? .95 : .45, gym: h => h >= 6 && h < 9 ? .75 : h >= 17 && h < 20 ? .85 : .35, market: h => h >= 17 && h < 19 ? .85 : h >= 10 && h < 17 ? .6 : .3,
     conv: h => h >= 7 && h < 22 ? .55 : .2, hospital: () => .65, hall: h => (h >= 7.5 && h < 9) || (h >= 12 && h < 14) || (h >= 18 && h < 20) ? .8 : .15, library: h => h >= 9 && h < 22 ? .6 : .2, dealer: h => h >= 10 && h < 17 ? .55 : .3, lecture: h => h >= 8 && h < 21 ? .85 : .05, dorm: h => h >= 8 && h < 23 ? .5 : .15, hallexam: () => 1, hallgrad: () => 1 };
   function crowd() { const I = INSIDE, room = roomKey(); if (!I || !BUSY[room]) return; const b = BUSY[room](gHour());
     for (const n of I.npcs) { if (!n.patron || (talk && talk.p === n)) continue; const want = n.busy > b; if (n.pts && !n.pts0) n.pts0 = n.pts;
       if (want && !n.hidden) { n.hidden = true; if (n.pts0) { n.pts = null; n.route = []; } } else if (!want && n.hidden) { n.hidden = false; if (n.pts0) { n.pts = n.pts0; n.route = []; n.idle = Math.random() * 3; } } } }
-  function enterPlace(d) { const key = intKey(d); if (!key) return false;
+  function enterPlace(d, skipParty) { const key = intKey(d); if (!key) return false;
+    if (!skipParty && d === dormDoor && isCol()) { const pl = partyDue(); if (pl) { partyEnter(d, pl); return true; } }
     if (!placeOpen(d)) { if (d.k === 'venue') venue(d); else if (d.k === 'store') storeMenu(d); else toast(d.to === 'dorm' ? 'Residents only. You moved out after graduation.' : `${d.name} is closed right now.`, 2.5); return true; }
     fadeTo('', '', () => { goIn(key, d); INSIDE.name = d.name; crowd(); }, 200).then(() => { if (d.k === 'venue') { music.venue(d.vk); const due = planHere(d); if (due) meetup(due, d); } if (key === 'hallgrad' && S.col && S.col.gradDay) ceremony(); colEvArrive(d); }); return true; }
   // the service points inside: counters, the bar, the pool table, the triage desk, the carrels
-  function useSvc(f) { const d = savedOut && savedOut.door, N = S.player.needs; if (!d) return; if (f.sk === 'college') return colSvc(f);
+  function useSvc(f) { const d = savedOut && savedOut.door, N = S.player.needs; if (!d) return; if (f.sk === 'college') return colSvc(f); if (f.sk && f.sk.startsWith('party')) return partySvc(f.sk);
     if ((f.sk === 'venue' || f.sk === 'store') && ['counter2', 'display', 'checkout'].includes(f.t) && gigMenu(d)) return;
     if (f.sk === 'venue') return venue(d); if (f.sk === 'store') return storeMenu(d); if (f.sk === 'dealer') return dealer(d);
     if (f.sk === 'pool') return menu('Pool table', 'Coins on the rail, winner stays on.', [{ t: 'Play a game', s: '$2, half an hour, mood up', fn: buy(200, 30, { need: { mood: 8 } }, 'You sink the black. Just.') }]);
@@ -9688,7 +9776,7 @@ window.GAME = (() => {
   function introSay() { setTimeout(() => say('Rob', VOICES.rob, S.player.job.co ? `Welcome home, roomie! Your room is the big one at the back, past the kitchen. Big first day at ${empName()} tomorrow, huh?` : 'Welcome home, roomie! Your room is the big one at the back, past the kitchen. No job yet? Me neither. The Jobs app on your phone, that is where it starts.', [S.player.job.co ? { text: 'Nine o clock sharp. Wish me luck.', effects: { rel: { rob: 3 } }, reply: 'You will smash it. Get an early night tonight, I will keep the music down. Probably.' } : { text: 'Job hunting starts tomorrow.', effects: { rel: { rob: 3 } }, reply: 'That is the spirit. I will start the day after.' }], robLook(), 'happy'), 0); }
 
   // ---------------- start ----------------
-  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, lecture, sitExam, endWeek, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
+  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
   setTimeout(showTitle, 0);
   return G;
 })();
