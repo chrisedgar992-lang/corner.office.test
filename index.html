@@ -7230,7 +7230,8 @@ const CORE = (() => {
     if (opts.drift === false) hrsDrift = 0;
     const hrs = hrsDrift; // needs drift with the hours, unless the caller handles them (the college week does)
     if (asleep) { P.needs.energy = clamp(P.needs.energy + hrs * 12, 0, 100); P.needs.hunger = clamp(P.needs.hunger + hrs * 2, 0, 100); }
-    else { P.needs.energy = clamp(P.needs.energy - hrs * (opts.work ? 4.5 : 3.2), 0, 100); /* a full day awake, work included, leaves you tired but not empty */ P.needs.hunger = clamp(P.needs.hunger + hrs * 5, 0, 100); }
+    else { const caf = S.caf > before ? Math.max(0, Math.min(S.time, S.caf) - before) / 60 * (hrsDrift ? 1 : 0) : 0; /* coffee holds most of the drain off while it lasts */
+      P.needs.energy = clamp(P.needs.energy - hrs * (opts.work ? 4.5 : 3.2) + caf * 2.6, 0, 100); /* a full day awake, work included, leaves you tired but not empty */ P.needs.hunger = clamp(P.needs.hunger + hrs * 5, 0, 100); }
     P.needs.mood = clamp(P.needs.mood + (60 - P.needs.mood) * Math.min(1, hrs * .03) - (P.needs.hunger > 75 ? hrs * 2 : 0), 0, 100);
     // starving wears your health down; eating properly brings it back slowly
     if (P.needs.health != null) P.needs.health = clamp(P.needs.health + (P.needs.hunger >= 85 ? -hrs * 2.5 : P.needs.hunger < 60 ? hrs * .4 : 0), 0, 100);
@@ -7641,7 +7642,7 @@ window.GAME = (() => {
   const taxRate = sal => { const ti = Math.max(0, sal - 16100); let fed = 0, lo = 0; for (const [hi, r] of FEDB) { if (ti > lo) fed += (Math.min(ti, hi) - lo) * r; lo = hi; } return (fed + Math.min(sal, 184500) * .062 + sal * .0145 + ti * .05) / sal; };
   function fresh(college) {
     const S = CR.newGame({ name: 'Alex', mode: college ? 'college' : 'main', start: college ? CR.fromParts(2026, 1, 12, 7, 0) : CR.fromParts(2026, 7, 5, 10, 0), birth: { y: 2004, mo: 3, d: 9 } });
-    if (college) { S.player.cash = 6000; S.player.bank = 120000; S.player.needs = { energy: 85, mood: 70, hunger: 35, health: 90 }; S.player.skills = { finance: 6, strategy: 6, management: 5, coding: 5, persuasion: 7 }; S.player.home = HOME && HOME.id; S.player.car = 'Dobbin';
+    if (college) { S.player.cash = 6000; S.player.bank = 120000; S.player.needs = { energy: 85, mood: 70, hunger: 62, health: 90 }; S.player.skills = { finance: 6, strategy: 6, management: 5, coding: 5, persuasion: 7 }; S.player.home = HOME && HOME.id; S.player.car = 'Dobbin';
       S.player.job = { co: null, lastCo: null, employer: null, level: 0, perf: 60, shifts: 0, shiftsAt: 0, lastShiftDay: -1, miss: 0, warns: [], burn: 0, best: 0 }; S.items = { meals: 0 }; S.rels.rob = { score: 30, met: true, flags: {} }; S.contacts = {}; S.msgs = []; S.plans = []; S.tx = []; S.stereo = { on: false, by: null, day: -1 };
       CR.note(S, 'Final year at college. Moved back into the residence hall with Rob.'); S.player.location = null; return S; }
     S.mode = 'main'; S.player.cash = 12000; S.player.bank = 240000; S.player.needs = { energy: 82, mood: 68, hunger: 30, health: 90 };
@@ -8038,10 +8039,31 @@ window.GAME = (() => {
   window.onTalkTurn = () => { if (S) CR.passMinutes(S, 2); };
   window.onTalkContact = p => { if (!S) return; p.cid = p.cid || 'c' + (p.uid || 0) + '-' + Date.now().toString(36); S.contacts[p.cid] = snapshot(p); S.msgs.unshift({ cid: p.cid, me: false, t: S.time, text: `Hey, it's ${p.name.split(' ')[0]}. Good to meet you.` }); phoneBadge(); };
   window.onTalkEnd = p => { if (!S) return; if (p.coll && S.coll) S.coll[p.collKey != null ? p.collKey : p.uid] = collSnap(p); if (p.cid && S.contacts[p.cid]) S.contacts[p.cid] = snapshot(p); if (p.venueSp) { const sp = p.venueSp; setTimeout(() => { if (!talk && !modalOpen) venue(sp); }, 50); } };
-  function buy(cost, mins, fx, msg) { return () => { if (!spend(cost, msg.replace(/\.$/, ''))) { toast('You cannot afford that.'); return; } const t0 = S.time; CR.passMinutes(S, mins); dailyThings(t0, S.time); CR.apply(fx, S); toast(msg); drawMenuAgain(); }; }
+  function buy(cost, mins, fx, msg) { return () => { if (!spend(cost, msg.replace(/\.$/, ''))) { toast('You cannot afford that.'); return; } const t0 = S.time; CR.passMinutes(S, mins); dailyThings(t0, S.time); const caf = [].concat(fx).some(q => q && q.caf); CR.apply([].concat(fx).filter(q => q && !q.caf), S); if (caf) caffeinate(); toast(msg); drawMenuAgain(); }; }
+  // coffee: a small lift now, and energy holds up for the next four hours or so
+  function caffeinate(now = 6) { need('energy', now); S.caf = Math.max(S.caf || 0, S.time) + 240 - Math.max(0, (S.caf || 0) - S.time) * .5; }
+  // the kitchen at home or in the dorm: staples that are always there, and food that suits the time of day. Cooking a proper
+  // meal leaves leftovers for later that night.
+  const KFOOD = [
+    { t: 'Cereal', s: 'Quick and crunchy', from: 5, to: 11, cost: 100, mins: 5, hunger: 22 },
+    { t: 'Toast and peanut butter', s: 'Two slices', from: 5, to: 11, cost: 100, mins: 8, hunger: 25 },
+    { t: 'Eggs on toast', s: 'A proper breakfast', from: 6, to: 12, cost: 250, mins: 15, hunger: 36, mood: 2 },
+    { t: 'Toasted sandwich', s: 'Cheese and tomato', from: 11, to: 16, cost: 200, mins: 10, hunger: 30 },
+    { t: 'Pasta and sauce', s: 'Fills you up, leaves some for later', cost: 300, mins: 25, hunger: 40, left: true },
+    { t: 'Stir fry', s: 'Vegetables and rice, leaves some for later', from: 17, to: 23, cost: 450, mins: 30, hunger: 45, mood: 3, left: true },
+    { t: 'Instant noodles', s: 'Better than nothing', cost: 100, mins: 5, hunger: 18 },
+    { t: 'Leftovers', s: 'From earlier, reheated', from: 18, to: 3, cost: 0, mins: 8, hunger: 32, leftovers: true },
+    { t: 'Instant coffee', s: 'Energy up, and it holds for a few hours', cost: 50, mins: 5, coffee: true }];
+  const inHours = (h, a, b) => a == null || (a < b ? h >= a && h < b : h >= a || h < b);
+  function kitchenMenu(title, sub, extra = []) { const h = gHour(), today = Math.floor((S.time - 180) / 1440);
+    const L = KFOOD.filter(f => inHours(h, f.from, f.to) && (!f.leftovers || (S.leftovers || 0) > 0 && S.leftDay === today));
+    menu(title, sub, [...extra, ...L.map(f => ({ t: f.t, s: `${f.cost ? money(f.cost) + ', ' : ''}${f.mins} min. ${f.s}`, fn: () => { if (f.cost && !spend(f.cost, f.t)) return toast('You cannot afford that.');
+      const t0 = S.time; CR.passMinutes(S, f.mins); dailyThings(t0, S.time); if (f.hunger) need('hunger', -f.hunger); if (f.mood) need('mood', f.mood); if (f.coffee) caffeinate(5);
+      if (f.left) { S.leftovers = 1; S.leftDay = Math.floor((S.time - 180) / 1440); } if (f.leftovers) S.leftovers = 0; if (f.hunger) tutDone('eat');
+      toast(f.coffee ? 'Instant coffee. It does the job.' : `${f.t}. ${f.hunger >= 35 ? 'That hit the spot.' : 'Better.'}`, 2.5); closeMenu(); } }))]); }
   function venue(sp) { const due = planHere(sp); if (due) return meetup(due, sp); const h = gHour(), vk = sp.vk; let open = true; if (vk === 'club') open = h >= 21 || h < 3; else if (vk === 'cafe') open = h >= 6 && h < 17; else if (vk === 'bar' || vk === 'lounge') open = h >= 11 || h < 1; else open = h >= 11 && h < 23;
     if (!open) return menu(sp.name, sp.sub + '. Closed right now.', [{ t: 'Opening hours', s: { club: '9pm to 3am', cafe: '6am to 5pm', bar: '11am to 1am', lounge: '11am to 1am' }[vk] || '11am to 11pm', off: true }]);
-    const O = { cafe: [{ t: 'Coffee', s: '$5, energy up', fn: buy(500, 15, { need: { energy: 14 } }, 'Coffee. That is better.') }, { t: 'Breakfast and coffee', s: '$16, fills you up', fn: buy(1600, 35, [{ need: { hunger: -40 } }, { need: { energy: 8 } }], 'Eggs, toast and a flat white.') }, { t: 'Talk to someone', s: 'Meet a local', fn: () => stranger(sp) }],
+    const O = { cafe: [{ t: 'Coffee', s: '$5, energy up for a few hours', fn: buy(500, 15, [{ need: { energy: 4 } }, { caf: true }], 'Coffee. That is better.') }, { t: 'Breakfast and coffee', s: '$16, fills you up', fn: buy(1600, 35, [{ need: { hunger: -40 } }, { caf: true }], 'Eggs, toast and a flat white.') }, { t: 'Talk to someone', s: 'Meet a local', fn: () => stranger(sp) }],
       bar: [{ t: 'A beer', s: '$8, mood up', fn: buy(800, 30, [{ need: { mood: 6 } }, { need: { energy: -3 } }], 'A cold one.') }, { t: 'Shout the bar a round', s: '$70, people remember it', fn: buy(7000, 30, [{ need: { mood: 10 } }, { rep: { general: 2 } }], 'The bar cheers your name.') }, { t: 'Talk to someone', s: 'Meet a local', fn: () => stranger(sp) }],
       lounge: [{ t: 'A cocktail', s: '$18, mood up', fn: buy(1800, 40, [{ need: { mood: 8 } }], 'Smoky and strong.') }, { t: 'Talk to someone', s: 'Meet a local', fn: () => stranger(sp) }],
       restaurant: [{ t: 'Dinner', s: '$34, a proper meal', fn: buy(3400, 70, [{ need: { hunger: -65 } }, { need: { mood: 8 } }], 'That hit the spot.') }],
@@ -8157,7 +8179,7 @@ window.GAME = (() => {
     if (f.id === 'npc' && f.n.guest) { f.n.open = f.n.metBefore ? null : ['Hey! Great party, right?', 'Hi! Do you live on this floor?', 'Oh hey. Have you tried the punch? Do not.', 'Hi. I think I know you from a lecture?']; return startTalk(f.n); }
     if (f.id === 'npc') { const nm = f.n.name; if (nm === 'Rob' && roomKey() === 'dorm') return robDorm(); if (nm === 'Rob') { if (robWhere() === 'robroom' || f.n.sleep) return toast('Rob is fast asleep.', 2); return talkRob(); } return say(nm, VOICE.forPerson(nm, f.n.L && f.n.L.fem ? 'f' : 'm', 30), { Jess: ({ desk: ['Hey! I am cramming for a pharmacology exam. Do not let me near the couch.', 'Do you know anything about the kidneys? No? Me neither, apparently.', 'Three more chapters. Then sleep. Then three more chapters.'], kitchen: gHour() < 12 ? ['Morning. Do not talk to me until this coffee kicks in.', 'Clinicals today. Wish me luck.'] : ['Rob burned the rice again. We are eating it anyway.', 'Long day on the wards. I could eat this whole pot.'], couch: ['One episode. Then back to study. Probably.', 'Do not tell my study group I am on the couch.'] }[jessWhere()] || ['Hey!']).sort(() => Math.random() - .5)[0], Grace: 'Good morning. Apogee is on thirty two, the lifts are just behind me.', Tom: 'Lanyard on you? Go on through.' }[nm] || 'Hi there.', [{ text: 'See you later', effects: { need: { mood: 1 } } }], f.n.L); }
     if (f.id === 'svc') return useSvc(f.f);
-    if (f.id === 'work') return atWork(f.f); if (f.id === 'coffee') return menu('Office kitchen', 'Free coffee, one of the good things about the job.', [{ t: 'Make a coffee', s: 'Free, energy up', fn: () => { CR.passMinutes(S, 10); need('energy', 10); toast('Strong and bitter.'); closeMenu(); } }]);
+    if (f.id === 'work') return atWork(f.f); if (f.id === 'coffee') return menu('Office kitchen', 'Free coffee, one of the good things about the job.', [{ t: 'Make a coffee', s: 'Free, energy up', fn: () => { CR.passMinutes(S, 10); caffeinate(6); toast('Strong and bitter. That will keep you going.'); closeMenu(); } }]);
     if (f.id === 'sit') { sitDown(f.st); if (f.st.f && f.st.f.t === 'sofa') toast('E to watch TV, or move to get up.', 2.5); return; }
     if (f.id === 'seated') { if (seated.st.f && seated.st.f.t === 'sofa') return useRoom({ id: 'sofa' }); standUp(); return; }
     if (f.id === 'bed') return sleepPanel();
@@ -8165,11 +8187,12 @@ window.GAME = (() => {
     if (f.id === 'fridge') { const I = S.items, o = [];
       if (I.meals) o.push({ t: 'Heat up a meal', s: `20 minutes, fills you up. ${I.meals} left`, fn: () => { I.meals--; CR.passMinutes(S, 20); need('hunger', -45); toast('Leftovers, reheated.'); closeMenu(); } });
       if (I.snacks) o.push({ t: 'Grab a snack', s: `Takes the edge off. ${I.snacks} left`, fn: () => { I.snacks--; CR.passMinutes(S, 5); need('hunger', -15); toast('Better than nothing.', 2); drawMenuAgain(); } });
-      if (I.coffee) o.push({ t: 'Make a coffee', s: `10 minutes, energy up. ${I.coffee} cups left`, fn: () => { I.coffee--; CR.passMinutes(S, 10); need('energy', 10); toast('Fresh coffee.', 2); drawMenuAgain(); } });
+      if (I.coffee) o.push({ t: 'Make a coffee', s: `10 minutes, energy up for a few hours. ${I.coffee} cups left`, fn: () => { I.coffee--; CR.passMinutes(S, 10); caffeinate(7); toast('Fresh coffee.', 2); drawMenuAgain(); } });
+      if ((S.leftovers || 0) > 0 && S.leftDay === Math.floor((S.time - 180) / 1440) && inHours(gHour(), 18, 3)) o.push({ t: 'Leftovers', s: 'From dinner, reheated. 8 minutes', fn: () => { S.leftovers = 0; CR.passMinutes(S, 8); need('hunger', -32); toast('Even better the second time.', 2); closeMenu(); } });
       if (I.edrink) o.push({ t: 'Energy drink', s: `A quick lift. ${I.edrink} left`, fn: () => { I.edrink--; need('energy', 16); need('mood', -2); need('health', -1); toast('Buzzing.', 2); drawMenuAgain(); } });
-      if (!o.length) return toast('The fridge is empty. Order groceries on your phone or laptop, or buy some at a market.');
+      if (!o.length) return toast('Nothing in the fridge. The stove has the pantry basics, or order groceries on your phone.');
       return menu('Fridge', 'What is in there.', o); }
-    if (f.id === 'stove') { if (!S.items.meals) return toast('Nothing to cook with. Order groceries on your phone or laptop.'); return menu('Kitchen', 'Cooking takes longer than reheating but you feel better for it.', [{ t: 'Cook dinner', s: '45 minutes, fills you up, mood up', fn: () => { S.items.meals--; CR.passMinutes(S, 45); need('hunger', -55); need('mood', 6); toast('Not bad at all.'); closeMenu(); } }]); }
+    if (f.id === 'stove') return kitchenMenu('Kitchen', S.items.meals ? 'Cooking from your groceries takes longer, but you feel better for it.' : 'The basics are in the pantry. Order groceries for proper dinners.', S.items.meals ? [{ t: 'Cook dinner', s: `45 min, fills you up, mood up, leftovers for later. ${S.items.meals} left`, fn: () => { S.items.meals--; CR.passMinutes(S, 45); need('hunger', -55); need('mood', 6); S.leftovers = 1; S.leftDay = Math.floor((S.time - 180) / 1440); toast('Not bad at all.'); closeMenu(); } }] : []);
     if (f.id === 'sofa') { const tv = hrs => () => { closeMenu(); ffwd(hrs * 60, { label: 'Watching TV', pose: seated ? null : poseAt(12.75, 9.15, .44, 0, 1), each: m => { need('mood', 7 * m / 60); need('energy', 2 * m / 60); } }); };
       const tvNews = () => { closeMenu(); stepMarket(S, S.time); const L = S.mkt.stories.filter(st => st.t <= S.time).sort((a, b) => b.t - a.t).slice(0, 4), ix = indexOf(S.mkt); CR.passMinutes(S, 30); return menu('Channel 4 News', (mktOpen() ? `The ${IXN} is at ` : `The ${IXN} last closed at `) + ix.toFixed(1) + '.', L.map(st => ({ t: st.head, s: st.body, off: true }))); };
       return menu('Lounge', 'Put your feet up.', [{ t: 'Watch TV for an hour', s: 'Mood up', fn: tv(1) }, { t: 'Watch a movie', s: 'Two and a half hours, mood up more', fn: tv(2.5) }, { t: 'Watch the news', s: 'Half an hour, the day\'s stories and the market', fn: tvNews }].concat(seated ? [{ t: 'Get up', s: '', fn: () => { closeMenu(); standUp(); } }] : [])); }
@@ -8805,6 +8828,7 @@ window.GAME = (() => {
   const go = v => { phoneView.push(v); drawPhone(); }, back = () => { if (phoneView.length > 1) { phoneView.pop(); drawPhone(); } else closePhone(); };
   // what an app shows, shared by the phone and the laptop's windows; bodyOf() is the element it lands in (portraits draw there)
   const calView = { off: 0, sel: null, selMo: null };
+  const ENR = { pick: [] }, needEnrol = () => isCol() && S.col && !S.col.gradDay && !(S.col.classes[colSem() - 1] || []).length;
   // ---------------- Groova, the phone's music app ----------------
   // Six mood playlists, the whole library, and Liked Songs (every song you have hearted). Covers are each release's own artwork.
   const GPL = [['late', 'Late Night', 'After hours sounds for the harbour city.', ['Penthouse Blue', 'Undertow', 'Deeper', 'Take It Back', 'Midnight Signal', 'Ellie (Still Here)', 'Last One Standing']],
@@ -8984,6 +9008,11 @@ window.GAME = (() => {
         + '<p class="phsec">Openings this week</p>' + ((S.jobs || []).filter(j => j.closes > d && !coById(j.co).nohire).sort((a, b) => (coById(a.co).locked ? 1 : 0) - (coById(b.co).locked ? 1 : 0) || jobFit(b) - jobFit(a)).map(j => jobAd(j)).join('') || '<p class="phnote">Nothing this week. New roles are posted on Mondays.</p>')
         + '<p class="phnote">Interviews are at the company’s tower, before or after work. Look smart and arrive on time.</p>' + gigSection()
 ; }
+    else if (app === 'enrol') { title = 'Enrolment'; const sem = colSem(), P2 = ENR.pick;
+      if (!needEnrol()) html = `<p class="phnote">You are enrolled for semester ${sem}: ${(S.col.classes[sem - 1] || []).map(course).join(', ')}.</p>`;
+      else html = `<p class="phnote">Semester ${sem}. Pick three classes. Each has lectures on Mondays at the Lecture Theatre and a final at the end of the semester.</p>`
+        + STATS.map(([k, n]) => `<button class="phrow ${P2.includes(k) ? 'on' : ''}" data-act="enp:${k}"><b>${P2.includes(k) ? '✓ ' : ''}${esc(course(k))}</b><span>Builds ${n.toLowerCase()}, ${Math.floor(stat(k))} now</span></button>`).join('')
+        + `<button class="phbtn" data-act="enok" ${P2.length === 3 ? '' : 'disabled'}>${P2.length === 3 ? 'Enrol in these three' : `${P2.length} of 3 chosen`}</button>`; }
     else if (app === 'study') { title = 'Study';
       html = STATS.map(([k, n]) => { const v = stat(k), capped = v >= STUDY_CAP; return `<div class="phrow" style="cursor:default"><b>${n} <span style="float:right">${Math.floor(v)}</span></b>${capped ? '<span>Past what study can teach. Grows on the job.</span>' : `<div style="display:flex;gap:8px;margin-top:6px"><button class="phbtn" data-act="study:${k}.1">1 hour</button><button class="phbtn" data-act="study:${k}.3">3 hours</button></div>`}</div>`; }).join('')
         + `<p class="phnote">0 is a layman, about 20 a new graduate, 100 a top CEO. Study takes a stat to ${STUDY_CAP}. Past that it grows from work, and every point costs more than the last.</p>`; }
@@ -9032,6 +9061,9 @@ window.GAME = (() => {
     if (k === 'mlike') { const L = liked(), i = +arg, at = L.indexOf(i); if (at < 0) { L.unshift(i); toast('Added to Liked Songs.', 1.6); } else { L.splice(at, 1); toast('Removed from Liked Songs.', 1.6); } }
     if (k === 'gvtab') { phoneView = ['home', arg ? 'music:' + arg : 'music']; return refreshApps(); }
     if (k[0] === 'm') return setTimeout(refreshApps, 80);
+    if (k === 'enp') { const P2 = ENR.pick, i = P2.indexOf(arg); if (i >= 0) P2.splice(i, 1); else if (P2.length < 3) P2.push(arg); return refreshApps(); }
+    if (k === 'enok') { if (ENR.pick.length !== 3 || !needEnrol()) return; const sem = colSem(), C = S.col; C.classes[sem - 1] = ENR.pick.slice(); ENR.pick = [];
+      toast(`Enrolled: ${C.classes[sem - 1].map(course).join(', ')}.`, 5); CR.note(S, `Semester ${sem} classes: ${C.classes[sem - 1].map(course).join(', ')}.`); tutDone('laptop'); weekStart(); return refreshApps(); }
     if (k === 'fit') { closePhone(); if (typeof closeLaptop === 'function') closeLaptop(); FIT = null; return fitRoom('shop', 'clothes'); }
     if (k === 'leave') { bookLeave(+arg); return refreshApps(); }
     if (k === 'unleave') { cancelLeave(+arg); return refreshApps(); }
@@ -9254,7 +9286,7 @@ window.GAME = (() => {
     const draw = () => { menu(`Semester ${sem}: choose your classes`, `Pick three. Each has lectures on Mondays and a final at the end of the semester. ${pick.length} of 3 chosen.`, STATS.map(([k, n]) => ({ t: `${course(k)}${pick.includes(k) ? '  ✓' : ''}`, s: `Builds ${n.toLowerCase()}, ${Math.floor(stat(k))} now`, fn: () => { if (pick.includes(k)) pick.splice(pick.indexOf(k), 1); else if (pick.length < 3) pick.push(k); if (pick.length === 3) { closeMenu(); C.classes[sem - 1] = pick.slice(); toast(`Enrolled: ${pick.map(course).join(', ')}.`, 5); CR.note(S, `Semester ${sem} classes: ${pick.map(course).join(', ')}.`); if (then) then(); return; } draw(); } }))); };
     draw(); }
   // ---------- the Monday lecture ----------
-  function lecture() { const C = S.col, L = C.classes[colSem() - 1]; if (!L.length) return enrol(); const p = CR.parts(S.time), h = p.h + p.mi / 60;
+  function lecture() { const C = S.col, L = C.classes[colSem() - 1]; if (!L.length) return toast('You are not enrolled yet. Choose your classes on your laptop.', 3.5); const p = CR.parts(S.time), h = p.h + p.mi / 60;
     if (EXAMWK[S.week]) return toast('No lectures this week. Exams are in the Great Hall.', 3);
     if (C.att[S.week]) return toast('You have been to a lecture this week.', 2.5);
     if (h < 8 || h >= 20) return toast('The lectures run from 8 am to 8 pm.', 3);
@@ -9286,7 +9318,7 @@ window.GAME = (() => {
     G.hold = false; await say('Invigilator', 'none', `${caught ? `Your ${course(caught)} paper matched a leaked answer sheet. It scores zero. ` : ''}Pens down. Results: ${out.join(', ')}.`, [{ text: 'Hand in the paper' }]); CR.note(S, `Finals, semester ${colSem()}: ${out.join(', ')}.`); setTimeout(postExam, 900); }
   // ---------- the end of the week ----------
   function colBed() { const C = S.col, hasGig = !!S.gig, classes = C.classes[colSem() - 1];
-    if (!classes.length) return enrol();
+    if (!classes.length) return toast('You are not enrolled in any classes. Choose them on your laptop.', 3.5);
     const go = (o) => () => { closeMenu(); endWeek(o); };
     menu('Your bed', `Week ${S.week} of 12. How do you spend the rest of the week?`, [
       { t: 'Take a nap', s: 'Half an hour to four hours. Energy back, the day carries on', fn: () => { closeMenu(); sleepPanel(true); } },
@@ -9306,7 +9338,7 @@ window.GAME = (() => {
     save('auto'); weekStart(); }
   // Monday morning: what is on this week
   function weekStart() { const C = S.col; if (!C.gradDay && !(S.week === 7 && !C.classes[1].length)) colEvWeek(); if (C.gradDay) return toast('Graduation day. The ceremony starts at 11 in the Great Hall. Gowns are at the door.', 8);
-    if (S.week === 7 && !C.classes[1].length) return enrol(weekStart);
+    if (S.week === 7 && !C.classes[1].length) { setTimeout(() => toast('Semester 2 has started. Choose your classes on your laptop.', 6), 0); return; }
     const ex = EXAMWK[S.week];
     let t = ex ? `Finals this morning at 9 in the Great Hall. Preparation: ${prepLine()}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
     if (S.week === RECRUIT[0]) t += ' Graduate recruiting has opened. Firms are taking applications on the Jobs app.'; else if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
@@ -9598,12 +9630,23 @@ window.GAME = (() => {
     sleep: { when: () => S.player.needs.energy < 35 || CR.parts(S.time).h >= 22, rob: 'You look wrecked. Go to bed, the week is not going anywhere.', text: 'Do not stay out all night. Your bed misses you. I do not, but your bed does.', key: 'Sleeping in your bed ends the week' } };
   function tutShow() { const b = $('tut'); if (b) b.hidden = true; }
   function tutTick() { if (S && dormDoor) dormDoor.sub = S.mode === 'college' ? 'Your room with Rob' : 'Residents only'; const C = S && S.col; if (!C || C.tut == null || !isCol() || G.hold || FF || fading || !$('modal').hidden || !$('dlg').hidden) return; C.tips = C.tips || {};
+    if (walkTick(C)) return;
     if (C.tipAt && S.time - C.tipAt < 25) return;
     for (const [k, T] of Object.entries(TIPS)) { if (C.tips[k]) continue; let ok = false; try { ok = T.when(); } catch (e) { } if (!ok) continue;
       C.tips[k] = 'shown'; C.tipAt = S.time; const inDorm = roomKey() === 'dorm';
       if (inDorm) say('Rob', VOICES.rob, T.rob, [{ text: 'Got it.' }]).then(() => toast(T.key, 4)); else toast(`Rob: ${T.text || T.rob}  ·  ${T.key}`, 7); return; } }
   function tutRob() { }
-  function tutDone(k) { const C = S && S.col; if (!C) return; C.tips = C.tips || {}; C.tips[k] = 'done'; }
+  // Rob's walkthrough of the first morning, in order: eat, then enrol on the laptop, then a text from his own number.
+  // Each step waits for the one before it and for any menu to close; skipping ahead (enrolling before eating) is fine.
+  function walkTick(C) { const w = C.walk; if (!w || w === 'done') return false; const inDorm = roomKey() === 'dorm', enrolled = C.classes[0].length > 0;
+    if (w === 'eat' && enrolled) { C.walk = 'text'; C.walkT = S.time; return false; }
+    if (w === 'laptop' && enrolled) { C.walk = 'text'; C.walkT = S.time; return false; }
+    if (w === 'ate' && inDorm) { C.walk = 'laptop'; say('Rob', VOICES.rob, 'Better? You have colour in your face again. Right. Laptop is on your desk. Enrol before the good classes fill up. I already did. Basket weaving.', [{ text: 'On it.' }], robLook(), 'happy').then(() => toast('Walk up to your desk and press E', 5)); return true; }
+    if (w === 'text' && (!inDorm || S.time - (C.walkT || S.time) >= 20)) { C.walk = 'done';
+      S.msgs.unshift({ cid: 'rob', me: false, t: S.time, text: 'This is my number by the way. Save it. Text me if you get lost, campus is a maze and half the signs are wrong. Lectures are at the Lecture Theatre, any time Monday.' });
+      phoneBadge(); toast('New message from Rob. P opens your phone', 6); return true; }
+    return false; }
+  function tutDone(k) { const C = S && S.col; if (!C) return; C.tips = C.tips || {}; C.tips[k] = 'done'; if (k === 'eat' && C.walk === 'eat') C.walk = 'ate'; }
   // the furniture you use at college
   // the lounge at the Student Hub: an hour with whoever is around. Sometimes you leave with a new number
   function hubHang() { const p = CR.parts(S.time);
@@ -9616,12 +9659,13 @@ window.GAME = (() => {
     if (k === 'bed') { if (!isCol()) return toast('Not your room any more.', 2); tutDone('sleep'); return colBed(); }
     if (k === 'desk') { tutDone('laptop'); return openLaptop(); }
     if (k === 'ward') return fitRoom('wardrobe', 'clothes');
-    if (k === 'cook') return menu('Kitchenette', 'Two burners, one pan, and someone else’s dishes.', [{ t: 'Pasta and sauce', s: '$3, 25 minutes, fills you up', fn: () => { buy(300, 25, { need: { hunger: -40 } }, 'Pasta and sauce.')(); tutDone('eat'); } }, { t: 'Instant noodles', s: '$1, 5 minutes', fn: () => { buy(100, 5, { need: { hunger: -18 } }, 'Instant noodles.')(); tutDone('eat'); } }]); }
+    if (k === 'cook') return kitchenMenu('Kitchenette', 'Two burners, one pan, and someone else’s dishes.'); }
   function startAtDorm() { if (!dormDoor) return startAtHome(); const pk = kerbPark(dormDoor.x, dormDoor.y); Object.assign(PCAR, pk, { speed: 0 }); player.x = dormDoor.x; player.y = dormDoor.y; cx = player.x; cy = player.y; goIn('dorm', dormDoor, 2.2, 2.6); INSIDE.name = dormDoor.name; crowd(); }
   // the first morning: Rob, then enrolment, then the basics
   function collegeIntro() { const t0 = performance.now(); const go = () => { if (!window.PORTRAITS_READY && performance.now() - t0 < 8000) return setTimeout(go, 100);
-      say('Rob', VOICES.rob, `${S.player.name || 'Alex'}! Final year, roomie. Last semester we said we would be organized. How are we feeling about that?`, [{ text: 'Optimistic.', effects: { rel: { rob: 2 } }, reply: 'Love it. Enroll before the good classes fill up. I already did. Basket weaving.' }], robLook(), 'happy')
-        .then(() => enrol(() => { S.col.tut = 0; S.col.t0 = S.time; weekStart(); })); };
+      const C = S.col; C.tut = 0; C.t0 = S.time; C.walk = 'eat'; C.tips = Object.assign(C.tips || {}, { eat: 'walk', laptop: 'walk', phone: 'walk' });
+      say('Rob', VOICES.rob, `${S.player.name || 'Alex'}! Final year, roomie. Last semester we said we would be organized. How are we feeling about that?`, [{ text: 'Optimistic.', effects: { rel: { rob: 2 } }, reply: 'Love it. Also, no offence, but you look starving. The kitchenette is down the end. Eat something before you even think about classes.' }], robLook(), 'happy')
+        .then(() => toast('The stove in the kitchenette. Walk up to it and press E', 6)); };
     setTimeout(go, 600); }
   // the preview: your look with one thing changed
   function previewLook(ch) { const L = JSON.parse(JSON.stringify(player.L)); L.pr = null;
@@ -9760,7 +9804,7 @@ window.GAME = (() => {
     if (f.sk === 'thbar') return menu('Theatre bar', 'Order your interval drinks before the show.', [{ t: 'A glass of champagne', s: '$16', fn: buy(1600, 10, { need: { mood: 5 } }, 'Bubbles under the chandelier.') }, { t: 'Gin and tonic', s: '$12', fn: buy(1200, 10, { need: { mood: 4 } }, 'Waiting on the table when the bell goes.') }]);
     if (f.sk === 'cinema') return menu('Tickets', 'Screen one tonight. Recliners at the back.', [{ t: 'The Last Orbit, standard', s: '$15, two hours, mood up', fn: buy(1500, 125, [{ need: { mood: 12 } }, { need: { energy: -4 } }], 'Big ships, a bigger score and an ending that lands.') }, { t: 'The Last Orbit, premium recliner', s: '$24, two hours, mood up', fn: buy(2400, 125, [{ need: { mood: 15 } }, { need: { energy: 2 } }], 'You put your feet up and the universe ends beautifully.') }, { t: 'Winter in the City', s: '$15, under two hours', fn: buy(1500, 110, [{ need: { mood: 10 } }, { need: { energy: -3 } }], 'Snow, a missed train and a happy ending. The couple behind you cried.') }]);
     if (f.sk === 'cinesnack') return menu('Snack bar', 'Popcorn, nachos and a wall of candy.', [{ t: 'Popcorn and a soda', s: '$9', fn: buy(900, 5, { need: { hunger: -15, mood: 2 } }, 'Butter on everything.') }, { t: 'Nachos', s: '$8', fn: buy(800, 5, { need: { hunger: -18 } }, 'The cheese is a colour not found in nature.') }]);
-    if (f.sk === 'hubcoffee') return menu('Coffee bar', 'A chalkboard of drinks nobody can pronounce.', [{ t: 'Flat white', s: '$4, a lift', fn: buy(400, 8, { need: { energy: 10 } }, 'Strong enough to get you through the afternoon.') }, { t: 'Iced latte and a cookie', s: '$6', fn: buy(600, 12, { need: { energy: 8, hunger: -8, mood: 2 } }, 'Sugar and caffeine. The student diet.') }]);
+    if (f.sk === 'hubcoffee') return menu('Coffee bar', 'A chalkboard of drinks nobody can pronounce.', [{ t: 'Flat white', s: '$4, energy up for a few hours', fn: buy(400, 8, { caf: true }, 'Strong enough to get you through the afternoon.') }, { t: 'Iced latte and a cookie', s: '$6', fn: buy(600, 12, [{ need: { hunger: -8, mood: 2 } }, { caf: true }], 'Sugar and caffeine. The student diet.') }]);
     if (f.sk === 'hang') return hubHang();
     if (f.sk === 'hall') return menu('Servery', 'Trays, steam and a long queue.', [{ t: 'A hot plate', s: '$9, fills you up', fn: buy(900, 25, { need: { hunger: -40 } }, 'Roast, potatoes and too much gravy.') }, { t: 'Tea and a muffin', s: '$4', fn: buy(400, 10, [{ need: { hunger: -10 } }, { need: { energy: 4 } }], 'Tea and a muffin.') }]);
     if (f.sk === 'nurse') return toast('The nurses are flat out. Reception and triage can help you.', 3);
@@ -9826,15 +9870,15 @@ window.GAME = (() => {
   // On your desk at home. A desktop of icons; each opens a window you can move, stack and close. The same apps as the phone,
   // plus study, cash and work email. The clock stops while it is open, as with the phone.
   let laptopOpen = false, wins = [], winZ = 1, winSeq = 0;
-  const LAPAPPS = [...APPS.filter(a => a[0] !== 'maps' && a[0] !== 'taxi'), ['work', 'Portal', '#4f7fa8', 'M3 6h18v12H3zm0 0l9 7 9-7'], ['study', 'Study', '#7a6fc4', 'M3 7l9-4 9 4-9 4zm4 2v5c0 1.5 2.5 3 5 3s5-1.5 5-3V9'], ['cash', 'Withdraw cash', '#4f9a7a', 'M3 7h18v10H3zm9 2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z']];
-  function openLaptop() { if (FF || fading) return; laptopOpen = true; G.hold = true; $('laptop').hidden = false; if (!wins.length) openWin('home'); else drawLaptop(); }
+  const LAPAPPS = [...APPS.filter(a => a[0] !== 'maps' && a[0] !== 'taxi'), ['work', 'Portal', '#4f7fa8', 'M3 6h18v12H3zm0 0l9 7 9-7'], ['study', 'Study', '#7a6fc4', 'M3 7l9-4 9 4-9 4zm4 2v5c0 1.5 2.5 3 5 3s5-1.5 5-3V9'], ['enrol', 'Enrolment', '#c9744a', 'M6 3h12v18H6zm3 5l2 2 4-4m-6 8h6'], ['cash', 'Withdraw cash', '#4f9a7a', 'M3 7h18v10H3zm9 2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z']];
+  function openLaptop() { if (FF || fading) return; laptopOpen = true; G.hold = true; $('laptop').hidden = false; if (needEnrol()) openWin('enrol'); else if (!wins.length) openWin('home'); else drawLaptop(); }
   function closeLaptop() { if (!laptopOpen) return; laptopOpen = false; $('laptop').hidden = true; G.hold = !!(modalOpen || dlgOpen || fading || FF || phoneOpen); phoneBadge(); }
   function openWin(app) { if (app === 'home') { drawLaptop(); return; } const ex = wins.find(w => w.stack[0] === app); if (ex) { ex.z = ++winZ; drawLaptop(); return; }
     const scr = $('lapscr').getBoundingClientRect(), n = wins.length, big = app === 'news', w = Math.min(big ? 820 : 420, scr.width - 40), h = Math.min(big ? 560 : 460, scr.height - 70);
     wins.push({ id: ++winSeq, stack: [app], x: Math.min(big ? 110 : 150 + n * 28, Math.max(10, scr.width - w - 10)), y: Math.min(20 + n * 26, Math.max(10, scr.height - h - 50)), w, h, z: ++winZ }); drawLaptop(); }
   function drawLaptop() { if (!laptopOpen) return; const p = CR.parts(S.time), D = $('lapdesk');
     const EC = S.player.job.co && coById(S.player.job.co), pu = EC ? (S.mail || []).filter(m => m.emp === EC.id && !m.read).length : 0;
-    D.innerHTML = `<div class="lapicons">${LAPAPPS.filter(a => a[0] !== 'work' || EC).map(([k, n, c, d]) => k === 'work' ? `<button data-open="work"><i style="background:${logoKey(EC) ? `url(logos/${logoKey(EC)}_i.webp) center/cover` : EC.col}">${logoKey(EC) ? '' : `<b style="color:#fff;font:700 22px/1 system-ui">${esc(EC.name[0])}</b>`}${pu ? `<em>${pu}</em>` : ''}</i><span>${esc(EC.name.split(' ')[0])} portal</span></button>` : `<button data-open="${k}"><i style="background:${k === 'music' ? 'url(groova/icon.webp) center/cover' : c}">${k === 'music' ? '' : `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`}${k === 'messages' && unread() ? `<em>${unread()}</em>` : ''}</i><span>${n}</span></button>`).join('')}</div>` +
+    D.innerHTML = `<div class="lapicons">${LAPAPPS.filter(a => (a[0] !== 'work' || EC) && (a[0] !== 'enrol' || isCol())).map(([k, n, c, d]) => k === 'work' ? `<button data-open="work"><i style="background:${logoKey(EC) ? `url(logos/${logoKey(EC)}_i.webp) center/cover` : EC.col}">${logoKey(EC) ? '' : `<b style="color:#fff;font:700 22px/1 system-ui">${esc(EC.name[0])}</b>`}${pu ? `<em>${pu}</em>` : ''}</i><span>${esc(EC.name.split(' ')[0])} portal</span></button>` : `<button data-open="${k}"><i style="background:${k === 'music' ? 'url(groova/icon.webp) center/cover' : c}">${k === 'music' ? '' : `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`}${k === 'messages' && unread() ? `<em>${unread()}</em>` : ''}</i><span>${n}</span></button>`).join('')}</div>` +
       wins.slice().sort((a, b) => a.z - b.z).map(w => { const v = w.stack[w.stack.length - 1], V = appView(v, () => D.querySelector(`[data-win="${w.id}"] .lwbody`)) || { title: 'Gone', html: '<p class="phnote">Nothing here any more.</p>' }, A = LAPAPPS.find(a => a[0] === w.stack[0]);
         return `<section class="lwin" data-win="${w.id}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;z-index:${w.z}"><header>${w.stack.length > 1 ? '<button data-wback>‹</button>' : ''}<b>${esc(V.title || (A ? A[1] : ''))}</b><button data-wclose aria-label="Close window">✕</button></header><div class="lwbody">${V.html}</div></section>`; }).join('');
     $('lapbar').innerHTML = `<button id="lapOff">Shut lid</button>${wins.slice().sort((a, b) => a.id - b.id).map(w => { const A = LAPAPPS.find(a => a[0] === w.stack[0]); return `<button data-front="${w.id}" class="${w.z === winZ ? 'on' : ''}">${esc(A ? A[1] : w.stack[0])}</button>`; }).join('')}<span>${CR.fmtDate(S.time)} · ${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}</span>`;
