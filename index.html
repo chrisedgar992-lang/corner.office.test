@@ -8197,9 +8197,22 @@ window.GAME = (() => {
     const stereoOn = () => S && S.stereo.on && roomKey() === 'house';
     const partyRoom = () => { const r = roomKey(); return r === 'dormparty' || r === 'myparty'; };
     // inside a venue its music plays the whole time you are there, not only while a menu is open
-    const insideVK = () => INSIDE && savedOut && savedOut.door && savedOut.door.k === 'venue' ? savedOut.door.vk : null;
+    const insideVK = () => { const d = INSIDE && savedOut && savedOut.door; if (!d) return null; if (d.k === 'venue') return d.vk; if (d.k === 'store') return d.sk === 'gym' ? 'gym' : 'shop'; if (d.k === 'place' && d.to === 'hub') return 'hub'; return null; };
     const curVK = () => venueK || insideVK() || (partyRoom() ? 'party' : null);
-    const VTAG = { restaurant: 'lounge', takeout: 'cafe', party: 'club' }, VVOL = { cafe: .16, restaurant: .16, takeout: .14, lounge: .22, bar: .32, club: .62, party: .55 };
+    // Background music: instrumental beds written for each kind of place, kept quiet under the room. They live in music/bg and only
+    // play once the files exist; until then each place falls back to the featured songs that suit it.
+    const BG = [
+      ['cafe', 'Morning Pour', 'cafe-morning-pour'], ['cafe', 'Window Seat', 'cafe-window-seat'], ['cafe', 'Oat Milk Sunday', 'cafe-oat-milk-sunday'],
+      ['bar', 'Last Orders', 'bar-last-orders'], ['bar', 'Neon Tap', 'bar-neon-tap'], ['bar', 'Sticky Floor Blues', 'bar-sticky-floor-blues'],
+      ['club', 'Strobe Theory', 'club-strobe-theory'], ['club', 'Low End Society', 'club-low-end-society'], ['club', 'After Hours Loop', 'club-after-hours-loop'],
+      ['lounge', 'Velvet Hour', 'lounge-velvet-hour'], ['lounge', 'Smoke and Brass', 'lounge-smoke-and-brass'],
+      ['restaurant', 'Table for Two', 'restaurant-table-for-two'], ['restaurant', 'Candle and Linen', 'restaurant-candle-and-linen'],
+      ['takeout', 'Late Slice', 'takeout-late-slice'], ['gym', 'Rep It Out', 'gym-rep-it-out'], ['gym', 'Second Wind', 'gym-second-wind'],
+      ['shop', 'Aisle Seven', 'shop-aisle-seven'], ['shop', 'Price Check', 'shop-price-check'], ['hub', 'Common Room', 'hub-common-room']
+    ].map(([tag, t, f]) => ({ a: 'In house', t, src: 'music/bg/' + f + '.mp3', v: [tag], bg: true, ok: false }));
+    // check which background files are actually there, quietly, so missing ones are never picked
+    for (const T of BG) { const a = new Audio(); a.preload = 'metadata'; a.addEventListener('loadedmetadata', () => { T.ok = true; }); a.addEventListener('error', () => { T.ok = false; }); a.src = T.src; }
+    const VTAG = { restaurant: 'lounge', takeout: 'cafe', party: 'club', gym: 'club', shop: 'cafe', hub: 'cafe' }, VVOL = { cafe: .16, restaurant: .16, takeout: .14, lounge: .22, bar: .32, club: .62, party: .55, gym: .3, shop: .1, hub: .13 };
     let playingVK = null;
     const want = () => Q.phone.on && !driving ? 'phone' : driving ? (Q.radio.on ? 'radio' : 'radio-off') : curVK() ? 'venue' : stereoOn() ? 'stereo' : null;
     const base = { phone: .7, radio: .8, venue: .45, stereo: .6 };
@@ -8214,12 +8227,15 @@ window.GAME = (() => {
       if (part) el.addEventListener('loadedmetadata', function f() { el.removeEventListener('loadedmetadata', f); if (src === 'radio' && el.duration) el.currentTime = Math.random() * el.duration * .6; }); // tune in part way through, like a real station
       const pr = el.play(); if (pr) pr.catch(() => { }); show(); }
     const fromQ = (k, part) => { const q = Q[k]; play(TRACKS[q.order[q.idx % q.order.length]], part); };
-    const pickVenue = () => { const vk = curVK(); playingVK = vk; const L = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club')); if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
+    // in a venue: mostly the background bed written for that kind of place, now and then one of the featured songs that suits it
+    const pickVenue = () => { const vk = curVK(); playingVK = vk; const bg = BG.filter(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk) && T !== cur), songs = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club') && T !== cur);
+      const songsOk = !['shop', 'hub', 'restaurant'].includes(vk) || !bg.length, L = bg.length && (Math.random() < .75 || !songsOk || !songs.length) ? bg : songs.length ? songs : bg;
+      if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
     function sync(force) { const w = want(); if (w === src && !force && !(w === 'venue' && curVK() !== playingVK)) { show(); level(); return; } src = w;
       if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
     function level() { let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
     // songs live in a music folder, but if they were uploaded loose beside the page, play them from there instead
-    el.addEventListener('error', () => { const s2 = el.getAttribute('src') || ''; if (s2.startsWith('music/')) { for (const T of TRACKS) T.src = T.src.replace(/^music\//, ''); el.src = s2.slice(6); const pr = el.play(); if (pr) pr.catch(() => { }); } });
+    el.addEventListener('error', () => { const s2 = el.getAttribute('src') || ''; if (s2.startsWith('music/bg/')) { const T = BG.find(q => q.src === s2); if (T) T.ok = false; if (src === 'venue') pickVenue(); return; } if (s2.startsWith('music/')) { for (const T of TRACKS) T.src = T.src.replace(/^music\//, ''); el.src = s2.slice(6); const pr = el.play(); if (pr) pr.catch(() => { }); } });
     el.addEventListener('ended', () => { if (src === 'venue') return pickVenue(); if (Q[src]) { Q[src].idx = (Q[src].idx + 1) % TRACKS.length; fromQ(src); } });
     const step = (k, d) => { const q = Q[k]; q.idx = (q.idx + d + TRACKS.length) % TRACKS.length; if (src === k) fromQ(k); else sync(); };
     return {
