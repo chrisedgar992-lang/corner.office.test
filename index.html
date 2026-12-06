@@ -6188,8 +6188,12 @@ function updateMusic() {
 
 // ---------- indoors ----------
 const LIFT = { id: 4242, g: 'jazz', x: 0, y: 0, nx: 0, ny: 1, name: 'Lobby' };
+// the placeholder bed for venue interiors: the same song generator as the music that spills out of venue doors, played clean
+const BED = { id: 5151, g: 'jazz', x: 0, y: 0, nx: 0, ny: 1, name: 'Bed', vol: 0, on: false };
+function bedSet(g, vol) { if (!g) { BED.on = false; if (BED.node) stopVenue(BED); return; } if (BED.node && BED.g !== g) stopVenue(BED); BED.g = g; BED.vol = vol; BED.on = true; }
 function updateIndoors() {
-  const office = INSIDE && INSIDE.ox !== 20000;
+  const office = INSIDE && ['office', 'lobby'].includes(Object.keys(INTERIORS).find(k => INTERIORS[k] === INSIDE));
+  if (BED.on && INSIDE) { if (!BED.node) startVenue(BED); scheduleVenue(BED); ramp(BED.node.lp.frequency, BED.g === 'club' ? 9000 : 6000, .2); ramp(BED.node.g.gain, BED.vol * 1.6, .3); } else if (BED.node) stopVenue(BED);
   if (office) { if (!LIFT.node) { startVenue(LIFT); LIFT.node.pan.disconnect(); LIFT.node.pan.connect(au.room); } scheduleVenue(LIFT); ramp(LIFT.node.lp.frequency, 2600, .2); ramp(LIFT.node.g.gain, .28, .3); }
   else if (LIFT.node) { const n = LIFT.node; ramp(n.g.gain, 0, .3); setTimeout(() => { try { n.pan.disconnect(); } catch (e) { } }, 1500); LIFT.node = null; }
   if (!au.roomTone) { au.roomTone = gainN(0); chain(loopSrc(au.pink), filt('lowpass', 260), au.roomTone, au.room); const o = AC.createOscillator(); o.frequency.value = 100; au.hum2 = gainN(0); chain(o, au.hum2, au.room); o.start(); }
@@ -8159,15 +8163,16 @@ window.GAME = (() => {
   // Sleep for as long as you choose, half an hour to twelve hours. Every hour asleep restores 12 energy and adds 2 hunger,
   // so seven to eight hours from tired gets you to full, and you can cut a night short to be up early.
   const study = (k, hrs) => () => { closeMenu(); if (stat(k) >= STUDY_CAP && S.mode !== 'college') return toast(`${STATN[k]} is past what books can teach. It grows on the job now.`, 3); const dk = INSIDE && INSIDE.furn.find(f => f.ck === 'desk'), sp = dk ? [dk.x, dk.y + .55] : [10.6, 1.0]; ffwd(hrs * 60, { label: `Studying ${STATN[k].toLowerCase()}`, pose: poseAt(sp[0], sp[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * (1 + (S.owned.lamp ? .12 : 0) + (S.owned.monitor ? .15 : 0)), true); need('energy', -4 * m / 60); } }); };
-  function sleepPanel() {
-    modalOpen = true; G.hold = true; const N = S.player.needs, P2 = $('panel'); let hrs = clampv(Math.round((100 - N.energy) / 12 * 2) / 2, 1, 9);
-    { const h = gHour(); if (h >= 18 || h < 4) { const to7 = ((7 - h) + 24) % 24; hrs = clampv(Math.round(to7 * 2) / 2, .5, 12); } }
-    P2.innerHTML = `<h2>Your bed</h2><p class="sub2">How long do you want to sleep?</p><input type="range" id="slp" min=".5" max="12" step=".5" value="${hrs}" style="width:100%;accent-color:var(--acc)"><div class="kv" id="slpInfo"></div><div class="row"><button id="slpGo">Sleep</button><button id="slpNo">Cancel</button></div><p class="sub2">The game saves when you wake. Each hour asleep restores 12 energy.</p>`;
+  // the same slider for a full night or a nap: a nap is capped at four hours and never ends the week at college
+  function sleepPanel(nap) {
+    modalOpen = true; G.hold = true; const N = S.player.needs, P2 = $('panel'), maxH = nap ? 4 : 12; let hrs = nap ? 1 : clampv(Math.round((100 - N.energy) / 12 * 2) / 2, 1, 9);
+    if (!nap) { const h = gHour(); if (h >= 18 || h < 4) { const to7 = ((7 - h) + 24) % 24; hrs = clampv(Math.round(to7 * 2) / 2, .5, 12); } }
+    P2.innerHTML = `<h2>${nap ? 'A nap' : 'Your bed'}</h2><p class="sub2">${nap ? 'How long do you want to nap?' : 'How long do you want to sleep?'}</p><input type="range" id="slp" min=".5" max="${maxH}" step=".5" value="${hrs}" style="width:100%;accent-color:var(--acc)"><div class="kv" id="slpInfo"></div><div class="row"><button id="slpGo">Sleep</button><button id="slpNo">Cancel</button></div><p class="sub2">The game saves when you wake. Each hour asleep restores 12 energy.</p>`;
     const show = () => { const v = +$('slp').value, t = S.time + v * 60, e = Math.min(100, N.energy + v * 12), p = CR.parts(t);
       $('slpInfo').innerHTML = `<span>Sleep for</span><b>${v % 1 ? Math.floor(v) + ' h 30 min' : v + ' h'}</b><span>Wake at</span><b>${CR.fmtTime(t)} ${CR.fmtDate(t)}</b><span>Energy</span><b>${Math.round(N.energy)} to ${Math.round(e)}</b><span>Hunger</span><b>${Math.round(N.hunger)} to ${Math.round(Math.min(100, N.hunger + v * 2))}</b>`; };
     $('slp').oninput = show; show();
     $('slpNo').onclick = closeMenu;
-    $('slpGo').onclick = async () => { const v = +$('slp').value; closeMenu(); await ffwd(Math.round(v * 60), { label: 'Asleep', flags: { asleep: true }, pose: poseSleep, dim: true }); if (S.owned.pillow) need('energy', v * 1.5); if (S.owned.plant) need('mood', 2); save('auto'); toast(`${v >= 6 ? 'Good morning.' : 'You get up.'} ${CR.fmtTime(S.time)}, ${CR.fmtDate(S.time)}. Saved.`, 4); };
+    $('slpGo').onclick = async () => { const v = +$('slp').value; closeMenu(); await ffwd(Math.round(v * 60), { label: 'Asleep', flags: { asleep: true }, pose: poseSleep, dim: true }); if (S.owned.pillow) need('energy', v * 1.5); if (S.owned.plant) need('mood', 2); save('auto'); toast(`${nap ? 'You wake up from your nap.' : v >= 6 ? 'Good morning.' : 'You get up.'} ${CR.fmtTime(S.time)}, ${CR.fmtDate(S.time)}. Saved.`, 4); };
     $('modal').hidden = false; menu.keys = null; setTimeout(() => $('slp').focus(), 50);
   }
 
@@ -8228,12 +8233,19 @@ window.GAME = (() => {
       const pr = el.play(); if (pr) pr.catch(() => { }); show(); }
     const fromQ = (k, part) => { const q = Q[k]; play(TRACKS[q.order[q.idx % q.order.length]], part); };
     // in a venue: mostly the background bed written for that kind of place, now and then one of the featured songs that suits it
-    const pickVenue = () => { const vk = curVK(); playingVK = vk; const bg = BG.filter(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk) && T !== cur), songs = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club') && T !== cur);
+    // until the background beds are recorded, a coded placeholder bed plays in their place, in a style that suits the room
+    const BEDG = { cafe: 'jazz', restaurant: 'jazz', lounge: 'jazz', shop: 'jazz', bar: 'rock', takeout: 'rock', hub: 'rock', club: 'club', party: 'club', gym: 'club' };
+    let bedT = null;
+    const bedOff = () => { clearTimeout(bedT); bedT = null; if (window.bedSet) bedSet(null); };
+    const playBed = vk => { el.pause(); const g = BEDG[vk] || 'jazz'; cur = { t: { jazz: 'Coffee house trio', rock: 'House band', club: 'Resident DJ' }[g], a: 'Placeholder bed', bed: true }; bedSet(g, (VVOL[vk] ?? .3) * gain * AU.vol.music / .75);
+      clearTimeout(bedT); bedT = setTimeout(() => { if (src === 'venue') pickVenue(); }, (90 + Math.random() * 90) * 1000); show(); };
+    const pickVenue = () => { const vk = curVK(); playingVK = vk; bedOff();
+      if (!BG.some(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk)) && window.bedSet && (Math.random() < .75 || !TRACKS.some(T => T.v.includes(VTAG[vk] || vk)) || (cur && !cur.bed))) return playBed(vk); const bg = BG.filter(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk) && T !== cur), songs = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club') && T !== cur);
       const songsOk = !['shop', 'hub', 'restaurant'].includes(vk) || !bg.length, L = bg.length && (Math.random() < .75 || !songsOk || !songs.length) ? bg : songs.length ? songs : bg;
       if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
     function sync(force) { const w = want(); if (w === src && !force && !(w === 'venue' && curVK() !== playingVK)) { show(); level(); return; } src = w;
-      if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
-    function level() { let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
+      if (w !== 'venue') bedOff(); if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
+    function level() { if (cur && cur.bed && window.bedSet) bedSet(BEDG[curVK()] || 'jazz', (VVOL[curVK()] ?? .3) * gain * AU.vol.music / .75); let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
     // songs live in a music folder, but if they were uploaded loose beside the page, play them from there instead
     el.addEventListener('error', () => { const s2 = el.getAttribute('src') || ''; if (s2.startsWith('music/bg/')) { const T = BG.find(q => q.src === s2); if (T) T.ok = false; if (src === 'venue') pickVenue(); return; } if (s2.startsWith('music/')) { for (const T of TRACKS) T.src = T.src.replace(/^music\//, ''); el.src = s2.slice(6); const pr = el.play(); if (pr) pr.catch(() => { }); } });
     el.addEventListener('ended', () => { if (src === 'venue') return pickVenue(); if (Q[src]) { Q[src].idx = (Q[src].idx + 1) % TRACKS.length; fromQ(src); } });
@@ -9201,6 +9213,7 @@ window.GAME = (() => {
     if (!classes.length) return enrol();
     const go = (o) => () => { closeMenu(); endWeek(o); };
     menu('Your bed', `Week ${S.week} of 12. How do you spend the rest of the week?`, [
+      { t: 'Take a nap', s: 'Half an hour to four hours. Energy back, the day carries on', fn: () => { closeMenu(); sleepPanel(true); } },
       { t: 'Study hard', s: 'Every class and evenings in the library. The most learning, mood down', fn: go({ hrs: 7, mood: -8, prep: 18 }) },
       { t: 'Keep a balance', s: 'Classes, some study, a night out', fn: go({ hrs: 4, mood: 2, prep: 9 }) },
       { t: 'Make the most of college', s: 'Parties, games and late nights with Rob. Mood up, less learning', fn: go({ hrs: 1.5, mood: 10, rob: 4, prep: 2 }) },
@@ -9987,7 +10000,7 @@ window.GAME = (() => {
   function introSay() { setTimeout(() => say('Rob', VOICES.rob, S.player.job.co ? `Welcome home, roomie! Your room is the big one at the back, past the kitchen. Big first day at ${empName()} tomorrow, huh?` : 'Welcome home, roomie! Your room is the big one at the back, past the kitchen. No job yet? Me neither. The Jobs app on your phone, that is where it starts.', [S.player.job.co ? { text: 'Nine o clock sharp. Wish me luck.', effects: { rel: { rob: 3 } }, reply: 'You will smash it. Get an early night tonight, I will keep the music down. Probably.' } : { text: 'Job hunting starts tomorrow.', effects: { rel: { rob: 3 } }, reply: 'That is the spirit. I will start the day after.' }], robLook(), 'happy'), 0); }
 
   // ---------------- start ----------------
-  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
+  const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, colBed, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
   setTimeout(showTitle, 0);
   return G;
 })();
