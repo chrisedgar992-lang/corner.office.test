@@ -8239,10 +8239,9 @@ window.GAME = (() => {
     const bedOff = () => { clearTimeout(bedT); bedT = null; if (window.bedSet) bedSet(null); };
     const playBed = vk => { el.pause(); const g = BEDG[vk] || 'jazz'; cur = { t: { jazz: 'Coffee house trio', rock: 'House band', club: 'Resident DJ' }[g], a: 'Placeholder bed', bed: true }; bedSet(g, (VVOL[vk] ?? .3) * gain * AU.vol.music / .75);
       clearTimeout(bedT); bedT = setTimeout(() => { if (src === 'venue') pickVenue(); }, (90 + Math.random() * 90) * 1000); show(); };
-    const pickVenue = () => { const vk = curVK(); playingVK = vk; bedOff();
-      if (!BG.some(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk)) && window.bedSet && (Math.random() < .75 || !TRACKS.some(T => T.v.includes(VTAG[vk] || vk)) || (cur && !cur.bed))) return playBed(vk); const bg = BG.filter(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk) && T !== cur), songs = TRACKS.filter(T => T.v.includes(VTAG[vk] || vk || 'club') && T !== cur);
-      const songsOk = !['shop', 'hub', 'restaurant'].includes(vk) || !bg.length, L = bg.length && (Math.random() < .75 || !songsOk || !songs.length) ? bg : songs.length ? songs : bg;
-      if (L.length) play(L[Math.floor(Math.random() * L.length)]); else { el.pause(); cur = null; show(); } };
+    // venues play their recorded background beds once they exist, and the coded placeholder bed until then; never the featured songs
+    const pickVenue = () => { const vk = curVK(); playingVK = vk; bedOff(); const bg = BG.filter(T => T.ok && T.v.includes(vk === 'party' ? 'club' : vk) && T !== cur);
+      if (bg.length) return play(bg[Math.floor(Math.random() * bg.length)]); if (window.bedSet) return playBed(vk); el.pause(); cur = null; show(); };
     function sync(force) { const w = want(); if (w === src && !force && !(w === 'venue' && curVK() !== playingVK)) { show(); level(); return; } src = w;
       if (w !== 'venue') bedOff(); if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
     function level() { if (cur && cur.bed && window.bedSet) bedSet(BEDG[curVK()] || 'jazz', (VVOL[curVK()] ?? .3) * gain * AU.vol.music / .75); let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
