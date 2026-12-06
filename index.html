@@ -5139,6 +5139,239 @@ function buildShareHouse(ox, oy) {
   I.npcs.push(roomNPC(I, 'Rob', 'casual', { fem: false, hair: 'bob', hairC: [86, 56, 38], skin: SKIN[1], top: [222, 214, 200], beard: 'beard', set: 'rob' }, null, 'Roommate. On a career break, going on two years.', { sit: { x: 12.0, y: 9.15, z: .44, hx: 0, hy: 1 } }));
   return I;
 }
+// ---------- homes: floor plans by type and tier ----------
+// Every home type has its own price tiers, and every tier its own three floor plans. A plan is a stack of bands from the back of the
+// home (north) to the street (south). Rooms in a band run the full height of the band. Open rooms (living, kitchen, dining, entry,
+// hall, a studio's sleeping area) join their open neighbours with wide openings; private rooms (bedrooms, bathrooms, laundry,
+// study, media room, gym) get one door, to a hall if they touch one. An ensuite or walk-in robe opens only into its bedroom.
+// The front door is on the street wall of the best open room in the last band. Furniture is placed against walls by room kind,
+// clear of doors and corners, and finishes step up with the tier. Roles say whose bedroom is whose: me, rob, mate or spare.
+const HOMEPLANS = {
+  'studio-budget': [
+    { w: 6.4, b: [[2.4, ['bath', 2.2], ['kitchen']], [4.8, ['studio']]] },
+    { w: 5.6, b: [[5.2, ['studio']], [2.4, ['bath', 2.2], ['kitchen']]] },
+    { w: 7, b: [[4.6, ['studio', 4.6], ['kitchen']], [2.2, ['bath', 2.4], ['entry']]] }],
+  'studio-mid': [
+    { w: 7, b: [[5, ['studio']], [2.6, ['kitchen', 3.6], ['bath', 2.2], ['laundry']], [1.5, ['entry']]] },
+    { w: 8, b: [[2.6, ['bath', 2.4], ['kitchen']], [5.2, ['studio']], [1.6, ['entry', 5.6], ['laundry']]] },
+    { w: 6.8, b: [[5.4, ['studio']], [2.6, ['kitchen', 4.4], ['bath']]] }],
+  'studio-lux': [
+    { w: 9, b: [[5.6, ['studio']], [1.4, ['hall']], [2.8, ['bath', 2.8], ['laundry', 1.8], ['kitchen']]] },
+    { w: 10, b: [[5, ['studio', 6.6], ['dining']], [3, ['kitchen', 3.4], ['entry', 1.6], ['laundry', 1.8], ['bath']]] },
+    { w: 8.6, b: [[3, ['kitchen', 3.6], ['dining']], [5.4, ['studio']], [2.6, ['bath', 2.8], ['entry', 1.6], ['study']]] }],
+  'apartment-budget': [
+    { w: 10, b: [[3.4, ['bed', 3.4, 'me'], ['bath', 2.2], ['bed', 0, 'rob']], [1.2, ['hall']], [3.6, ['living', 5.6], ['kitchen']]] },
+    { w: 8, b: [[3.4, ['bed', 4, 'me'], ['bed', 0, 'rob']], [1.2, ['hall']], [2.4, ['bath', 2.6], ['kitchen']], [3, ['living']]] },
+    { w: 11, b: [[4.2, ['living', 4.6], ['bed', 3.2, 'me'], ['bed', 0, 'rob']], [1.2, ['hall']], [2.6, ['kitchen', 3.4], ['entry', 2.4], ['bath', 2.6], ['laundry']]] }],
+  'apartment-mid': [
+    { w: 12, b: [[3.8, ['bed', 4, 'me'], ['ens', 1.8], ['bed', 3.2, 'rob'], ['bed', 0, 'mate']], [1.2, ['hall']], [4, ['bath', 2.4], ['laundry', 1.6], ['living', 4.8], ['kitchen']]] },
+    { w: 12, b: [[4.2, ['bed', 3.2, 'mate'], ['living', 4.6], ['kitchen']], [1.3, ['hall']], [3.8, ['bed', 3.8, 'me'], ['ens', 1.8], ['entry', 1.6], ['bath', 1.8], ['bed', 0, 'rob']]] },
+    { w: 10, b: [[3.4, ['bed', 3.4, 'rob'], ['bath', 2.4], ['bed', 0, 'mate']], [1.2, ['hall']], [3.6, ['bed', 3.8, 'me'], ['ens', 2], ['kitchen']], [3, ['living', 6], ['dining']]] }],
+  'apartment-lux': [
+    { w: 15, b: [[4.2, ['bed', 4.4, 'me'], ['ens', 2.2], ['laundry', 1.6], ['bed', 3.6, 'rob'], ['bath']], [1.4, ['hall']], [5, ['bed', 3.2, 'spare'], ['living', 6], ['dining', 2.8], ['kitchen']]] },
+    { w: 14, b: [[5, ['bed', 3.2, 'spare'], ['living', 5.4], ['dining', 2.6], ['kitchen']], [1.4, ['hall']], [4.2, ['bed', 4.2, 'me'], ['ens', 2.2], ['entry', 2], ['bath', 2.2], ['bed', 0, 'rob']]] },
+    { w: 13, b: [[4, ['bed', 4.2, 'rob'], ['bath', 2.4], ['bed', 3.4, 'spare'], ['laundry']], [1.4, ['hall']], [4.4, ['bed', 4.4, 'me'], ['ens', 2.4], ['study', 2.8], ['kitchen']], [3.6, ['living', 8.2], ['dining']]] }],
+  'terrace-mid': [
+    { w: 6, b: [[3.6, ['bed', 3.6, 'me'], ['bath']], [1.2, ['hall']], [3.4, ['bed', 3.6, 'rob'], ['hall', 1.1], ['laundry']], [3.4, ['kitchen']], [3.8, ['living']]] },
+    { w: 5.6, b: [[3.4, ['kitchen']], [3.8, ['living', 3.6], ['dining']], [1.2, ['hall']], [3.2, ['bath', 1.6], ['bed', 2.9, 'rob'], ['hall']], [3.4, ['bed', 3.6, 'me'], ['entry']]] },
+    { w: 6.2, b: [[3.6, ['ens', 2], ['bed', 0, 'me']], [3.4, ['bath', 1.6], ['bed', 3.4, 'rob'], ['hall']], [3.2, ['kitchen']], [3.8, ['living']]] }],
+  'terrace-upscale': [
+    { w: 7, b: [[3.8, ['bed', 4.4, 'me'], ['ens']], [1.2, ['hall']], [3.4, ['bed', 3.4, 'rob'], ['bath', 2.4], ['hall']], [3.4, ['bed', 3.4, 'spare'], ['study', 2.4], ['hall']], [3.4, ['kitchen', 4.2], ['dining']], [4, ['living']]] },
+    { w: 6.6, b: [[3.4, ['kitchen', 3.8], ['dining']], [4, ['living']], [1.2, ['hall']], [3.8, ['bed', 3.6, 'me'], ['ens', 1.8], ['hall']], [3.4, ['bed', 5.4, 'rob'], ['hall']], [3.2, ['bed', 5.4, 'spare'], ['hall']], [2.4, ['bath', 3], ['entry']]] },
+    { w: 7.4, b: [[4, ['ens', 1.8], ['bed', 4.4, 'me'], ['robe']], [1.2, ['hall']], [3.4, ['bed', 3.4, 'rob'], ['hall', 1.2], ['bath']], [3.4, ['study', 3], ['hall', 1.6], ['bed', 0, 'spare']], [3.2, ['kitchen', 3.4], ['dining']], [4, ['living']]] }],
+  'house-budget': [
+    { share: true, w: 15, h: 12 },
+    { w: 12, b: [[3.4, ['bed', 3.6, 'me'], ['bed', 3.2, 'rob'], ['bed', 3.2, 'mate'], ['bath']], [1.2, ['hall']], [4.2, ['laundry', 1.8], ['kitchen', 3.6], ['living']]] },
+    { w: 11, b: [[3.6, ['bed', 3.4, 'mate'], ['kitchen', 3.4], ['living']], [1.2, ['hall']], [3.6, ['bed', 3.4, 'me'], ['entry', 1.6], ['bath', 2.4], ['bed', 0, 'rob']]] }],
+  'house-mid': [
+    { w: 13, b: [[3.8, ['bed', 4, 'me'], ['ens', 2], ['bed', 3.4, 'rob'], ['bed', 0, 'mate']], [1.3, ['hall']], [4.6, ['bath', 2.4], ['laundry', 1.8], ['kitchen', 3.6], ['living']]] },
+    { w: 12, b: [[4.4, ['bed', 3, 'mate'], ['living', 4.6], ['dining', 2], ['kitchen']], [1.3, ['hall']], [3.8, ['bed', 3.6, 'me'], ['ens', 1.6], ['entry', 1.8], ['bath', 1.8], ['bed', 0, 'rob']]] },
+    { w: 14, b: [[3.6, ['bed', 3.4, 'rob'], ['bath', 2.4], ['bed', 3.4, 'mate'], ['laundry', 1.6], ['study']], [1.3, ['hall']], [4.4, ['bed', 4, 'me'], ['ens', 2], ['kitchen', 3.4], ['dining']], [3.8, ['living']]] }],
+  'house-upscale': [
+    { w: 16, b: [[4.2, ['ens', 2.4], ['bed', 4.6, 'me'], ['robe', 1.6], ['bed', 3.6, 'rob'], ['bed', 0, 'spare']], [1.4, ['hall']], [4, ['bath', 2.4], ['laundry', 2], ['study', 3.2], ['kitchen', 3.8], ['dining']], [4.4, ['living', 9.6], ['media']]] },
+    { w: 15, b: [[4.6, ['bed', 3.4, 'spare'], ['living', 5], ['dining', 2.8], ['kitchen']], [1.4, ['hall']], [4, ['bed', 3.4, 'rob'], ['bath', 2.2], ['entry', 2], ['ens', 2], ['bed', 0, 'me']]] },
+    { w: 17, b: [[4, ['bed', 3.6, 'rob'], ['bath', 2.4], ['bed', 3.6, 'spare'], ['gym', 3.8], ['laundry', 1.6], ['study']], [1.4, ['hall']], [4.6, ['ens', 2.4], ['bed', 5, 'me'], ['robe', 1.6], ['kitchen', 4], ['dining']], [4.4, ['media', 7], ['living']]] }],
+  'penthouse-lux': [
+    { w: 18, b: [[4, ['bed', 4, 'rob'], ['bath', 2.4], ['bed', 4, 'spare'], ['media']], [1.5, ['hall']], [5, ['living', 8], ['dining', 4.4], ['kitchen']], [1.5, ['hall']], [4.6, ['ens', 2.6], ['bed', 5.4, 'me'], ['robe', 2], ['study', 3.4], ['entry', 2.2], ['bath']]] },
+    { w: 20, b: [[5, ['ens', 2.6], ['bed', 5.4, 'me'], ['robe', 2], ['bed', 4.2, 'rob'], ['bath', 2.4], ['bed', 0, 'spare']], [1.5, ['hall']], [5.6, ['study', 3.4], ['living', 8.6], ['dining', 4], ['kitchen']], [3.4, ['media', 6], ['entry', 2.4], ['laundry', 2], ['gym']]] },
+    { w: 16, b: [[5.2, ['living', 7], ['dining', 4], ['kitchen']], [1.5, ['hall']], [4.4, ['bed', 4, 'rob'], ['bath', 2.2], ['hall', 1.4], ['bed', 3.6, 'spare'], ['study', 2.8], ['laundry']], [1.5, ['hall']], [5, ['ens', 2.6], ['bed', 5.6, 'me'], ['robe', 2], ['entry', 2.2], ['media']]] }],
+  'mansion-lux': [
+    { w: 24, b: [[5, ['gym', 5], ['bed', 4.4, 'rob'], ['bath', 2.6], ['bed', 4.4, 'spare'], ['bath', 2.6], ['bed', 0, 'spare']], [1.6, ['hall']], [6, ['media', 6], ['living', 9], ['dining', 4.6], ['kitchen']], [1.6, ['hall']], [5.4, ['study', 4.4], ['laundry', 2.6], ['entry', 3], ['ens', 3], ['bed', 6.6, 'me'], ['robe', 2.4], ['bath']]] },
+    { w: 26, b: [[5.6, ['ens', 3], ['bed', 6.4, 'me'], ['robe', 2.4], ['study', 4.4], ['bed', 4.8, 'rob'], ['bath']], [1.6, ['hall']], [6.4, ['kitchen', 5], ['dining', 5], ['living', 9.4], ['media']], [1.6, ['hall']], [5, ['bed', 4.6, 'spare'], ['bath', 2.6], ['laundry', 2.6], ['entry', 3.4], ['gym', 6], ['bed', 0, 'spare']]] },
+    { w: 22, b: [[5.4, ['living', 9], ['dining', 5], ['kitchen']], [1.6, ['hall']], [5, ['bed', 4.6, 'rob'], ['bath', 2.6], ['hall', 1.6], ['bed', 4.4, 'spare'], ['media']], [1.6, ['hall']], [5.6, ['ens', 3], ['bed', 6.4, 'me'], ['robe', 2.4], ['entry', 3.2], ['study', 3.6], ['gym']]] }]
+};
+const HOPEN = new Set(['living', 'kitchen', 'dining', 'entry', 'hall', 'sleep', 'studio']);
+// finishes by tier: floors per room kind, walls, light, and the furniture palette
+const HFIN = {
+  budget: { wallC: [196, 190, 176], wallTop: [70, 66, 62], fl: { living: 'carpet', studio: 'carpet', sleep: 'carpet', bed: 'gcarpet', kitchen: 'lino', dining: 'lino', bath: 'tile', ens: 'tile', laundry: 'lino', hall: 'lino', entry: 'lino', study: 'gcarpet', robe: 'gcarpet', media: 'carpet', gym: 'rubber' }, sofa: [[84, 90, 104], [110, 96, 80], [96, 70, 64]], extra: 0 },
+  mid: { wallC: [214, 208, 196], wallTop: [66, 62, 58], fl: { living: 'wood', studio: 'wood', sleep: 'wood', bed: 'carpet', kitchen: 'tile', dining: 'wood', bath: 'tile', ens: 'tile', laundry: 'tile', hall: 'wood', entry: 'wood', study: 'carpet', robe: 'carpet', media: 'carpet', gym: 'rubber' }, sofa: [[70, 84, 96], [150, 132, 110], [92, 104, 86]], extra: 1 },
+  upscale: { wallC: [224, 218, 206], wallTop: [62, 58, 54], fl: { living: 'oak', studio: 'oak', sleep: 'oak', bed: 'latte', kitchen: 'stone', dining: 'oak', bath: 'dtile', ens: 'dtile', laundry: 'tile', hall: 'oak', entry: 'stone', study: 'latte', robe: 'latte', media: 'plum', gym: 'rubber' }, sofa: [[60, 66, 78], [176, 160, 136], [110, 70, 60]], extra: 2 },
+  lux: { wallC: [230, 226, 218], wallTop: [56, 54, 52], fl: { living: 'walnut', studio: 'walnut', sleep: 'walnut', bed: 'cream', kitchen: 'slate', dining: 'walnut', bath: 'slate', ens: 'slate', laundry: 'stone', hall: 'stone', entry: 'stone', study: 'walnut', robe: 'cream', media: 'plum', gym: 'rubber' }, sofa: [[44, 48, 56], [196, 186, 168], [120, 84, 60]], extra: 3 } };
+const HTIERFIN = { budget: 'budget', mid: 'mid', upscale: 'upscale', lux: 'lux' };
+// lay out a plan: rooms from the bands, then walls, doors, openings and the front door
+function planRooms(P) {
+  let y = 0; const rooms = [];
+  for (const [bh, ...rs] of P.b) { const fixed = rs.reduce((a, r) => a + (r[1] || 0), 0), flex = rs.filter(r => !r[1]).length; let x = 0;
+    for (const r of rs) { const ww = r[1] || (P.w - fixed) / Math.max(1, flex); rooms.push({ k: r[0], role: r[2] || null, x0: x, y0: y, x1: x + ww, y1: y + bh }); x += ww; }
+    y += bh; }
+  return { rooms, w: P.w, h: y };
+}
+function planLinks(L) {
+  const { rooms } = L, links = [], E = 1e-6, has = new Map(rooms.map(r => [r, 0]));
+  const shared = (a, b) => { // the shared edge of two rooms, if any: [axis, line, from, to]
+    if (Math.abs(a.y1 - b.y0) < E || Math.abs(b.y1 - a.y0) < E) { const ln = Math.abs(a.y1 - b.y0) < E ? a.y1 : a.y0, f = Math.max(a.x0, b.x0), t = Math.min(a.x1, b.x1); if (t - f > E) return ['h', ln, f, t]; }
+    if (Math.abs(a.x1 - b.x0) < E || Math.abs(b.x1 - a.x0) < E) { const ln = Math.abs(a.x1 - b.x0) < E ? a.x1 : a.x0, f = Math.max(a.y0, b.y0), t = Math.min(a.y1, b.y1); if (t - f > E) return ['v', ln, f, t]; }
+    return null; };
+  const pairs = []; for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) { const s = shared(rooms[i], rooms[j]); if (s && s[3] - s[2] >= 1.0) pairs.push([rooms[i], rooms[j], s]); }
+  // open rooms join open rooms
+  for (const [a, b, s] of pairs) if (HOPEN.has(a.k) && HOPEN.has(b.k) && s[3] - s[2] >= 1.05) { const L0 = s[3] - s[2], m = (a.k === 'sleep' || b.k === 'sleep') && L0 > 2.4 ? (L0 - 1.5) / 2 : Math.min(.35, Math.max(.05, (L0 - .95) / 2)); links.push({ ax: s[0], ln: s[1], a: s[2] + m, b: s[3] - m, open: true }); }
+  // ensuites and robes into their bedroom
+  for (const r of rooms) if (r.k === 'ens' || r.k === 'robe') { const me = pairs.find(([a, b]) => (a === r && b.k === 'bed' && b.role === 'me') || (b === r && a.k === 'bed' && a.role === 'me')); if (me) { const s = me[2], c = (s[2] + s[3]) / 2; links.push({ ax: s[0], ln: s[1], a: c - .45, b: c + .45 }); has.set(r, 1); } }
+  // every other private room gets one door: a hall first, then an entry, living room, kitchen or dining room; a studio's bath may open to the sleeping area
+  const pref = ['hall', 'entry', 'living', 'studio', 'dining', 'kitchen', 'sleep'];
+  for (const r of rooms) { if (HOPEN.has(r.k) || has.get(r)) continue;
+    const cand = pairs.filter(([a, b]) => a === r || b === r).map(([a, b, s]) => [a === r ? b : a, s]).filter(([o]) => HOPEN.has(o.k)).sort((p, q) => pref.indexOf(p[0].k) - pref.indexOf(q[0].k) || (q[1][3] - q[1][2]) - (p[1][3] - p[1][2]));
+    if (!cand.length) continue; const [o, s] = cand[0]; let c = (s[2] + s[3]) / 2;
+    // keep the door near the hall end of a long wall so beds and desks get the rest
+    if (s[3] - s[2] > 2.4) c = s[0] === 'h' ? (o.k === 'hall' ? s[2] + .75 : c) : s[2] + .75;
+    if (r.k === 'bed') c = s[0] === 'h' ? (Math.abs(s[2] - r.x0) < .01 ? s[2] + .75 : s[3] - .75) : s[3] - .75;
+    links.push({ ax: s[0], ln: s[1], a: c - .45, b: c + .45 }); has.set(r, 1); }
+  // the front door, on the street wall
+  const front = rooms.filter(r => Math.abs(r.y1 - L.h) < E && HOPEN.has(r.k)).sort((a, b) => ['entry', 'hall', 'living', 'studio', 'dining', 'kitchen', 'sleep'].indexOf(a.k) - ['entry', 'hall', 'living', 'studio', 'dining', 'kitchen', 'sleep'].indexOf(b.k))[0];
+  const fx = front ? (front.k === 'entry' || front.k === 'hall' ? (front.x0 + front.x1) / 2 : front.x0 + Math.min(1.1, (front.x1 - front.x0) / 2)) : L.w / 2;
+  links.push({ ax: 'h', ln: L.h, a: fx - .55, b: fx + .55, front: true });
+  return { links, fx };
+}
+function planWalls(L, links) {
+  const lines = { h: new Map(), v: new Map() }, add = (ax, ln, a, b) => { const k = ln.toFixed(3), m = lines[ax]; if (!m.has(k)) m.set(k, { ln, iv: [] }); m.get(k).iv.push([a, b]); };
+  for (const r of L.rooms) { add('h', r.y0, r.x0, r.x1); add('h', r.y1, r.x0, r.x1); add('v', r.x0, r.y0, r.y1); add('v', r.x1, r.y0, r.y1); }
+  const out = { wallsH: [], wallsV: [] };
+  for (const ax of ['h', 'v']) for (const { ln, iv } of lines[ax].values()) { iv.sort((p, q) => p[0] - q[0]); const U = []; for (const [a, b] of iv) { const l = U[U.length - 1]; if (l && a <= l[1] + 1e-6) l[1] = Math.max(l[1], b); else U.push([a, b]); }
+    const ext = ax === 'h' ? (ln < 1e-6 || Math.abs(ln - L.h) < 1e-6) : (ln < 1e-6 || Math.abs(ln - L.w) < 1e-6);
+    for (const [a, b] of U) { const gaps = links.filter(g => g.ax === ax && Math.abs(g.ln - ln) < 1e-6 && g.a >= a - 1e-6 && g.b <= b + 1e-6).map(g => [g.a, g.b]).sort((p, q) => p[0] - q[0]);
+      const o = {}; if (ext) { o.ext = true; const win = []; // a window in each room along an outside wall, short in bathrooms, none in halls or robes
+        for (const r of L.rooms) { const ra = ax === 'h' ? r.x0 : r.y0, rb = ax === 'h' ? r.x1 : r.y1, on = ax === 'h' ? (Math.abs(r.y0 - ln) < 1e-6 || Math.abs(r.y1 - ln) < 1e-6) : (Math.abs(r.x0 - ln) < 1e-6 || Math.abs(r.x1 - ln) < 1e-6);
+          if (!on || ['hall', 'robe', 'laundry'].includes(r.k) || rb - ra < 1.6) continue; let wa = ra + .6, wb = rb - .6; if (r.k === 'bath' || r.k === 'ens') { const c = (ra + rb) / 2; wa = c - .45; wb = c + .45; }
+          for (const g of gaps) if (g[1] > wa && g[0] < wb) { if (g[0] - wa > wb - g[1]) wb = g[0] - .3; else wa = g[1] + .3; }
+          if (wb - wa > .7) win.push([wa, wb]); }
+        o.win = win; }
+      (ax === 'h' ? out.wallsH : out.wallsV).push([ln, a, b, gaps, o]); } }
+  return out;
+}
+// furniture: each room keeps a 10 cm floor grid. A piece is tried at spots along a wall (or a free-standing spot) and only kept if
+// every doorway into the room can still reach every other, and the side you use of every piece in the room can still be walked to.
+function homeFurnish(I, L, links, fin, seed) {
+  const Q = mulberry(seed), pick = a => a[Math.floor(Q() * a.length)], C = .1, RAD = 4;
+  const ROT = { face: { N: 2, S: 0, W: 1, E: 3 }, back: { N: 0, S: 2, W: 3, E: 1 } };
+  const dims = (t, o) => { const S = FURN[t]; return S ? S.size({ t, ...o }) : [.6, .6]; };
+  const inward = (side, d) => ({ N: [0, d], S: [0, -d], W: [d, 0], E: [-d, 0] })[side];
+  function grid(r) { if (r.G) return r.G; const nx = Math.round((r.x1 - r.x0) / C), ny = Math.round((r.y1 - r.y0) / C), occ = new Uint8Array(nx * ny), G = r.G = { nx, ny, occ, doors: [], use: [] };
+    const gaps = links.filter(g => (g.ax === 'h' && (Math.abs(g.ln - r.y0) < 1e-6 || Math.abs(g.ln - r.y1) < 1e-6) && g.b > r.x0 && g.a < r.x1) || (g.ax === 'v' && (Math.abs(g.ln - r.x0) < 1e-6 || Math.abs(g.ln - r.x1) < 1e-6) && g.b > r.y0 && g.a < r.y1));
+    const inGap = (x, y) => gaps.some(g => g.ax === 'h' ? Math.abs(y - g.ln) < .2 && x > g.a && x < g.b : Math.abs(x - g.ln) < .2 && y > g.a && y < g.b);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = r.x0 + (i + .5) * C, y = r.y0 + (j + .5) * C; if ((x - r.x0 < .13 || r.x1 - x < .13 || y - r.y0 < .13 || r.y1 - y < .13) && !inGap(x, y)) occ[j * nx + i] = 1; }
+    for (const g of gaps) { const c = (g.a + g.b) / 2, kd = g.front ? 1.2 : g.open ? .3 : .5, p = g.ax === 'h' ? [c, Math.abs(g.ln - r.y0) < 1e-6 ? r.y0 + .45 : r.y1 - .45] : [Math.abs(g.ln - r.x0) < 1e-6 ? r.x0 + .45 : r.x1 - .45, c]; G.doors.push(p);
+      // the first stretch inside a doorway stays clear
+      const d0 = g.ax === 'h' ? [g.a, p[1] - kd, g.b, p[1] + kd] : [p[0] - kd, g.a, p[0] + kd, g.b]; G.keep = G.keep || []; if (kd) G.keep.push(d0); }
+    r.gaps = gaps; return G; }
+  const cellRange = (r, x0, y0, x1, y1) => { const G = r.G; x0 += .03; y0 += .03; x1 -= .03; y1 -= .03; return [Math.max(0, Math.floor((x0 - r.x0) / C)), Math.max(0, Math.floor((y0 - r.y0) / C)), Math.min(G.nx - 1, Math.ceil((x1 - r.x0) / C) - 1), Math.min(G.ny - 1, Math.ceil((y1 - r.y0) / C) - 1)]; };
+  const fp = (t, o, x, y, rot) => { const [w, d] = dims(t, o), odd = rot === 1 || rot === 3, hw = (odd ? d : w) / 2, hd = (odd ? w : d) / 2; return [x - hw, y - hd, x + hw, y + hd]; };
+  function walkable(r, extra) { const G = r.G, { nx, ny, occ } = G, blk = new Uint8Array(occ); if (extra) { const [a, b, c, d] = cellRange(r, ...extra); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) blk[j * nx + i] = 1; }
+    // a cell is walkable if nothing solid is within the body's radius of it
+    const pass = new Uint8Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let ok = 1; for (let dj = -RAD; dj <= RAD && ok; dj++) for (let di = -RAD; di <= RAD; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; if (blk[b * nx + a] && di * di + dj * dj <= RAD * RAD) { ok = 0; break; } } pass[j * nx + i] = ok; }
+    return pass; }
+  function flood(r, pass, from) { const G = r.G, { nx, ny } = G, seen = new Uint8Array(nx * ny), st = []; const cell = p => { let i = Math.floor((p[0] - r.x0) / C), j = Math.floor((p[1] - r.y0) / C); i = Math.max(0, Math.min(nx - 1, i)); j = Math.max(0, Math.min(ny - 1, j)); // nearest walkable cell to a point
+      let best = -1, bd = 1e9; for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny || !pass[b * nx + a]) continue; const dd = di * di + dj * dj; if (dd < bd) { bd = dd; best = b * nx + a; } } return best; };
+    const s0 = cell(from); if (s0 < 0) return { seen, cell }; seen[s0] = 1; st.push(s0); while (st.length) { const c = st.pop(), i = c % nx, j = (c - i) / nx; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const k = b * nx + a; if (!seen[k] && pass[k]) { seen[k] = 1; st.push(k); } } } return { seen, cell }; }
+  // can the room take this footprint, with all its doorways and every piece's use-spot still joined up
+  function fits(r, box, uses) { const G = grid(r), [a, b, c, d] = cellRange(r, ...box); if (a > c || b > d) return false; for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) if (G.occ[j * G.nx + i]) return false;
+    for (const k of G.keep || []) if (box[0] < k[2] && box[2] > k[0] && box[1] < k[3] && box[3] > k[1]) return false;
+    const pass = walkable(r, box), from = G.doors[0] || [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], { seen, cell } = flood(r, pass, from);
+    for (const p of [...G.doors, ...G.use.map(u => u), ...uses]) { if (Array.isArray(p[0])) { if (!p.some(q => { const k = cell(q); return k >= 0 && seen[k]; })) return false; } else { const k = cell(p); if (k < 0 || !seen[k]) return false; } }
+    return true; }
+  function commit(r, box, uses) { const G = r.G, [a, b, c, d] = cellRange(r, ...box); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) G.occ[j * G.nx + i] = 1; for (const u of uses) G.use.push(u); }
+  // the spots you use a piece from: in front of it, or for a bed either side or the foot
+  const usesOf = (t, o, x, y, rot) => { const [w, d] = dims(t, o), f = rotv2(0, t === 'bed' || t === 'desk' || t === 'wardrobe' ? 1 : -1, rot); if (t === 'bed') { const l = rotv2(1, 0, rot); return [[[x + l[0] * (w / 2 + .45), y + l[1] * (w / 2 + .45)], [x - l[0] * (w / 2 + .45), y - l[1] * (w / 2 + .45)], [x + f[0] * (d / 2 + .45), y + f[1] * (d / 2 + .45)]]]; }
+    return [[x + f[0] * (d / 2 + .45), y + f[1] * (d / 2 + .45)]]; };
+  // try a piece against each wall at 20 cm steps, in the preferred order of spots, and keep the first that fits
+  function put(r, t, o = {}, conv = 'face', pref = 'any', sides) { grid(r); const [w, d] = dims(t, o), cands = [];
+    for (const side of sides || ['N', 'S', 'W', 'E']) { const along = side === 'N' || side === 'S', a = (along ? r.x0 : r.y0) + .16 + w / 2, b = (along ? r.x1 : r.y1) - .16 - w / 2, mid = (a + b) / 2; if (b < a) continue;
+      const rot = ROT[conv][side], off = .16 + d / 2;
+      for (let u = a; u <= b + 1e-6; u += .2) { const x = along ? u : side === 'W' ? r.x0 + off : r.x1 - off, y = along ? (side === 'N' ? r.y0 + off : r.y1 - off) : u; cands.push({ x, y, rot, side, score: pref === 'mid' ? Math.abs(u - mid) : pref === 'end' ? b - u : u - a }); } }
+    cands.sort((p, q) => p.score - q.score); return tryAt(r, t, o, cands); }
+  function tryAt(r, t, o, cands) { for (const c of cands) { const box = fp(t, o, c.x, c.y, c.rot), uses = usesOf(t, o, c.x, c.y, c.rot); if (!fits(r, box, uses)) continue; commit(r, box, uses); const f = F(I, t, c.x, c.y, { rot: c.rot, ...o }); f.side = c.side; return f; } return null; }
+  const freeStand = (r, t, o, x, y, rot) => tryAt(r, t, o, [{ x, y, rot }]);
+  const SIDES = ['N', 'S', 'W', 'E'], doorSides = r => { grid(r); return SIDES.filter(k => r.gaps.some(g => (k === 'N' && g.ax === 'h' && Math.abs(g.ln - r.y0) < 1e-6) || (k === 'S' && g.ax === 'h' && Math.abs(g.ln - r.y1) < 1e-6) || (k === 'W' && g.ax === 'v' && Math.abs(g.ln - r.x0) < 1e-6) || (k === 'E' && g.ax === 'v' && Math.abs(g.ln - r.x1) < 1e-6))); };
+  const OPP = { N: 'S', S: 'N', W: 'E', E: 'W' }, len = (r, k) => k === 'N' || k === 'S' ? r.x1 - r.x0 : r.y1 - r.y0;
+  const A = { rob: {}, mate: {} }, X = fin.extra;
+  for (const r of L.rooms) { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, rw = r.x1 - r.x0, rh = r.y1 - r.y0; grid(r);
+    I.lights.push({ x: cx, y: cy }); if (rw > 7) I.lights.push({ x: r.x0 + rw / 4, y: cy }, { x: r.x1 - rw / 4, y: cy });
+    const ds = doorSides(r), quiet = SIDES.filter(k => !ds.includes(k));
+    if (r.k === 'bed' || r.k === 'sleep' || r.k === 'studio') { const role = r.k === 'bed' ? r.role : 'me', dbl = role === 'me' || X >= 2 || (role === 'rob' && X >= 1), col = role === 'me' ? [70, 84, 110] : role === 'rob' ? [70, 90, 76] : pick([[130, 90, 110], [110, 100, 70], [90, 110, 120]]), bw = dbl ? 1.55 : 1.0;
+      // the head goes on a wall with no door, best facing the door so the foot faces the way in
+      const heads = quiet.sort((a, b) => (ds.includes(OPP[b]) ? 1 : 0) - (ds.includes(OPP[a]) ? 1 : 0) || len(r, b) - len(r, a));
+      const save = () => ({ occ: new Uint8Array(r.G.occ), use: r.G.use.length, furn: I.furn.length, sol: I.solids.length }), restore = z => { r.G.occ = z.occ; r.G.use.length = z.use; I.furn.length = z.furn; I.solids.length = z.sol; };
+      let bed = null, best = null; const dwT = role === 'me' ? 1.2 : 1.1;
+      for (const k of heads.length ? heads.concat(SIDES.filter(q => !heads.includes(q))) : SIDES) for (const pref of ['mid', 'any', 'end']) { const z = save(), b0 = put(r, 'bed', { double: dbl, col }, 'back', pref, [k]); if (!b0) { restore(z); continue; }
+          const n0 = I.furn.length; if (r.k === 'studio') lounge(r); const sofaOk = r.k !== 'studio' || I.furn.slice(n0).some(f => f.t === 'sofa');
+          const sc = (sofaOk ? 3 : 0) + (put(r, 'wardrobe', {}, 'back', 'end') ? 2 : 0) + (put(r, 'desk', { w: dwT }, 'back', 'any') ? 2 : 0) + (pref === 'mid' ? .5 : 0) + (heads.indexOf(k) === 0 ? .3 : 0);
+          const spot = { k, pref, sc }; restore(z); if (!best || sc > best.sc) best = spot; if (sc >= 7.8) break; }
+      if (best) bed = put(r, 'bed', { double: dbl, col }, 'back', best.pref, [best.k]);
+      if (bed) { const head = bed.side, lat = rotv2(1, 0, bed.rot), [hx, hy] = inward(head, .74);
+      for (const sg of [-1, 1]) { const x = bed.x + lat[0] * sg * (bw / 2 + .27) - inward(head, 1)[0] * .78, y = bed.y + lat[1] * sg * (bw / 2 + .27) - inward(head, 1)[1] * .78; if (sg > 0 && X < 1) break; freeStand(r, 'bedside', { lamp: true }, x, y, bed.rot); }
+      const sl = { x: bed.x + hx * 0 - inward(head, .74)[0] * 0 + (inward(head, 1)[0] ? -inward(head, 1)[0] * .2 : 0) + lat[0] * (dbl ? -.36 : 0), y: bed.y + (inward(head, 1)[1] ? -inward(head, 1)[1] * .2 : 0) + lat[1] * (dbl ? -.36 : 0), fx: head === 'W' ? 1 : head === 'E' ? -1 : 0, fy: head === 'N' ? 1 : head === 'S' ? -1 : 0 };
+      sl.x = bed.x - inward(head, .74)[0] * -1 * 0 + (bed.x - (bed.x + hx)) * 0 + (head === 'W' ? -.74 + 0 : head === 'E' ? .74 : 0) * -1 + lat[0] * (dbl ? -.36 : 0); sl.y = bed.y + (head === 'N' ? -.74 : head === 'S' ? .74 : 0) + lat[1] * (dbl ? -.36 : 0); sl.x = bed.x + (head === 'W' ? -.74 : head === 'E' ? .74 : 0) + lat[0] * (dbl ? -.36 : 0);
+      if (r.k === 'studio') lounge(r);
+      const ward = put(r, 'wardrobe', { col: pick([[120, 96, 72], [200, 196, 188], [90, 70, 56]]) }, 'back', 'end'), dw = role === 'me' ? 1.2 : 1.1;
+      const desk = put(r, 'desk', { w: dw, laptop: role === 'me', monitor: role !== 'me' }, 'back', 'any');
+      let chairAt = null; if (desk) { const f = rotv2(0, 1, desk.rot); F(I, 'chair', desk.x + f[0] * .55, desk.y + f[1] * .55, { rot: desk.rot }); chairAt = [desk.x + f[0] * .55, desk.y + f[1] * .55, -f[0], -f[1], .47, 1]; }
+      if (X >= 1) put(r, 'plant', {}, 'face', 'end'); if (X >= 1) F(I, 'rug', bed.x - inward(head, 1)[0] * -1.45, bed.y - inward(head, 1)[1] * -1.45, { w: head === 'N' || head === 'S' ? 2.2 : 1.2, d: head === 'N' || head === 'S' ? 1.2 : 2.2, col: pick([[90, 96, 110], [128, 76, 60], [150, 140, 120]]) });
+      if (role === 'me') { bed.mine = 'bed'; if (desk) desk.mine = 'desk'; if (ward) ward.mine = 'ward'; I.sleepMe = sl; }
+      if (role === 'rob' || role === 'mate') { const u = usesOf('bed', { double: dbl }, bed.x, bed.y, bed.rot)[0], at = u.find(q => { const k = flood(r, walkable(r), r.G.doors[0] || [cx, cy]); const c = k.cell(q); return c >= 0 && k.seen[c]; }) || u[2]; A[role].room = [at[0], at[1], -sl.fx, -sl.fy, .5]; A[role].bed = [sl.x, sl.y, sl.fx, sl.fy, .5, col]; if (chairAt) A[role].desk = chairAt; } } }
+    else if (r.k === 'kitchen') { const made = {}, run = quiet.length ? quiet.concat(ds) : SIDES;
+      for (const t of ['fridge', 'stove', 'sink', 'counter', 'counter']) { if (made[t] && t !== 'counter') continue; const o = t === 'counter' ? { w: X >= 2 ? 1.4 : 1.0, kettle: !made.kettle } : t === 'stove' ? { pot: true } : {}; let f = null; for (const k of run) { f = put(r, t, o, 'face', 'any', [k]); if (f) break; } if (f) { made[t] = f; if (t === 'counter') made.kettle = true; } }
+      if (made.fridge) made.fridge.magnets = X < 2;
+      if (made.stove) { const st = made.stove, f = rotv2(0, -1, st.rot), lat = rotv2(1, 0, st.rot); A.rob.kitchen = [st.x + f[0] * .85, st.y + f[1] * .85, -f[0], -f[1], .5]; A.mate.kitchen = [st.x + f[0] * .85 + lat[0] * .9, st.y + f[1] * .85 + lat[1] * .9, -f[0], -f[1], .5]; I.kitchenAt = [st.x + f[0] * .85, st.y + f[1] * .85]; }
+      if (X >= 2 && rw > 4.4 && rh > 4.4) freeStand(r, 'blk', { w: 1.6, d: .8, h: .92, col: [180, 176, 168], top: [70, 70, 72] }, cx, cy, 0);
+      else if (!L.rooms.some(q => q.k === 'dining') && rw > 3.2 && rh > 3.2) { const t = freeStand(r, 'table', { w: 1.2, d: .8 }, cx, cy, 0); if (t) for (const [dx, dy, ro] of [[-.3, -.62, 2], [.3, .62, 0]]) F(I, 'chair', t.x + dx, t.y + dy, { rot: ro }); } }
+    else if (r.k === 'dining') { const n = X >= 2 && rw > 3.8 ? 6 : 4, tw = Math.min(n === 6 ? 2.2 : 1.5, rw - 1.8); let t = freeStand(r, 'table', { w: tw, d: .9, bowl: true }, cx, cy, 0) || freeStand(r, 'table', { w: 1.1, d: .8 }, cx, cy, 0);
+      if (t) { const xs = n === 6 && t.w >= 2 ? [-.7, 0, .7] : [-.3, .3]; for (const dx of xs) { F(I, 'chair', t.x + dx, t.y - .72, { rot: 2 }); F(I, 'chair', t.x + dx, t.y + .72, { rot: 0 }); } } I.pumpkins = I.pumpkins || [[cx, cy]]; }
+    if (r.k === 'living') lounge(r);
+    function lounge(r) { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, rw = r.x1 - r.x0, rh = r.y1 - r.y0, ds = doorSides(r), quiet = SIDES.filter(k => !ds.includes(k)); let tv = null; for (const k of quiet.concat(ds)) { tv = put(r, 'tvunit', {}, 'face', 'mid', [k]); if (tv) { const sp = tv.side === 'N' || tv.side === 'S' ? rh : rw, f = rotv2(0, -1, tv.rot), sw = Math.max(1.6, Math.min(X >= 2 ? 2.6 : 2.2, (tv.side === 'N' || tv.side === 'S' ? rw : rh) - 2.0)), srot = { 0: 2, 2: 0, 1: 3, 3: 1 }[tv.rot];
+          let sofa = null; for (const dist of r.k === 'studio' ? [1.9, 2.1, 1.7, 2.4] : [2.6, 2.3, 2.0, 2.9, 1.8, 1.6]) { if (dist > sp - 1.3) continue; sofa = freeStand(r, 'sofa', { w: sw, col: pick(fin.sofa) }, tv.x + f[0] * dist, tv.y + f[1] * dist, srot); if (sofa) break; }
+          if (!sofa && sp < 4.6) sofa = put(r, 'sofa', { w: sw, col: pick(fin.sofa) }, 'face', 'mid', [OPP[tv.side]]);
+          if (sofa) { F(I, 'rug', (tv.x + sofa.x) / 2, (tv.y + sofa.y) / 2, { w: tv.side === 'N' || tv.side === 'S' ? 2.6 : 1.8, d: tv.side === 'N' || tv.side === 'S' ? 1.8 : 2.6, col: pick([[128, 76, 60], [90, 96, 110], [150, 140, 120], [70, 80, 74]]) });
+            const seats = seatsOf2(sofa); I.tvSeat = [seats[0].x, seats[0].y, seats[0].hx, seats[0].hy]; A.rob.couch = [seats[1].x, seats[1].y, seats[1].hx, seats[1].hy]; A.mate.couch = [seats[2].x, seats[2].y, seats[2].hx, seats[2].hy]; break; }
+          // no room for a sofa facing this wall: take the TV back off and try the next wall
+          I.furn.splice(I.furn.indexOf(tv), 1); I.solids.splice(I.solids.indexOf(tv._sol), 1); { const G = r.G, [a, b, c, d] = cellRange(r, ...fp('tvunit', {}, tv.x, tv.y, tv.rot)); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) G.occ[j * G.nx + i] = 0; G.use.pop(); } tv = null; } }
+      if (tv) { const st = put(r, 'stereo', {}, 'face', 'any', [tv.side]); I.stereoAt = st ? [st.x, st.y] : [tv.x, tv.y]; }
+      if (X >= 1 && tv) { const f = rotv2(0, -1, tv.rot), lat = rotv2(1, 0, tv.rot); freeStand(r, 'armchair', { col: pick(fin.sofa) }, tv.x + f[0] * 1.3 + lat[0] * 2.0, tv.y + f[1] * 1.3 + lat[1] * 2.0, { 0: 3, 2: 1, 1: 0, 3: 2 }[tv.rot]); }
+      if (r.k === 'living') for (let i = 0; i < 1 + X; i++) put(r, pick(['plant', 'lamp', 'shelf']), { w: 1.0 }, 'face', i % 2 ? 'end' : 'any'); if (X >= 3 && r.k === 'living') put(r, 'piano', {}, 'face', 'end');
+      I.xtree = I.xtree || [r.x0 + .8, r.y0 + .8, .16]; }
+    if (r.k === 'bath' || r.k === 'ens') { put(r, 'shower', {}, 'face', 'end'); put(r, 'toilet'); put(r, 'basin'); if (X >= 2 && r.k === 'ens') put(r, 'basin'); }
+    else if (r.k === 'laundry') { put(r, 'washer'); put(r, 'laundry'); }
+    else if (r.k === 'study') { const d = put(r, 'desk', { w: 1.4, monitor: true }, 'back', 'mid'); if (d) { const f = rotv2(0, 1, d.rot); F(I, 'officechair', d.x + f[0] * .6, d.y + f[1] * .6, { rot: d.rot }); } put(r, 'shelf', { w: 1.2 }); put(r, 'plant', {}, 'face', 'end'); }
+    else if (r.k === 'robe') { for (let i = 0; i < 4; i++) put(r, 'wardrobe', { col: [200, 196, 188] }, 'back'); }
+    else if (r.k === 'media') { if (rw > 5 && rh > 4) freeStand(r, 'pooltable', {}, cx, cy, rw > rh ? 0 : 1); put(r, 'sofa', { w: 2.2, col: pick(fin.sofa) }, 'face', 'mid'); put(r, 'shelf', { w: 1.2 }); }
+    else if (r.k === 'gym') { put(r, 'treadmill'); put(r, 'machine'); put(r, 'bench2'); }
+    else if ((r.k === 'hall' || r.k === 'entry') && (rw > 2.2 && rh > 2.2 || Q() < .2 + X * .2)) put(r, pick(['plant', 'shelf']), { w: .9 }, 'face', 'end'); }
+  if (!I.furn.some(f => f.mine === 'desk')) for (const r of L.rooms.filter(q => ['studio', 'living', 'study', 'dining', 'sleep', 'kitchen', 'entry'].includes(q.k))) { const d = put(r, 'desk', { w: 1.1, laptop: true }, 'back', 'end') || put(r, 'desk', { w: .9, laptop: true }, 'back', 'any'); if (d) { d.mine = 'desk'; const f = rotv2(0, 1, d.rot); F(I, 'chair', d.x + f[0] * .55, d.y + f[1] * .55, { rot: d.rot }); break; } }
+  if (!I.furn.some(f => f.mine === 'ward')) for (const r of L.rooms.filter(q => ['robe', 'hall', 'entry', 'living', 'sleep'].includes(q.k))) { const w = put(r, 'wardrobe', {}, 'back', 'end'); if (w) { w.mine = 'ward'; break; } }
+  I.robAt = A.rob; I.mateAt = A.mate;
+  if (!I.xtree) { const lr = L.rooms.find(r => r.k === 'living' || r.k === 'sleep') || L.rooms[0]; I.xtree = [lr.x0 + .8, lr.y0 + .8, .16]; }
+  if (!I.pumpkins) I.pumpkins = [[I.door[0] + .9, I.door[1] - .6]];
+}
+function seatsOf2(f) { const w = f.w || 2.1; /* the three seats of a sofa */ return [-w / 3, 0, w / 3].map(u => { const [a, b] = rotv2(u, 0, f.rot || 0), [hx, hy] = rotv2(0, -1, f.rot || 0); return { x: f.x + a, y: f.y + b, z: .44, hx, hy }; }); }
+// build the interior for a home: H = { type, tier, plan, seed }
+function buildHome(H, ox, oy) {
+  const key = H.type + '-' + H.tier, P = (HOMEPLANS[key] || HOMEPLANS['house-budget'])[H.plan || 0];
+  if (P.share) { const I = buildShareHouse(ox, oy); I.home = H; return I; }
+  const L = planRooms(P), { links, fx } = planLinks(L), W = planWalls(L, links), fin = HFIN[H.tier] || HFIN.mid;
+  const floors = L.rooms.map(r => ({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, m: fin.fl[r.k] || 'wood' }));
+  const I = mkInterior({ name: H.name || 'Home', ox, oy, w: L.w, h: L.h, wallC: fin.wallC, wallTop: fin.wallTop, dayAmb: [.98, .95, .9], nightAmb: [.62, .56, .5], floors, ...W, lights: [], exits: [{ x: fx, y: L.h + .3, r: .7, to: 'street' }] });
+  I.home = H; I.door = [fx, L.h - .65]; I.plan = L;
+  homeFurnish(I, L, links, fin, (H.seed || 1) * 7919 + (H.plan || 0) * 31);
+  return I;
+}
 // ---------- Northgate tower: lobby and an office floor ----------
 function buildLobby(ox, oy) {
   const I = mkInterior({
@@ -10008,7 +10241,7 @@ window.GAME = (() => {
 
   // ---------------- the title screen ----------------
   // The demo starts from here rather than dropping you into the city. Every component test we built opens from it too.
-  const TESTS = [['prototype', 'Corner Office prototype', 'The first playable build'], ['portraits', 'Portrait Creator', 'Faces, hair and clothes'], ['car-designer', 'Car Designer', 'Car models and handling'], ['brand-studio', 'Brand Studio', 'Logos and signage styles'], ['track-designer', 'Grand Prix Track Designer', 'Race circuit layouts'], ['engine.html#lookout', 'Lookout view', 'The skyline from The Ranges. T moves the clock on']];
+  const TESTS = [['prototype', 'Corner Office prototype', 'The first playable build'], ['portraits', 'Portrait Creator', 'Faces, hair and clothes'], ['car-designer', 'Car Designer', 'Car models and handling'], ['brand-studio', 'Brand Studio', 'Logos and signage styles'], ['track-designer', 'Grand Prix Track Designer', 'Race circuit layouts'], ['engine.html#lookout', 'Lookout view', 'The skyline from The Ranges. T moves the clock on'], ['engine.html#homes', 'Home viewer', 'Every home type, tier and floor plan, inside']];
   let titleOpen = false, testBase = 'tests/';
   // Continue picks up your most recent save, whichever slot it is in: a manual save during the day beats the 7 am autosave
   const SLOTNAME = { auto: 'Autosave', quick: 'Quicksave', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3' };
