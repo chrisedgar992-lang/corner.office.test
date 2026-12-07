@@ -1900,6 +1900,7 @@ function turnSeg(a, b) {
 }
 const turnSide = (a, b) => { let d = b.dir0 - a.dir1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 function chooseNext(seg, car) {
+  if (car && car.rt) return busNext(seg, car);
   const n = seg.to, opts = OUT[n.id].filter(s => s.e !== seg.e && s.len > 1);
   const pool = opts.length ? opts : OUT[n.id].filter(s => s.e === seg.e); if (!pool.length) return null;
   const byE = new Map(); for (const s of pool) { if (!byE.has(s.e)) byE.set(s.e, []); byE.get(s.e).push(s); }
@@ -1913,7 +1914,7 @@ function chooseNext(seg, car) {
 const CARS = []; let CID = 1;
 function placeCar(seg, s, v) {
   const z = C.districtAt(seg.pts[0][0], seg.pts[0][1]), r = TR();
-  const type = (z === 'core' || z === 'cbd' || z === 'mid') && r > .985 ? 'police' : seg.e.kind === 'major' && r < .05 ? 'bus' : (z === 'core' || z === 'cbd') && r < .16 ? 'taxi' : (z === 'docks' || seg.e.kind === 'ind') && r < .4 ? 'van' : r < .3 ? 'suv' : r < .36 ? 'van' : 'sedan';
+  const type = (z === 'core' || z === 'cbd' || z === 'mid') && r > .985 ? 'police' : seg.e.kind === 'major' && r < .05 && !TRANSIT ? 'bus' : (z === 'core' || z === 'cbd') && r < .16 ? 'taxi' : (z === 'docks' || seg.e.kind === 'ind') && r < .4 ? 'van' : r < .3 ? 'suv' : r < .36 ? 'van' : 'sedan';
   const T = CARTYPES[type], col = type === 'taxi' ? [178, 148, 52] : type === 'bus' ? [62, 74, 82] : type === 'police' ? [226, 228, 232] : CARCOL[Math.floor(TR() * CARCOL.length)];
   const c = { id: CID++, seg, s, v, speed: v, type, T, L: T.L, W: T.W, col, vf: .88 + TR() * .2, next: null, x: 0, y: 0, a: 0, ang: 0, wait: 0, brake: 0 }; if (type === 'taxi') c.free = TR() < .6; // roof light on: free to hail
   c.next = chooseNext(seg); insertCar(seg, c); CARS.push(c); return c;
@@ -1963,6 +1964,7 @@ function updateCars(dt) {
     if (c.pull) { pullStep(c, dt); continue; }
     const v0 = Math.min(limMS(c.seg.turn ? c.seg.from.e : c.seg.e) * c.vf * (c.siren ? 1.5 : 1), c.seg.turn ? c.seg.vmax * (c.siren ? 1.3 : 1) : 99);
     let [gap, vl] = aheadOf(c); c.why = 'lane'; const st = mustStop(c); if (st < gap) { gap = st; vl = 0; c.why = 'stop'; }
+    if (c.rt && c.rt.stops.length) { const sp = c.rt.stops[0]; if (sp.lane === c.seg) { const d = sp.ls - c.s; if (d < -1.5 && c.dwell == null) c.rt.stops.shift(); else { if (d + 2.4 < gap) { gap = Math.max(0, d + 2.4); vl = 0; c.why = 'bus stop'; } if (Math.abs(d) < 3.2 && c.v < .5) { if (c.dwell == null) { c.dwell = 9; c.dwellAt = sp; } c.dwell -= dt; if (c.dwell > 0 || c.hold) { gap = 0; vl = 0; } else { c.dwell = null; c.dwellAt = null; c.rt.stops.shift(); } } } } }
     const ca = Math.cos(c.a), sa = Math.sin(c.a);
     const blockBy = (x, y, half, v) => { const dx = x - c.x, dy = y - c.y, f = dx * ca + dy * sa, lat = Math.abs(-dx * sa + dy * ca); if (f > 0 && f < 40 && lat < c.W / 2 + half) { const g2 = f - c.L / 2 - half - .6; if (g2 < gap) { gap = g2; vl = v; c.why = 'ped'; } } };
     if (pc) blockBy(PCAR.x, PCAR.y, PCAR.T.L / 2, Math.max(0, PCAR.speed));
@@ -2071,6 +2073,135 @@ for (const e of EDGES) {
 const PAT = NODES.map(() => []); for (const s of PSEG) { PAT[s.a.id].push(s); PAT[s.b.id].push(s); }
 const PDENS = { core: 1 / 5, cbd: 1 / 8, mid: 1 / 16, east: 1 / 18, west: 1 / 18, hside: 1 / 20, inner: 1 / 55, outer: 1 / 120, uni: 1 / 14, docks: 1 / 80, precinct: 1 / 40, hills: 1 / 110, ranges: 0, park: 1 / 30, hvillage: 1 / 12 };
 for (const s of PSEG) s.dens = PDENS[C.districtAt(s.mx, s.my)] ?? 1 / 100;
+// ---------- the metro and the buses ----------
+// The metro runs underground on three lines, so only its entrances are on the street: a stair down on the kerb side of a 5 m
+// footpath on a major road, clear of lamps, signals, bins and junctions, leaving 3 m of walkway that people step round it on;
+// Central station has a glass pavilion on the CBD plaza. Every station is open from the start. Buses run eight timetabled routes
+// out from the city along the roads, both ways, stopping at a post (and a shelter on the wide footpaths). TRANSIT.clock gives
+// the time in game minutes: the sandbox runs it from the real clock, the game from its own.
+const TRANSIT = { lines: [], stations: [], routes: [], stops: [], clock: () => simT / 3, spawned: new Set() };
+{
+  const LINES = [
+    ['red', 'Red Line', [200, 56, 52], [['Inner North', 2000, 470, 'inner'], ['Midtown', 2000, 830, 'mid'], ['CBD North', 2000, 1120, 'cbd'], ['Central', 1690, 1570, 'core'], ['CBD South', 2000, 1880, 'cbd'], ['Harborside', 2060, 2240, 'hside']]],
+    ['blue', 'Blue Line', [52, 108, 190], [['University', 860, 1450, 'uni'], ['West End', 1230, 1420, 'west'], ['Central', 1690, 1570, 'core'], ['CBD East', 2420, 1500, 'cbd'], ['Eastside', 2800, 1480, 'east'], ['Stadium', 3330, 1060, 'precinct']]],
+    ['green', 'Green Line', [56, 150, 92], [['Docks', 800, 2540, 'docks'], ['Harborside West', 1450, 2260, 'hside'], ['Harborside', 2060, 2240, 'hside'], ['Harborside East', 2650, 2250, 'hside'], ['Hills Village', 3650, 2170, 'hvillage']]]];
+  const ZOK = (x, y, z) => { const d = C.districtAt(x, y); return d === z || (z === 'cbd' && d === 'core') || (z === 'core' && d === 'cbd'); };
+  const OBST = []; const frameOfT = frameOf; for (const l of lamps) OBST.push([l.x, l.y, .35]); for (const s of signals) OBST.push([s.x, s.y, 1.2]); for (const p of props) if (!p.gone && p.x != null) OBST.push([p.x, p.y, p.t === 'cart' ? 2.2 : p.t === 'tree' ? 1.2 : .6]);
+  const clearAt = (x, y, ux, uy, hl, hw, pad, list) => list.every(([ox, oy, r]) => { const dx = ox - x, dy = oy - y, u = dx * ux + dy * uy, v = -dx * uy + dy * ux; return Math.abs(u) > hl + r + pad || Math.abs(v) > hw + r + pad; });
+  const kerbOk = (x, y) => { const [d, e] = kerbDist(x, y); return d > .2; };
+  // a stair entrance on the kerb band of a wide footpath near a point
+  function entranceNear(tx, ty, minSw, zone) { const local = OBST.filter(o => Math.hypot(o[0] - tx, o[1] - ty) < 420); let best = null;
+    for (const e of EDGES) { if (e.sw < minSw || e.len < 70) continue; const m = pointAlong(e, e.len / 2); if (Math.hypot(m[0] - tx, m[1] - ty) > 360 + e.len / 2) continue;
+      for (let s = 30; s < e.len - 30; s += 3) { const q = pointAlong(e, s), ux = q[2], uy = q[3];
+        for (const sd of [1, -1]) { const lx = uy * sd, ly = -ux * sd, o = e.w + 1.05, x = q[0] + lx * o, y = q[1] + ly * o, dd = Math.hypot(x - tx, y - ty); if (dd > 300 || (best && dd >= best.dd)) continue;
+          if (zone && !ZOK(x, y, zone)) continue; if (!kerbOk(x - ux * 2.4, y - uy * 2.4) || !kerbOk(x + ux * 2.4, y + uy * 2.4) || C.isWater(x, y)) continue;
+          if (plaza && x > plaza.x0 - 3 && x < plaza.x1 + 3 && y > plaza.y0 - 3 && y < plaza.y1 + 3) continue;
+          if (!clearAt(x, y, ux, uy, 2.3, .78, .5, local)) continue;
+          best = { x, y, ux, uy, e, s, sd, dd }; } } }
+    return best; }
+  // Central: a pavilion on open paving in the CBD plaza; elsewhere a stair on open paving or open ground behind the footpath
+  // (Midtown Plaza, the campus walks, a vacant block or reserve), or failing that a station entrance in a building's street front
+  function pavilion(tx, ty) { if (!plaza) return null; const local = OBST.filter(o => o[0] > plaza.x0 - 10 && o[0] < plaza.x1 + 10 && o[1] > plaza.y0 - 10 && o[1] < plaza.y1 + 10); let best = null;
+    for (let x = plaza.x0 + 7; x < plaza.x1 - 7; x += 1.5) for (let y = plaza.y0 + 6; y < plaza.y1 - 6; y += 1.5) { const dd = Math.hypot(x - tx, y - ty); if (best && dd >= best.dd) continue; if (!clearAt(x, y, 1, 0, 3.4, 2, 1.6, local)) continue; best = { x, y, ux: 1, uy: 0, dd, big: true }; }
+    return best; }
+  const inPoly = (x, y, cs) => { let c = false; for (let i = 0, j = cs.length - 1; i < cs.length; j = i++) { const [xi, yi] = cs[i], [xj, yj] = cs[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const OPEN = new Set(['vacant', 'reserve', 'grounds', 'carpark', 'cwalk', 'stadium', 'fanzone']);
+  function openGround(tx, ty, R, zone) { const local = OBST.filter(o => Math.hypot(o[0] - tx, o[1] - ty) < R + 20), lots = C.lots.filter(l => OPEN.has(l.kind) && Math.hypot(l.cx - tx, l.cy - ty) < R + 60); let best = null;
+    const mp = C.mplaza, mpIn = (x, y) => mp && Math.abs(x - mp.cx) < mp.hw - 4 && Math.abs(y - mp.cy) < mp.hd - 4;
+    for (let x = tx - R; x <= tx + R; x += 2) for (let y = ty - R; y <= ty + R; y += 2) { const dd = Math.hypot(x - tx, y - ty); if (dd > R || (best && dd >= best.dd) || (zone && !ZOK(x, y, zone))) continue;
+      const [kd, e] = kerbDist(x, y); if (!e) continue; const inMp = mpIn(x, y); if (!inMp && !lots.some(l => inPoly(x, y, l.cs))) continue;
+      if (!inMp && (kd < e.sw + 1.2 || kd > e.sw + 9)) continue; // just behind the footpath, on the open ground itself
+      // lie along the nearest road
+      let ux = 1, uy = 0; { let bd = 1e9; for (let i = 1; i < e.pts.length; i++) { const [ax, ay] = e.pts[i - 1], [bx, by] = e.pts[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1), d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; const l = Math.sqrt(l2); ux = dx / l; uy = dy / l; } } }
+      const corners = [[-2.4, -.9], [2.4, -.9], [2.4, .9], [-2.4, .9]].map(([u, v]) => [x + ux * u - uy * v, y + uy * u + ux * v]);
+      if (!inMp && !corners.every(([cx2, cy2]) => lots.some(l => inPoly(cx2, cy2, l.cs)))) continue;
+      if (corners.some(([cx2, cy2]) => kerbDist(cx2, cy2)[0] < (e.sw + .6) && !inMp)) continue;
+      if (!clearAt(x, y, ux, uy, 2.3, .78, 1.2, local)) continue;
+      let hit = false; for (const sd of solids) { if (!sd.wb || sd.wb.x1 < x - 4 || sd.wb.x0 > x + 4 || sd.wb.y1 < y - 4 || sd.wb.y0 > y + 4) continue; if (corners.some(([cx2, cy2]) => solidHit(sd, cx2, cy2, .5)) || solidHit(sd, x, y, .5)) { hit = true; break; } } if (hit) continue;
+      best = { x, y, ux, uy, dd, open: true }; }
+    return best; }
+  function buildingDoor(tx, ty, R, zone) { const cand = buildings.filter(b => b.lot && !b.house && !DOORAT.has(b.lot) && Math.hypot(b.F.ox - tx, b.F.oy - ty) < R && (!zone || ZOK(b.F.ox, b.F.oy, zone))).sort((a, b) => Math.hypot(a.F.ox - tx, a.F.oy - ty) - Math.hypot(b.F.ox - tx, b.F.oy - ty));
+    for (const b of cand) { const L = C.lots.find(l => l.id === b.lot); if (!L || !['mid', 'shop', 'apt', 'tower', 'warehouse'].includes(L.kind) || !LOTB.get(b.lot)) continue;
+      return { dd: Math.hypot(b.F.ox - tx, b.F.oy - ty), make: () => { const d = doorFor(b.lot, { name: 'Metro station', sign: 'METRO', metro: true }); return d ? { x: d.x, y: d.y, ux: -d.ny, uy: d.nx, dd: Math.hypot(d.x - tx, d.y - ty), door: d } : null; } }; }
+    return null; }
+  const byName = new Map();
+  for (const [id, name, col, st] of LINES) { const L = { id, name, col, stations: [] };
+    for (const [nm, x, y, zone] of st) { let S0 = byName.get(nm);
+      if (!S0) { let site = null; if (nm === 'Central') site = pavilion(x, y);
+          else { const a = entranceNear(x, y, 4.9, zone), b = openGround(x, y, 260, zone); site = a && (!b || a.dd <= b.dd + 25) ? a : b; const c = (!site || site.dd > 100) ? buildingDoor(x, y, 260, zone) : null; if (c && (!site || c.dd + 60 < site.dd)) site = c.make() || site; }
+          if (!site) { console.warn('no metro site for', nm); continue; }
+        S0 = { id: TRANSIT.stations.length, name: nm, lines: [], ...site }; byName.set(nm, S0); TRANSIT.stations.push(S0);
+        if (S0.door) S0.door.station = S0; else { const hl = S0.big ? 3.4 : 2.3, hw = S0.big ? 2 : .78; props.push({ t: 'metro', st: S0, x: S0.x, y: S0.y, rad: hl, h: S0.big ? 4.2 : 3.2 });
+          solids.push({ F: frameOf(S0.x, S0.y, S0.ux, S0.uy), x0: -hl, y0: -hw, x1: hl, y1: hw, wb: { x0: S0.x - hl - 1, y0: S0.y - hl - 1, x1: S0.x + hl + 1, y1: S0.y + hl + 1 } });
+          OBST.push([S0.x, S0.y, hl]); } }
+      S0.lines.push(id); L.stations.push(S0); }
+    TRANSIT.lines.push(L); }
+  // the stair goes down at one end: you step out of the station at the open end, on the walkway side
+  for (const S0 of TRANSIT.stations) S0.exit = S0.door ? [S0.x, S0.y] : S0.big ? [S0.x, S0.y + 3.4] : [S0.x + S0.ux * 3.4, S0.y + S0.uy * 3.4];
+
+  // ---- buses: shortest road paths between waypoints, preferring the bigger roads, on edges with a lane each way
+  const ADJ = NODES.map(() => []); for (const e of EDGES) { if (!e.lane || !e.lane[0].length || !e.lane[1].length) continue; ADJ[e.a.id].push([e, 0, e.b]); ADJ[e.b.id].push([e, 1, e.a]); }
+  const WGT = { major: 1, art: 1.05, mid: 1.15, ind: 1.6, local: 1.9 };
+  const nodeNear = (x, y) => { let b = null, bd = 1e9; for (const n of NODES) { if (!ADJ[n.id].length) continue; const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; b = n; } } return b; };
+  function roadPath(a, b) { const dist = new Float64Array(NODES.length).fill(Infinity), prev = new Array(NODES.length), done = new Uint8Array(NODES.length); dist[a.id] = 0; const Q = [[0, a]];
+    while (Q.length) { let bi = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[bi][0]) bi = i; const [d, n] = Q.splice(bi, 1)[0]; if (done[n.id]) continue; done[n.id] = 1; if (n === b) break;
+      for (const [e, dir, m] of ADJ[n.id]) { const nd = d + e.len * (WGT[e.kind] || 1.5); if (nd < dist[m.id]) { dist[m.id] = nd; prev[m.id] = [e, dir, n]; Q.push([nd, m]); } } }
+    const out = []; let n = b; while (n !== a) { const p = prev[n.id]; if (!p) return null; out.unshift({ e: p[0], d: p[1] }); n = p[2]; } return out; }
+  const ROUTES = [['10', 'Northline', [[2000, 1240], [2000, 830], [2000, 170]]], ['20', 'Northeast', [[2280, 1240], [2900, 800], [3500, 330]]], ['30', 'Eastline', [[2430, 1500], [2800, 1480], [3300, 1250], [3850, 1500]]],
+    ['40', 'Hills', [[2250, 1780], [2700, 2160], [3650, 2170]]], ['50', 'Harbour', [[1720, 1760], [1750, 2240], [2600, 2300]]], ['60', 'Docks', [[1580, 1700], [1250, 2200], [800, 2540]]],
+    ['70', 'Westline', [[1560, 1460], [1230, 1420], [860, 1460], [200, 1500]]], ['80', 'Northwest', [[1720, 1230], [1250, 900], [600, 360]]]];
+  const ZN = { core: 'CBD', cbd: 'CBD', mid: 'Midtown', east: 'Eastside', west: 'West End', hside: 'Harborside', inner: 'Inner', outer: 'Outer', uni: 'University', docks: 'Docks', hills: 'The Hills', hvillage: 'Hills Village', precinct: 'Stadium', park: 'Central Park' };
+  const kerbLane = (e, d) => e.lane[d][e.lane[d].length - 1];
+  function laneS(sg, x, y) { let bs = 0, bd = 1e9; for (let i = 1; i < sg.pts.length; i++) { const [ax, ay] = sg.pts[i - 1], [bx, by] = sg.pts[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1), d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; bs = sg.cum[i - 1] + t * Math.sqrt(l2); } } return bs; }
+  for (const [num, name, wps] of ROUTES) { let path = []; for (let i = 1; i < wps.length; i++) { const p = roadPath(nodeNear(...wps[i - 1]), nodeNear(...wps[i])); if (p) path = path.concat(p); }
+    // drop any doubling back where two legs meet
+    for (let i = path.length - 1; i > 0; i--) if (path[i].e === path[i - 1].e) path.splice(i - 1, 2);
+    const R = { num, name, dirs: [] }; TRANSIT.routes.push(R);
+    for (const dir of [0, 1]) { const P0 = dir ? path.slice().reverse().map(p => ({ e: p.e, d: p.d ^ 1 })) : path; let acc = 0, nextAt = 60; const stops = [];
+      P0.forEach((p, i) => { p.at = acc; p.i = i;
+        for (let s = 0; s < p.e.len; s += 4) { const tot = acc + s; if (tot < nextAt || p.e.len < 60 || s < 26 || s > p.e.len - 26) continue;
+          const es = p.d ? p.e.len - s : s, q = pointAlong(p.e, es), ux = q[2] * (p.d ? -1 : 1), uy = q[3] * (p.d ? -1 : 1), sg = kerbLane(p.e, p.d), lp = pointAt(sg, laneS(sg, q[0], q[1]));
+          // the kerb is on the lane's side of the road: carry on out past the lane to the footpath
+          const vx = lp[0] - q[0], vy = lp[1] - q[1], vl = Math.hypot(vx, vy) || 1, nx = vx / vl, ny = vy / vl, px = q[0] + nx * (p.e.w + .55), py = q[1] + ny * (p.e.w + .55);
+          if (!kerbOk(px, py) || C.isWater(px, py) || !clearAt(px, py, ux, uy, 1.5, .4, .4, OBST.filter(o => Math.abs(o[0] - px) < 30 && Math.abs(o[1] - py) < 30))) continue;
+          const z = C.districtAt(px, py), st = { id: TRANSIT.stops.length, route: R, dir, x: px, y: py, nx, ny, ux, uy, lane: sg, ls: laneS(sg, q[0] + nx * 0, q[1]) , dist: tot, pi: i, zone: z };
+          st.ls = laneS(sg, lp[0], lp[1]); stops.push(st); TRANSIT.stops.push(st); nextAt = tot + 340;
+          const shel = p.e.sw >= 4.9 && (Math.abs(ux) > .985 || Math.abs(uy) > .985); st.shelter = shel;
+          props.push({ t: 'busstop', st, x: px, y: py, rad: .4, h: 2.8 }); OBST.push([px, py, 1.6]);
+          if (shel) { const sx = px + nx * 1.6, sy = py + ny * 1.6, rot = Math.abs(uy) > .985, rect = rot ? { x0: sx - .75, x1: sx + .75, y0: sy - 1.6, y1: sy + 1.6 } : { x0: sx - 1.6, x1: sx + 1.6, y0: sy - .75, y1: sy + .75 };
+            if (clearAt(sx, sy, ux, uy, 1.7, .8, .3, OBST.filter(o => Math.abs(o[0] - sx) < 30 && Math.abs(o[1] - sy) < 30 && Math.hypot(o[0] - px, o[1] - py) > .1)) && kerbOk(sx, sy)) {
+              props.push({ t: 'shelter', x: sx, y: sy, rect, rot, open: rot ? (nx < 0 ? 1 : -1) : (ny < 0 ? -1 : 1) }); solids.push({ F: frameOf(0, 0, 1, 0), x0: rect.x0, y0: rect.y0, x1: rect.x1, y1: rect.y1, wb: rect }); OBST.push([sx, sy, 1.7]); st.shelterAt = [sx, sy]; } else st.shelter = false; }
+          solids.push({ round: .1, x: px, y: py, wb: { x0: px - .2, y0: py - .2, x1: px + .2, y1: py + .2 } });
+          break; }
+        acc += p.e.len; });
+      stops.forEach((s, k) => { s.k = k; s.name = (ZN[s.zone] || 'Stop') + ' ' + (k + 1); });
+      R.dirs.push({ path: P0, stops, len: acc, to: dir ? 'City' : name, from: dir ? name : 'City' }); } }
+  // stops get the name of a metro station they are close to, so changing is obvious
+  for (const st of TRANSIT.stops) { const near = TRANSIT.stations.find(s => Math.hypot(s.x - st.x, s.y - st.y) < 160); if (near) st.name = near.name; }
+  // people on the footpath step round a station entrance
+  for (const S0 of TRANSIT.stations) { if (S0.big || !S0.e) continue;
+    const sg = PSEG.find(p => p.e === S0.e && p.side === S0.sd); if (!sg) continue; let bs = 0, bd = 1e9; for (let s = 0; s < sg.len; s += .5) { const q = pointAt(sg, s), d = Math.hypot(q[0] - S0.x, q[1] - S0.y); if (d < bd) { bd = d; bs = s; } }
+    const q = pointAt(sg, bs), ax = Math.cos(q[2] + Math.PI / 2), ay = Math.sin(q[2] + Math.PI / 2), c = (S0.x - q[0]) * ax + (S0.y - q[1]) * ay, lo0 = c - .78 - .45, hi0 = c + .78 + .45;
+    const band = hi0 < sg.half ? [hi0, sg.half] : lo0 > -sg.half ? [-sg.half, lo0] : (sg.half - hi0 > lo0 + sg.half ? [hi0, sg.half] : [-sg.half, lo0]);
+    (sg.pinch = sg.pinch || []).push({ s0: bs - 2.4 - 3.5, s1: bs + 2.4 + 3.5, c0: bs - 2.8, c1: bs + 2.8, lo: band[0], hi: band[1] }); }
+  gridSolids();
+}
+// the timetable, in game minutes: how often a service runs at an hour of the day, and when the next one reaches a stop
+TRANSIT.headway = (kind, t) => { const h = ((t / 60) % 24 + 24) % 24; if (kind === 'metro') return h >= 1 && h < 5 ? 0 : (h >= 7 && h < 9.5) || (h >= 16 && h < 19) ? 6 : h >= 21 || h < 1 ? 15 : 10; return h < 5.5 ? 0 : (h >= 7 && h < 9.5) || (h >= 16 && h < 19) ? 12 : h >= 20 ? 30 : 15; };
+TRANSIT.BUSV = 300; TRANSIT.METROV = 560; // average metres per game minute, stops included
+TRANSIT.nextBus = (st, t) => { const R = st.route, off = (+R.num % 7) * 2 + st.dir * 5, lead = st.dist / TRANSIT.BUSV; // departures from the end of the line, then the time to this stop
+  for (let k = 0; k < 400; k++) { const T = t + k; const dep = T - lead, H = TRANSIT.headway('bus', dep); if (!H) continue; if (((Math.round(dep) - off) % H + H) % H === 0 && T >= t) return { at: T, dep: Math.round(dep) }; } return null; };
+// follow the route: the kerb lane of the next stretch of road on it
+function busNext(seg, c) { const D = c.rt.D, i = D.path.findIndex((p, j) => j >= (c.rt.pi || 0) && p.e === seg.e); if (i < 0 || i + 1 >= D.path.length) { c.rt = null; return null; } c.rt.pi = i + 1; const p = D.path[i + 1]; const L = p.e.lane[p.d]; return L[L.length - 1]; }
+// a scheduled bus pulls in at a stop near you: it appears out of sight up the route and drives in
+function spawnBus(st, dep) { const D = st.route.dirs[st.dir]; let back = 85, pi = st.pi, seg = st.lane, s = st.ls - back;
+  while (s < 6 && pi > 0) { pi--; const p = D.path[pi], L = p.e.lane[p.d]; seg = L[L.length - 1]; s += seg.len; } if (s < 6) s = 6;
+  if (seg.cars.some(o => Math.abs(o.s - s) < 12)) return null; const c = placeCar(seg, s, 8); const m = pointAt(seg, s); c.x = m[0]; c.y = m[1]; c.a = c.ang = m[2];
+  c.type = 'bus'; c.T = CARTYPES.bus; c.L = c.T.L; c.W = c.T.W; c.col = [44, 104, 158]; c.vf = 1; c.rt = { D, pi, route: st.route, dir: st.dir, dep, stops: D.stops.filter(q => q.dist >= D.path[pi].at) }; c.next = chooseNext(seg, c); return c; }
+TRANSIT.tick = (dt, px, py) => { const t = TRANSIT.clock();
+  for (const st of TRANSIT.stops) { if (Math.abs(st.x - px) > 220 || Math.abs(st.y - py) > 220) continue; const n = TRANSIT.nextBus(st, t); if (!n || n.at - t > 3) continue; const key = st.route.num + ':' + st.dir + ':' + n.dep; if (TRANSIT.spawned.has(key)) continue; if (spawnBus(st, n.dep)) TRANSIT.spawned.add(key); }
+  if (TRANSIT.spawned.size > 400) TRANSIT.spawned.clear(); };
+TRANSIT.busAt = st => CARS.find(c => c.rt && c.dwellAt === st);
 const TOWNZ = new Set(['core', 'cbd', 'mid', 'east', 'west', 'hside']);
 const SKIN = [[241, 211, 189], [230, 185, 151], [198, 142, 106], [162, 107, 72], [122, 75, 48], [90, 54, 36]];
 const HAIRC = [[28, 23, 20], [46, 34, 26], [72, 50, 34], [96, 58, 36], [176, 146, 98], [138, 134, 128], [196, 192, 184], [20, 18, 18]];
@@ -2188,6 +2319,7 @@ function updatePeds(dt) {
     const blk = pedBlock(p, hx, hy); let slow = 1;
     if (blk) { if (blk.same && blk.sp < p.speed) slow = Math.max(.4, blk.sp / p.speed); else { p.latT = clamp(p.lat + (blk.lat >= 0 ? 1 : -1) * -.9, -sg.half, sg.half); if (blk.f < .75) slow = .1; else if (blk.f < 1.4) slow = .5; } }
     else p.latT = -.5 * Math.min(1, sg.half);
+    if (sg.pinch) for (const z of sg.pinch) if (p.s > z.s0 && p.s < z.s1) { const sd = p.dir < 0 ? -1 : 1; p.latT = clamp(p.latT * sd, z.lo, z.hi) * sd; if (p.s > z.c0 && p.s < z.c1) p.lat = clamp(p.lat * sd, z.lo, z.hi) * sd; }
     p.lat += clamp(p.latT - p.lat, -1.6 * dt, 1.6 * dt);
     p.s += p.dir * p.speed * slow * dt;
     if (p.s < 0 || p.s > sg.len) {
@@ -3605,6 +3737,39 @@ function drawProp(p) {
       for (let i = 0; i < 4; i++) { const t0 = a0 + i * Math.PI / 2, t1 = a1 + i * Math.PI / 2; base.push([p.x + Math.cos(t0) * 1.1, p.y + Math.sin(t0) * 1.1]); top.push([p.x + Math.cos(t1) * .5, p.y + Math.sin(t1) * .5]); }
       drawPrism(base, top, 0, 8, [130, 134, 140], tone([170, 174, 180], 8)); break;
     }
+    case 'metro': { // a stair down to the metro: dark steps, glass balustrades on three sides with a steel rail, and a lit totem
+      const S0 = p.st, ux = S0.ux, uy = S0.uy, vx = -uy, vy = ux, W = (u, v) => [S0.x + ux * u + vx * v, S0.y + uy * u + vy * v], cols = S0.lines.map(id => TRANSIT.lines.find(l => l.id === id).col);
+      if (S0.big) { // Central: a glass pavilion with a dark roof and the name across the front
+        const hl = 3.4, hw = 2, base = [W(-hl, -hw), W(hl, -hw), W(hl, hw), W(-hl, hw)], roof = [W(-hl - .3, -hw - .3), W(hl + .3, -hw - .3), W(hl + .3, hw + .3), W(-hl - .3, hw + .3)];
+        fillPoly(base.map(q => P(q[0], q[1], .02)), tone([58, 62, 68], 1));
+        ctx.globalAlpha = .45; drawPrism(base, base, 0, 3.1, [120, 150, 166], null); ctx.globalAlpha = 1;
+        for (const [u, v] of [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]]) { const q = W(u, v); drawCyl(q[0], q[1], .08, 0, 3.1, [70, 74, 80]); }
+        drawPrism(roof, roof, 3.1, 3.4, [52, 56, 62], ENV.snow ? tone([226, 230, 236], 4) : tone([64, 68, 74], 4));
+        const sg = W(0, hw + .32), a = P(sg[0], sg[1], 3.25); ctx.fillStyle = ENV.night > .3 ? '#fff4dc' : '#f4f1ea'; ctx.font = `700 ${clamp(k * .5, 5, 26)}px Arial,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('CENTRAL', a[0], a[1]);
+        cols.forEach((c, i) => { const q = W(-hl + .4 + i * .5, hw + .32), b = P(q[0], q[1], 3.25); ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(b[0], b[1], clamp(k * .14, 1.5, 8), 0, TAU); ctx.fill(); });
+        if (ENV.night > .2) beaconSoft(P(S0.x, S0.y, 2), [255, 236, 200], clamp(k * 3, 10, 80));
+        break; }
+      const hl = 2.3, hw = .78;
+      fillPoly([W(-hl, -hw), W(hl, -hw), W(hl, hw), W(-hl, hw)].map(q => P(q[0], q[1], .02)), tone([44, 46, 50], 1));
+      // the steps, darker as they go down toward the closed end
+      for (let i = 0; i < 9; i++) { const u0 = hl - .1 - i * .5, u1 = u0 - .5, sh = 92 - i * 7; fillPoly([W(u0, -hw + .1), W(u1, -hw + .1), W(u1, hw - .1), W(u0, hw - .1)].map(q => P(q[0], q[1], .02)), `rgb(${sh},${sh + 2},${sh + 6})`); }
+      ctx.globalAlpha = .5; for (const v of [-hw, hw - .06]) { const b2 = [W(-hl, v), W(hl, v), W(hl, v + .06), W(-hl, v + .06)]; drawPrism(b2, b2, 0, 1.05, [150, 176, 186], null); } { const b2 = [W(-hl, -hw), W(-hl + .06, -hw), W(-hl + .06, hw), W(-hl, hw)]; drawPrism(b2, b2, 0, 1.05, [150, 176, 186], null); } ctx.globalAlpha = 1;
+      ctx.strokeStyle = tone([170, 174, 178], 1.1); ctx.lineWidth = clamp(k * .06, .7, 2.5); ctx.beginPath(); for (const pts of [[W(hl, -hw), W(-hl, -hw), W(-hl, hw), W(hl, hw)]]) pts.forEach((q, i) => { const a = P(q[0], q[1], 1.08); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.stroke();
+      // a glass canopy on four posts over the stair, its edge striped in the line colours
+      for (const [u, v] of [[-hl + .08, -hw + .04], [hl - .08, -hw + .04], [hl - .08, hw - .04], [-hl + .08, hw - .04]]) { const q = W(u, v); drawCyl(q[0], q[1], .05, 0, 2.5, [92, 96, 102]); }
+      { const cp = [W(-hl - .1, -hw - .15), W(hl + .25, -hw - .15), W(hl + .25, hw + .15), W(-hl - .1, hw + .15)]; ctx.globalAlpha = .62; drawPrism(cp, cp, 2.5, 2.62, [70, 78, 86], ENV.snow ? tone([226, 230, 236], 3) : tone([126, 150, 162], 3)); ctx.globalAlpha = 1;
+        const n = cols.length, a0 = P(...W(-hl - .1, hw + .16), 2.56), a1 = P(...W(hl + .25, hw + .16), 2.56); ctx.lineWidth = clamp(k * .16, 1.2, 6); cols.forEach((c, i) => { ctx.strokeStyle = `rgb(${c})`; ctx.beginPath(); ctx.moveTo(a0[0] + (a1[0] - a0[0]) * i / n, a0[1] + (a1[1] - a0[1]) * i / n); ctx.lineTo(a0[0] + (a1[0] - a0[0]) * (i + 1) / n, a0[1] + (a1[1] - a0[1]) * (i + 1) / n); ctx.stroke(); });
+        const m = P(...W(.2, 0), 2.64), r = clamp(k * .3, 3, 14); ctx.fillStyle = `rgb(${cols[0]})`; ctx.beginPath(); ctx.arc(m[0], m[1], r, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `800 ${r * 1.25}px Arial,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('M', m[0], m[1] + r * .05); }
+      // the totem at the closed end: a pole, a square sign with the line colours, and an M you can see down the street
+      const t0 = W(-hl - .02, 0); drawCyl(t0[0], t0[1], .07, 0, 2.6, [80, 84, 90]);
+      const sq = [W(-hl - .25, -.25), W(-hl + .25, -.25), W(-hl + .25, .25), W(-hl - .25, .25)]; drawPrism(sq, sq, 2.5, 3.1, [40, 44, 50], tone([40, 44, 50], 3.1));
+      { const a = P(t0[0], t0[1], 2.86), r = clamp(k * .2, 2, 10); cols.forEach((c, i) => { ctx.fillStyle = `rgb(${c})`; ctx.fillRect(a[0] - r + i * (2 * r / cols.length), a[1] + r * .7, 2 * r / cols.length, r * .3); });
+        ctx.fillStyle = ENV.night > .3 ? '#ffffff' : '#f2f2f2'; ctx.font = `800 ${r * 1.5}px Arial,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('M', a[0], a[1] - r * .1); if (ENV.night > .3) beaconSoft(a, [255, 250, 236], r * 3); }
+      break; }
+    case 'busstop': { // a post with the stop's flag: the route number on blue
+      const st = p.st; drawCyl(p.x, p.y, .05, 0, 2.7, [128, 132, 136]);
+      const a = P(p.x, p.y, 2.45), r = clamp(k * .16, 1.6, 8); ctx.fillStyle = '#2c689e'; ctx.fillRect(a[0] - r, a[1] - r * 1.1, r * 2, r * 1.7); ctx.fillStyle = '#ffffff'; ctx.font = `800 ${r * .95}px Arial,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(st.route.num, a[0], a[1] - r * .25);
+      break; }
     case 'shelter': {
       // glass back wall and end panels, an advertising panel on one end. The roof is drawn separately.
       const r = p.rect, gl = [86, 106, 116], adc = ENV.night > .2 ? [230, 230, 220] : [150, 160, 170];
@@ -4230,6 +4395,10 @@ function drawCityMap(g, ox, oy, sc, rot, w, h, opts = {}) {
   // street bays when zoomed in: blue where metered, grey where free
   if (filterOn('parking') && opts.big && sc > 1.1 && typeof BAYS !== 'undefined') { g.lineWidth = 2.4; for (const b of BAYS) { if (b.x < vw.x0 || b.x > vw.x1 || b.y < vw.y0 || b.y > vw.y1) continue; const c = Math.cos(b.ang) * 2.6, sn = Math.sin(b.ang) * 2.6; g.strokeStyle = b.car ? 'rgba(140,150,160,.35)' : b.metered ? 'rgba(90,150,230,.95)' : 'rgba(190,196,204,.9)'; g.beginPath(); g.moveTo(b.x - c, b.y - sn); g.lineTo(b.x + c, b.y + sn); g.stroke(); } }
   if (filterOn('parking') && C.PARKING && (opts.big ? sc > .3 : true)) for (const [x, y] of C.PARKING) { if (x < vw.x0 || x > vw.x1 || y < vw.y0 || y > vw.y1) continue; g.save(); g.translate(x, y); g.rotate(-rot); g.scale(1 / sc, 1 / sc); drawMapIcon(g, 'parking', opts.big ? 7 : 6); g.restore(); }
+  // the metro: each line drawn station to station in its colour, then the stations; bus stops once zoomed in on the full map
+  if (filterOn('metro') && typeof TRANSIT !== 'undefined') { g.lineCap = 'round'; for (const L of TRANSIT.lines) { g.strokeStyle = `rgba(${L.col},.85)`; g.lineWidth = (opts.big ? 4 : 3) / sc; g.beginPath(); L.stations.forEach((st, i) => i ? g.lineTo(st.x, st.y) : g.moveTo(st.x, st.y)); g.stroke(); }
+    for (const st of TRANSIT.stations) { if (st.x < vw.x0 - 20 || st.x > vw.x1 + 20 || st.y < vw.y0 - 20 || st.y > vw.y1 + 20) continue; g.save(); g.translate(st.x, st.y); g.rotate(-rot); g.scale(1 / sc, 1 / sc); drawMapIcon(g, 'metro', opts.big ? (sc > .45 ? 9 : 7) : 6); if (opts.big && sc > .3) { g.font = '600 11px Arial,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,.8)'; g.strokeText(st.name, 12, 0); g.fillStyle = '#fff'; g.fillText(st.name, 12, 0); } g.restore(); } }
+  if (filterOn('bus') && typeof TRANSIT !== 'undefined' && (opts.big ? sc > .45 : true)) for (const st of TRANSIT.stops) { if (st.x < vw.x0 || st.x > vw.x1 || st.y < vw.y0 || st.y > vw.y1) continue; g.save(); g.translate(st.x, st.y); g.rotate(-rot); g.scale(1 / sc, 1 / sc); drawMapIcon(g, 'bus', opts.big ? 6 : 4.5); g.restore(); }
   // places you can go in, each with its type's symbol
   const isz = opts.big ? (sc > .9 ? 11 : sc > .45 ? 8 : 0) : 7;
   for (const d of DOORS) { if (d.x < vw.x0 || d.x > vw.x1 || d.y < vw.y0 || d.y > vw.y1) continue; const cat = doorCat(d), main = cat === 'home' || cat === 'work'; if (cat === 'none') continue;
@@ -4311,16 +4480,18 @@ function routeInfo() {
 // ---------- the full map: wheel or buttons to zoom, drag to pan, click to set a route ----------
 const MAPCAT = {
   home: { c: '#5aa05a', t: 'Home' }, college: { c: '#7a6fb0', t: 'College' }, work: { c: '#d6a347', t: 'Work' }, cafe: { c: '#9a6a44', t: 'Cafe' }, bar: { c: '#c78a2c', t: 'Bar' }, lounge: { c: '#8a5cb8', t: 'Cocktail and wine bar' },
-  restaurant: { c: '#c0504a', t: 'Restaurant' }, takeout: { c: '#e07b2e', t: 'Takeout' }, club: { c: '#c8458e', t: 'Nightclub' }, ent: { c: '#b03a4e', t: 'Theatre and cinema' }, dealer: { c: '#3f7fc4', t: 'Car dealer' }, parking: { c: '#2f6fd0', t: 'Parking' }, shop: { c: '#3a9a8a', t: 'Shop, opens later' } };
+  restaurant: { c: '#c0504a', t: 'Restaurant' }, takeout: { c: '#e07b2e', t: 'Takeout' }, club: { c: '#c8458e', t: 'Nightclub' }, ent: { c: '#b03a4e', t: 'Theatre and cinema' }, dealer: { c: '#3f7fc4', t: 'Car dealer' }, parking: { c: '#2f6fd0', t: 'Parking' }, metro: { c: '#c43b36', t: 'Metro' }, bus: { c: '#2c689e', t: 'Bus stop' }, shop: { c: '#3a9a8a', t: 'Shop, opens later' } };
 const VK2 = { cafe: 'cafe', bar: 'bar', studentbar: 'bar', sportsbar: 'bar', cocktail: 'lounge', winebar: 'lounge', restaurant: 'restaurant', fine: 'restaurant', seafood: 'restaurant', cheapeats: 'takeout', takeout: 'takeout', foodcourt: 'takeout', fastfood: 'takeout', nightclub: 'club', club: 'club' };
-function doorCat(d) { if (window.mapRole) { const r = window.mapRole(d); if (r) return r; if (d.k === 'home' || d.to === 'house' || d.k === 'work' || d.to === 'lobby') return 'none'; } if (d.k === 'home' || d.to === 'house') return 'home'; if (d.k === 'work' || d.to === 'lobby') return 'work'; if (d.k === 'dealer' || d.dealer) return 'dealer'; return d.vk || VK2[d.use || d.venue] || 'shop'; }
+function doorCat(d) { if (d.metro) return 'none'; if (window.mapRole) { const r = window.mapRole(d); if (r) return r; if (d.k === 'home' || d.to === 'house' || d.k === 'work' || d.to === 'lobby') return 'none'; } if (d.k === 'home' || d.to === 'house') return 'home'; if (d.k === 'work' || d.to === 'lobby') return 'work'; if (d.k === 'dealer' || d.dealer) return 'dealer'; return d.vk || VK2[d.use || d.venue] || 'shop'; }
 const MAPOFF = new Set(); const filterOn = cat => !MAPOFF.has(cat);
 // a white symbol on a coloured disc, drawn at the origin, s = radius in pixels
 function drawMapIcon(g, cat, s) {
   g.fillStyle = MAPCAT[cat].c; g.strokeStyle = 'rgba(10,12,14,.8)'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, s, 0, TAU); g.fill(); g.stroke();
   const u = s * .62; g.save(); g.scale(u, u); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = .16; g.lineCap = 'round'; g.lineJoin = 'round';
   const poly = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
-  if (cat === 'home') { poly([[-.7, .05], [0, -.65], [.7, .05]]); g.fillRect(-.48, 0, .96, .62); g.fillStyle = MAPCAT[cat].c; g.fillRect(-.12, .22, .24, .4); }
+  if (cat === 'metro') { g.font = '800 1.5px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 0, .08); }
+  else if (cat === 'bus') { g.fillRect(-.55, -.62, 1.1, 1.05); g.fillStyle = MAPCAT[cat].c; g.fillRect(-.42, -.48, .84, .42); g.fillStyle = '#fff'; g.beginPath(); g.arc(-.32, .55, .14, 0, TAU); g.arc(.32, .55, .14, 0, TAU); g.fill(); }
+  else if (cat === 'home') { poly([[-.7, .05], [0, -.65], [.7, .05]]); g.fillRect(-.48, 0, .96, .62); g.fillStyle = MAPCAT[cat].c; g.fillRect(-.12, .22, .24, .4); }
   else if (cat === 'work') { g.fillRect(-.7, -.28, 1.4, .9); g.lineWidth = .17; g.strokeRect(-.25, -.55, .5, .27); g.fillStyle = MAPCAT[cat].c; g.fillRect(-.7, .08, 1.4, .08); }
   else if (cat === 'cafe') { g.fillRect(-.55, -.3, .8, .8); g.beginPath(); g.arc(.3, .08, .26, -Math.PI / 2, Math.PI / 2); g.lineWidth = .14; g.stroke(); g.lineWidth = .1; for (const x of [-.35, -.05]) { g.beginPath(); g.moveTo(x, -.45); g.quadraticCurveTo(x + .12, -.6, x, -.75); g.stroke(); } }
   else if (cat === 'bar') { poly([[-.42, -.6], [.42, -.6], [.32, .65], [-.32, .65]]); g.fillStyle = MAPCAT[cat].c; g.fillRect(-.36, -.6, .72, .2); }
@@ -6604,7 +6775,7 @@ function frameBody(now) {
     if (fadeT > 0) { const was = fadeT; fadeT -= dt; if (was > .225 && fadeT <= .225 && fadeFn) { const f = fadeFn; fadeFn = null; f(); } if (fadeT <= 0) fadeFn = null; }
     // while the game runs the clock fast (work, study, sleep), everyone else moves faster too: six steps a frame
     const steps = window.GAME && GAME.FF && !GAME.FF.paused ? 6 : 1;
-    for (let st = 0; st < steps; st++) { if (st) simT += dt; if (INSIDE) updateInside(dt); updatePolice(dt); updateCars(dt); updatePeds(dt); updatePigeons(dt); }
+    for (let st = 0; st < steps; st++) { if (st) simT += dt; if (INSIDE) updateInside(dt); updatePolice(dt); if (!st && !INSIDE) TRANSIT.tick(dt, player.x, player.y); updateCars(dt); updatePeds(dt); updatePigeons(dt); }
     updatePlayer(dt); updateFireworks(dt); updateWeather(dt, viewRect(30));
     if ((recT += dt) > .5) { recT = 0; recycleCars(); recyclePeds(); }
     // Driving never changes the zoom. Instead the camera moves ahead of the car in the direction it is travelling, about
@@ -8149,6 +8320,45 @@ window.GAME = (() => {
     menu(sp.name, sp.sub, O); music.venue(vk); }
   const dealer = sp => menu(sp.name, sp.sub, [{ t: 'Browse the showroom', s: 'Buying cars comes in a later build', off: true }]);
 
+  // ---------------- the metro and the buses ----------------
+  // Fares are flat: $2.90 a metro trip, changes included, and $2.50 a bus ride. A trip takes the walk down, the wait for the next
+  // train or bus by the timetable, the ride, and any change of line. Stations and stops show the next services when you walk up.
+  TRANSIT.clock = () => S ? S.time : simT / 3;
+  const FARE = { metro: 290, bus: 250 };
+  const stationNear = (x, y) => { let b = null, bd = 1e9; for (const s of TRANSIT.stations) { const r = s.big ? 5.2 : s.door ? 2.2 : 3.6, d = Math.hypot(s.x - x, s.y - y); if (d < r && d < bd) { bd = d; b = s; } } return b; };
+  const stopNear = (x, y) => { let b = null, bd = 3; for (const s of TRANSIT.stops) { const d = Math.min(Math.hypot(s.x - x, s.y - y), s.shelterAt ? Math.hypot(s.shelterAt[0] - x, s.shelterAt[1] - y) - .6 : 1e9); if (d < bd) { bd = d; b = s; } } return b; };
+  const LINE = id => TRANSIT.lines.find(l => l.id === id);
+  const waitFor = (kind, t, off) => { const H = TRANSIT.headway(kind, t); if (!H) return null; return ((H - ((Math.floor(t) + off) % H)) % H) || H; };
+  // the quickest way between two stations: rides along a line, and a change of line costs a walk and another wait
+  function metroPlan(a, b) { const best = new Map(), Q = [{ st: a, line: null, cost: 0, legs: [] }]; let out = null;
+    while (Q.length) { Q.sort((p, q) => p.cost - q.cost); const cur = Q.shift(); if (cur.st === b) { out = cur; break; } const key = cur.st.id + ':' + cur.line; if (best.has(key)) continue; best.set(key, 1);
+      for (const id of cur.st.lines) { const L = LINE(id), i = L.stations.indexOf(cur.st);
+        for (const j of [i - 1, i + 1]) { const nx = L.stations[j]; if (!nx) continue; const ride = Math.hypot(nx.x - cur.st.x, nx.y - cur.st.y) / TRANSIT.METROV + .7, change = cur.line && cur.line !== id ? 5 : 0;
+          const legs = cur.legs.slice(); if (!legs.length || legs[legs.length - 1].line !== id) legs.push({ line: id, from: cur.st, to: nx, stops: 1 }); else { legs[legs.length - 1] = { ...legs[legs.length - 1], to: nx, stops: legs[legs.length - 1].stops + 1 }; }
+          Q.push({ st: nx, line: id, cost: cur.cost + ride + change, legs }); } } }
+    return out; }
+  function metroMenu(st) { const t = S.time, H = TRANSIT.headway('metro', t);
+    if (!H) return menu(st.name + ' station', 'The metro is closed. Trains run from 5 am until 1 am.', [{ t: 'Taxis run all night', s: 'Hail one with its light on', off: true }]);
+    const opts = TRANSIT.stations.filter(o => o !== st).map(o => { const P0 = metroPlan(st, o); if (!P0) return null; const first = P0.legs[0], w = waitFor('metro', t + 2, first.line.length * 3), mins = Math.round(2 + w + P0.cost + 1);
+      const via = P0.legs.length > 1 ? `change at ${P0.legs.slice(0, -1).map(l => l.to.name).join(' and ')}` : LINE(first.line).name; return { o, P0, mins, s: `${mins} min, ${via}`, line: first.line }; }).filter(Boolean).sort((a, b) => a.mins - b.mins);
+    const lines = st.lines.map(id => LINE(id).name).join(' and '), next = st.lines.map(id => `${LINE(id).name.replace(' Line', '')} in ${waitFor('metro', t, id.length * 3)} min`).join(', ');
+    menu(st.name + ' station', `${lines}. Next trains ${next}. ${money(FARE.metro)} a trip.`, opts.map(q => ({ t: q.o.name, s: q.s, fn: () => metroRide(st, q) }))); }
+  function metroRide(st, q) { if (!spend(FARE.metro, 'Metro fare')) return toast('You cannot afford the fare.'); closeMenu();
+    const L = LINE(q.line), sub = q.P0.legs.length > 1 ? `${q.mins} min, change at ${q.P0.legs.slice(0, -1).map(l => l.to.name).join(' and ')}` : `${q.mins} min on the ${L.name}`;
+    fadeTo(`Metro to ${esc(q.o.name)}`, sub, () => { const t0 = S.time; CR.passMinutes(S, q.mins); dailyThings(t0, S.time); const [x, y] = q.o.exit; player.x = x; player.y = y; cx = x; cy = y; S.rides = (S.rides || 0) + 1; }, 1300).then(() => toast(`${q.o.name}. ${money(FARE.metro)} on your card.`, 3)); }
+  function busMenu(st) { const R = st.route, D = R.dirs[st.dir], t = S.time, bus = TRANSIT.busAt(st), head = `Route ${R.num} ${R.name}, towards ${D.to}`;
+    const ahead = D.stops.filter(q => q.k > st.k);
+    if (!ahead.length) return menu(`Bus stop, ${st.name}`, `${head}. This is the last stop. Buses here go back the other way from the stop across the road.`, [{ t: 'End of the line', off: true }]);
+    if (bus) { return menu(`The ${R.num} to ${D.to}`, `${money(FARE.bus)} a ride. Where to?`, ahead.map(q => { const mins = Math.max(2, Math.round((q.dist - st.dist) / TRANSIT.BUSV)); return { t: q.name, s: `${mins} min`, fn: () => busRide(st, q, mins, bus) }; })); }
+    const n1 = TRANSIT.nextBus(st, t), n2 = n1 && TRANSIT.nextBus(st, n1.at + 1);
+    if (!n1 || n1.at - t > 90) return menu(`Bus stop, ${st.name}`, `${head}. No more buses tonight. They start again around 5:30 am.`, [{ t: 'Taxis run all night', off: true }]);
+    const w = Math.max(0, Math.round(n1.at - t));
+    menu(`Bus stop, ${st.name}`, `${head}. Next bus ${w ? `in ${w} min` : 'due now'}${n2 ? `, then ${Math.round(n2.at - t)} min` : ''}. ${money(FARE.bus)} a ride.`, [
+      { t: 'Wait for the bus', s: w > 1 ? `About ${w} min` : 'It is nearly here', fn: () => { closeMenu(); if (w > 1) fadeTo(`Waiting for the ${R.num}`, `${w} min`, () => { const t0 = S.time; CR.passMinutes(S, w - 1); dailyThings(t0, S.time); TRANSIT.tick(0, player.x, player.y); }, 900).then(() => toast(`The ${R.num} is coming. Press E to get on when it stops.`, 4)); else toast(`The ${R.num} is coming. Press E to get on when it stops.`, 3); } },
+      ...ahead.slice(0, 6).map(q => ({ t: q.name, s: `${Math.max(2, Math.round((q.dist - st.dist) / TRANSIT.BUSV))} min ride once it comes`, off: true }))]); }
+  function busRide(st, q, mins, bus) { if (!spend(FARE.bus, 'Bus fare')) return toast('You cannot afford the fare.'); closeMenu();
+    fadeTo(`The ${st.route.num} to ${esc(q.name)}`, `${mins} min`, () => { const t0 = S.time; CR.passMinutes(S, mins); dailyThings(t0, S.time); const x = q.x + q.nx * 1.4, y = q.y + q.ny * 1.4; player.x = x; player.y = y; cx = x; cy = y; S.rides = (S.rides || 0) + 1; }, 1200).then(() => toast(`${q.name}. ${money(FARE.bus)} on your card.`, 3)); }
+  let stationNow = null, stopNow = null;
   // street carts: cheap food, mostly hot dogs, found as you walk around
   const CARTMENU = { 'HOT DOGS': [['Hot dog', 400, 25, 'A hot dog with mustard and onions.'], ['Two hot dogs and a soda', 950, 45, 'Two dogs and a cold soda.'], ['Soda', 200, 0, 'An ice cold soda.']],
     'PRETZELS': [['Soft pretzel', 350, 18, 'Warm, salty, perfect.'], ['Pretzel and a hot dog', 700, 38, 'The classic street lunch.']],
@@ -10113,6 +10323,8 @@ window.GAME = (() => {
     if (INSIDE) { if (near) useRoom(near); return; }
     if (player.driving) { if (Math.abs(PCAR.speed) > 1.5) return toast('Slow down to get out.', 1.5); toggleCar(); music.drive(false); parkCheck(); return; }
     if (LOOKOUT.near(player.x, player.y)) { LOOKOUT.show({ L: player.L, sync: lookoutSync, onClose: () => { G.hold = !!(modalOpen || dlgOpen || fading); } }); G.hold = true; return; }
+    if (stationNow) return metroMenu(stationNow);
+    if (stopNow) return busMenu(stopNow);
     if (taxiNear()) return rideTaxi();
     if (!S.taxi && freeCab()) return hailCab(freeCab());
     if (doorNow) { const d = doorNow;
@@ -10172,12 +10384,15 @@ window.GAME = (() => {
     hour = gHour(); flow = 0; // the game's clock drives the street's light
     roomTick(dt);
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
-    promptT -= dt; if (promptT < 0) { promptT = .15; let t = ''; doorNow = null; pedNow = null; cartNow = null; benchNow = null; paperNow = null;
+    promptT -= dt; if (promptT < 0) { promptT = .15; let t = ''; doorNow = null; pedNow = null; cartNow = null; benchNow = null; paperNow = null; stationNow = null; stopNow = null;
       if (!paused) { if (INSIDE) { if (near) t = `<kbd>E</kbd>${near.act}`; }
         else if (player.driving) t = Math.abs(PCAR.speed) < 1.5 ? '<kbd>E</kbd>Get out' : '';
         else if (seated) t = '<kbd>E</kbd>Stand up';
-        else { doorNow = doorNear(player.x, player.y);
-          if (LOOKOUT.near(player.x, player.y)) t = '<kbd>E</kbd>Take in the view <span style="color:var(--muted)">The Ranges lookout</span>';
+        else { doorNow = doorNear(player.x, player.y); stationNow = stationNear(player.x, player.y); stopNow = stationNow ? null : stopNear(player.x, player.y);
+          if (stationNow || stopNow) doorNow = doorNow && doorNow.metro ? null : doorNow;
+          if (stationNow) t = `<kbd>E</kbd>${esc(stationNow.name)} station <span style="color:var(--muted)">${stationNow.lines.map(id => LINE(id).name).join(', ')}</span>`;
+          else if (stopNow) { const b = TRANSIT.busAt(stopNow), n = TRANSIT.nextBus(stopNow, S.time); t = b ? `<kbd>E</kbd>Get on the ${stopNow.route.num} <span style="color:var(--muted)">to ${esc(stopNow.route.dirs[stopNow.dir].to)}</span>` : `<kbd>E</kbd>Bus stop, route ${stopNow.route.num} <span style="color:var(--muted)">${n && n.at - S.time <= 90 ? 'next in ' + Math.max(0, Math.round(n.at - S.time)) + ' min' : 'no more buses tonight'}</span>`; }
+          else if (LOOKOUT.near(player.x, player.y)) t = '<kbd>E</kbd>Take in the view <span style="color:var(--muted)">The Ranges lookout</span>';
           else if (taxiNear()) t = `<kbd>E</kbd>Get in the cab <span style="color:var(--muted)">to ${esc(S.taxi.to.name)}</span>`;
           else if (!S.taxi && freeCab()) t = '<kbd>E</kbd>Hail the cab <span style="color:var(--muted)">its light is on</span>';
           else if (doorNow) t = `<kbd>E</kbd>${doorNow.k === 'home' ? 'Go inside' : doorNow.k === 'work' || doorNow.k === 'hq' ? 'Enter ' + doorNow.name + (doorNow.co ? ` <span style="color:var(--muted)">${coById(doorNow.co).name}</span>` : '') : doorNow.k === 'shop' ? doorNow.name : 'Visit ' + doorNow.name} <span style="color:var(--muted)">${doorNow.sub || ''}</span>`;
