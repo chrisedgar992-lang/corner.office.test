@@ -8620,8 +8620,68 @@ window.GAME = (() => {
   const PHC = new Map();
   const specOf = p => ({ type: p.type, tier: p.tier, plan: p.plan, seed: p.seed % 100000, name: p.addr });
   const IPC = new Map(); function interiorOf(p) { if (IPC.has(p.id)) return IPC.get(p.id); const I = p.share ? buildShareHouse(60000, 60000) : buildHome(specOf(p), 60000, 60000); if (IPC.size > 30) IPC.delete(IPC.keys().next().value); IPC.set(p.id, I); return I; }
+  // the front: a straight-on elevation of the building as it stands in the city, its own widths, heights, setbacks, materials,
+  // roof and windows, on its street in late morning light
+  function elevShot(p) { const b = (LOTB.get(p.lot) || [])[0]; if (!b) return null;
+    const Wc = 720, Hc = 480, c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const g = c.getContext('2d'), r = rngFor(p.seed % 100000 + 17);
+    const side = ['N', 'S', 'E', 'W'].find(q => b.st[q]) || 'N', alongX = side === 'N' || side === 'S', flip = side === 'S' || side === 'W';
+    const span = t => { const a = alongX ? [t.x0, t.x1] : [t.y0, t.y1]; return flip ? [-a[1], -a[0]] : a; };
+    const tiers = b.tiers.filter(t => t.zt > t.zb), all = tiers.map(span), x0 = Math.min(...all.map(a => a[0])), x1 = Math.max(...all.map(a => a[1])), fw = x1 - x0;
+    const P = b.pitched, roofH = P ? P.h : b.top && b.top.type === 'gables' ? 2.4 : 0, Htot = b.H + roofH + (b.ant ? 6 : 0);
+    const gy = Hc * .8, sc = Math.min(Wc * .6 / fw, (gy - 26) / Htot), cxp = Wc / 2, X = v => cxp + (v - (x0 + x1) / 2) * sc, Y = z => gy - z * sc;
+    const rgb = (a, f = 1) => `rgb(${a.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`;
+    // sky, and the city or hills behind
+    const sk = g.createLinearGradient(0, 0, 0, gy); sk.addColorStop(0, '#8fb4d6'); sk.addColorStop(1, '#dfe8ef'); g.fillStyle = sk; g.fillRect(0, 0, Wc, gy);
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) { const x = r() * Wc, y = 20 + r() * gy * .35, w = 60 + r() * 90; g.beginPath(); g.ellipse(x, y, w, 12 + r() * 8, 0, 0, TAU); g.fill(); }
+    const urban = ['cbd', 'core', 'mid', 'hside', 'east', 'west', 'docks'].includes(p.d), hilly = ['hills', 'hvillage', 'ranges'].includes(p.d);
+    if (hilly) { g.fillStyle = '#8ea392'; g.beginPath(); g.moveTo(0, gy); for (let x = 0; x <= Wc; x += 24) g.lineTo(x, gy - 60 - Math.sin(x / 90 + r()) * 30 - r() * 8); g.lineTo(Wc, gy); g.fill(); }
+    else { g.fillStyle = urban ? '#b8c4ce' : '#c9d3cf'; for (let x = 0; x < Wc; x += 18 + r() * 30) { const h = urban ? 60 + r() * 160 : 14 + r() * 26; g.fillRect(x, gy - h, 14 + r() * 40, h); } }
+    // neighbours at the edges
+    const nb = (x, w, h, col, pitch) => { g.fillStyle = col; g.fillRect(x, gy - h, w, h); if (pitch) { g.beginPath(); g.moveTo(x - 6, gy - h); g.lineTo(x + w / 2, gy - h - pitch); g.lineTo(x + w + 6, gy - h); g.fill(); } g.fillStyle = 'rgba(40,50,60,.22)'; const sp = Math.max(14, 3 * sc), wz = Math.max(6, 1.1 * sc); for (let yy = gy - h + sp * .4; yy < gy - wz * 1.6; yy += sp) for (let xx = x + sp * .4; xx < x + w - wz; xx += sp) g.fillRect(xx, yy, wz, wz * 1.2); };
+    const nh = b.house ? 6.2 * sc : Math.min(b.H * (.5 + r() * .5), 40) * sc; nb(X(x0) - 30 - 140, 140, nh, '#aeb3b0', b.house ? 2 * sc : 0); nb(X(x1) + 30, 140, nh * (.8 + r() * .4), '#b5afa6', b.house ? 2 * sc : 0);
+    // ground: front yard or forecourt, footpath, kerb, road
+    g.fillStyle = b.house ? '#7f9a6a' : '#b9b5ac'; g.fillRect(0, gy, Wc, 22); g.fillStyle = '#c8c4ba'; g.fillRect(0, gy + 22, Wc, 30); g.fillStyle = '#8a8780'; g.fillRect(0, gy + 52, Wc, 4); g.fillStyle = '#4a4c50'; g.fillRect(0, gy + 56, Wc, Hc - gy - 56);
+    g.fillStyle = '#e8d98a'; for (let x = 10; x < Wc; x += 60) g.fillRect(x, gy + 76, 30, 3);
+    if (b.house) { g.fillStyle = '#b4aea2'; g.fillRect(cxp - 12, gy, 24, 22); }
+    // the building, tier by tier from the ground up
+    const shade = (x, y, w, h, base) => { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, rgb(base, 1.04)); gr.addColorStop(1, rgb(base, .86)); g.fillStyle = gr; g.fillRect(x, y, w, h); };
+    tiers.sort((a, b2) => a.zb - b2.zb); const fl = b.house ? 3.1 : b.kind === 'tower' ? 3.6 : 3.2;
+    for (const t of tiers) { const [a0, a1] = span(t), M = t.mat || {}, wall = M.wall || [190, 180, 170], frame = M.frame || wall.map(v => v * .8), glass = M.glass || [60, 80, 90], kind = M.kind || 'punch', pat = t.pat || b.pat || kind;
+      const L = X(a0), R2 = X(a1), T = Y(t.zt), B = Y(t.zb), w = R2 - L, glassL = glass.map((v, i) => v * .55 + [150, 185, 210][i] * .45);
+      if (kind === 'glass' || pat === 'tallbays' || pat === 'diagrid') { const gg = g.createLinearGradient(0, T, 0, B); gg.addColorStop(0, rgb(glassL, 1.15)); gg.addColorStop(1, rgb(glassL, .8)); g.fillStyle = gg; g.fillRect(L, T, w, B - T);
+        g.strokeStyle = rgb(frame); g.lineWidth = Math.max(1, sc * .08); const bay = Math.max(6, 1.6 * sc); g.beginPath(); for (let x = L; x <= R2 + .5; x += bay) { g.moveTo(x, T); g.lineTo(x, B); } for (let z = t.zb; z <= t.zt + .01; z += fl) { g.moveTo(L, Y(z)); g.lineTo(R2, Y(z)); } g.stroke();
+        if (pat === 'diagrid') { g.beginPath(); const d = 6 * sc; for (let x = L - (B - T); x < R2; x += d) { g.moveTo(x, B); g.lineTo(x + (B - T), T); g.moveTo(x + (B - T), B); g.lineTo(x, T); } g.save(); g.rect(L, T, w, B - T); g.clip(); g.lineWidth = Math.max(1.5, sc * .15); g.stroke(); g.restore(); } }
+      else { shade(L, T, w, B - T, wall);
+        const bays = Math.max(2, Math.round((a1 - a0) / (b.house ? 2.8 : 3))), bw = w / bays, ww = Math.min(bw * .55, 1.3 * sc), wh = Math.min(fl * sc * .5, 1.5 * sc);
+        for (let z = t.zb; z + fl <= t.zt + .3; z += fl) { const ground = z < .5, fy = Y(z + fl * .72);
+          for (let i = 0; i < bays; i++) { const wx = L + bw * (i + .5) - ww / 2;
+            if (ground && b.house && i === Math.floor(bays / 2)) { g.fillStyle = rgb(frame, .7); g.fillRect(L + bw * (i + .5) - .5 * sc, Y(2.2), 1 * sc, 2.2 * sc); g.fillStyle = '#c9b46a'; g.fillRect(L + bw * (i + .5) + .3 * sc, Y(1.1), 2, 2); continue; }
+            if (ground && !b.house && i === Math.floor(bays / 2)) { g.fillStyle = rgb(glass, 1.2); g.fillRect(L + bw * (i + .5) - 1.4 * sc, Y(2.6), 2.8 * sc, 2.6 * sc); g.fillStyle = rgb(frame, .6); g.fillRect(L + bw * (i + .5) - 2 * sc, Y(3), 4 * sc, .35 * sc); continue; }
+            g.fillStyle = rgb(frame); g.fillRect(wx - 2, fy - 2, ww + 4, wh + 4); const gl = g.createLinearGradient(0, fy, 0, fy + wh); gl.addColorStop(0, rgb(glassL, 1.2)); gl.addColorStop(1, rgb(glassL, .85)); g.fillStyle = gl; g.fillRect(wx, fy, ww, wh);
+            g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(wx, fy, ww / 2, wh * .4); }
+          if (!ground && (pat === 'balcony' || pat === 'deco' || (kind === 'deco'))) { g.fillStyle = rgb(wall, .75); g.fillRect(L + 4, Y(z) - 3, w - 8, 3); g.strokeStyle = rgb(frame, .6); g.lineWidth = 1; g.beginPath(); g.moveTo(L + 4, Y(z + 1.05)); g.lineTo(R2 - 4, Y(z + 1.05)); for (let x = L + 4; x < R2 - 4; x += 5) { g.moveTo(x, Y(z)); g.lineTo(x, Y(z + 1.05)); } g.stroke(); }
+          if (pat === 'hbands' || pat === 'spandrel') { g.fillStyle = rgb(frame, .9); g.fillRect(L, Y(z) - 2, w, 3); } }
+        if (pat === 'fins') { g.fillStyle = rgb(frame, .8); for (let x = L; x < R2; x += 1.2 * sc) g.fillRect(x, T, Math.max(1, sc * .15), B - T); } }
+      // the top of this tier: a parapet, or the roof
+      g.fillStyle = rgb(frame, .75); g.fillRect(L - 2, T - Math.max(2, sc * .3), w + 4, Math.max(2, sc * .3)); }
+    const top = tiers[tiers.length - 1], [t0, t1] = span(top), L = X(t0), R2 = X(t1), T = Y(top.zt), roof = rgb(b.roofC || [120, 110, 100]);
+    if (P) { const across = (P.axis === 'x') === alongX, rh = P.h * sc; g.fillStyle = roof;
+      if (across && !P.hip) { g.fillRect(L - 6, T - rh, R2 - L + 12, rh); } else if (across) { g.beginPath(); g.moveTo(L - 6, T); g.lineTo(L + rh * 1.4, T - rh); g.lineTo(R2 - rh * 1.4, T - rh); g.lineTo(R2 + 6, T); g.fill(); }
+      else { g.beginPath(); g.moveTo(L - 6, T); g.lineTo((L + R2) / 2, T - rh); g.lineTo(R2 + 6, T); g.fill(); if (!P.hip) { g.fillStyle = rgb((top.mat || {}).wall || [190, 180, 170], .95); g.beginPath(); g.moveTo(L + 4, T); g.lineTo((L + R2) / 2, T - rh + 6); g.lineTo(R2 - 4, T); g.fill(); } }
+      if (across && !P.hip) { g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; g.beginPath(); for (let y = T - 5; y > T - rh; y -= 5) { g.moveTo(L - 4, y); g.lineTo(R2 + 4, y); } g.stroke(); } }
+    else if (b.top && b.top.type === 'gables') { const n = b.top.n || 2, gw = (R2 - L) / n, gh = 2.4 * sc; for (let i = 0; i < n; i++) { const a = b.top.alt && b.top.alt[i] ? [b.top.alt[i], b.top.alt[i] * .92, b.top.alt[i] * .85] : b.roofC || [130, 120, 110]; g.fillStyle = rgb(a); g.beginPath(); g.moveTo(L + gw * i - 3, T); g.lineTo(L + gw * (i + .5), T - gh); g.lineTo(L + gw * (i + 1) + 3, T); g.fill(); } }
+    if (b.ant) { g.strokeStyle = '#6a6e72'; g.lineWidth = 2; g.beginPath(); g.moveTo((L + R2) / 2, T); g.lineTo((L + R2) / 2, T - 6 * sc); g.stroke(); }
+    // shop sign or building name over the entrance
+    const shp = b.shop && b.shop[side], name = shp && shp.name ? shp.name : p.bld ? p.bld.name.toUpperCase() : '';
+    if (name) { g.font = `700 ${Math.max(9, Math.min(16, sc * .9))}px Arial`; g.textAlign = 'center'; const tw = g.measureText(name).width + 14, yy = Y(Math.min(b.H, 3.6)) - 4; g.fillStyle = 'rgba(24,26,30,.82)'; g.fillRect(cxp - tw / 2, yy - 13, tw, 18); g.fillStyle = '#f2efe6'; g.fillText(name, cxp, yy); }
+    // trees and a lamp post in front, a soft shadow at the base
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(X(x0), gy - 3, X(x1) - X(x0), 3);
+    const tree = (x, s2) => { g.fillStyle = '#5b4a3a'; g.fillRect(x - 3, gy + 6 - 40 * s2, 6, 40 * s2); for (const [dx, dy, rr, col] of [[0, -62, 30, '#4f7a46'], [-18, -48, 22, '#5d8a50'], [18, -46, 24, '#46703f']]) { g.fillStyle = col; g.beginPath(); g.arc(x + dx * s2, gy + 6 + dy * s2, rr * s2, 0, TAU); g.fill(); } };
+    const ts = clampv(sc / 22, .7, 1.4); tree(X(x0) - 20 - r() * 30, ts); if (r() < .7) tree(X(x1) + 20 + r() * 30, ts * (.8 + r() * .3));
+    g.strokeStyle = '#3c4044'; g.lineWidth = 3; g.beginPath(); g.moveTo(Wc * .86, gy + 50); g.lineTo(Wc * .86, gy - 80); g.lineTo(Wc * .86 - 26, gy - 84); g.stroke(); g.fillStyle = '#f3e7b0'; g.fillRect(Wc * .86 - 34, gy - 86, 12, 5);
+    return c.toDataURL('image/jpeg', .85); }
   function snap(p, kind) { const key = p.id + '|' + kind; if (PHC.has(key)) return PHC.get(key); const w = 480, h = 320;
-    if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind);
+    if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front') { let u = null; try { u = elevShot(p); } catch (e) { console.error(e); } if (u) { PHC.set(key, u); return u; } }
     const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather, ENVa: ENV.amb };
     // photos are taken on a canvas of a fixed size, so they come out the same on a phone, a laptop or a small window
     W = 520; H = 780; W2 = W / 2; H2 = H / 2; DPR = 1; cv.width = W; cv.height = H; shCv.width = W; shCv.height = H;
