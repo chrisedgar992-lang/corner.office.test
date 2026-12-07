@@ -2478,7 +2478,12 @@ const PXM = 14;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; W2 = W / 2; H2 = H / 2; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); shCv.width = cv.width; shCv.height = cv.height; }
 addEventListener('resize', resize); resize();
 let ROT = 0, CT = 1, ST = 0;
-function P(x, y, z) { const dx = x - cx, dy = y - cy;
+// ELEV: a straight-on view of a facade for listing photos. Screen x runs along the street, height goes up the screen, and depth
+// lifts a little so roofs show as a thin strip, as from a camera across the road
+let ELEV = null;
+function P(x, y, z) { if (ELEV) { const A = LOCALF ? (ELEV.lf === LOCALF ? ELEV.la : (ELEV.lf = LOCALF, ELEV.la = toL(LOCALF, ELEV.ax, ELEV.ay))) : [ELEV.ax, ELEV.ay], ex = x - A[0], ey = y - A[1];
+    let dd = ex * ST + ey * CT; if (dd < -ELEV.d0) dd = -ELEV.d0 + (dd + ELEV.d0) * .12; return [W2 + (ex * CT - ey * ST) * k, H2 - z * k + dd * k * ELEV.q]; }
+  const dx = x - cx, dy = y - cy;
   if (INSIDE || PFLAT) return [W2 + (dx * CT - dy * ST) * k, H2 + (dx * ST + dy * CT) * k - z * k * (INSIDE ? .42 : TILT)];
   const s = k * (1 + z / LEAN); return [W2 + (dx * CT - dy * ST) * s, H2 + (dx * ST + dy * CT) * s]; }
 function screenToWorld(sx, sy) { const dx = (sx - W2) / k, dy = (sy - H2) / k; return [cx + dx * CT + dy * ST, cy - dx * ST + dy * CT]; }

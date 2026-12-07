@@ -2734,7 +2734,12 @@ const PXM = 14;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; W2 = W / 2; H2 = H / 2; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); shCv.width = cv.width; shCv.height = cv.height; }
 addEventListener('resize', resize); resize();
 let ROT = 0, CT = 1, ST = 0;
-function P(x, y, z) { const dx = x - cx, dy = y - cy;
+// ELEV: a straight-on view of a facade for listing photos. Screen x runs along the street, height goes up the screen, and depth
+// lifts a little so roofs show as a thin strip, as from a camera across the road
+let ELEV = null;
+function P(x, y, z) { if (ELEV) { const A = LOCALF ? (ELEV.lf === LOCALF ? ELEV.la : (ELEV.lf = LOCALF, ELEV.la = toL(LOCALF, ELEV.ax, ELEV.ay))) : [ELEV.ax, ELEV.ay], ex = x - A[0], ey = y - A[1];
+    let dd = ex * ST + ey * CT; if (dd < -ELEV.d0) dd = -ELEV.d0 + (dd + ELEV.d0) * .12; return [W2 + (ex * CT - ey * ST) * k, H2 - z * k + dd * k * ELEV.q]; }
+  const dx = x - cx, dy = y - cy;
   if (INSIDE || PFLAT) return [W2 + (dx * CT - dy * ST) * k, H2 + (dx * ST + dy * CT) * k - z * k * (INSIDE ? .42 : TILT)];
   const s = k * (1 + z / LEAN); return [W2 + (dx * CT - dy * ST) * s, H2 + (dx * ST + dy * CT) * s]; }
 function screenToWorld(sx, sy) { const dx = (sx - W2) / k, dy = (sy - H2) / k; return [cx + dx * CT + dy * ST, cy - dx * ST + dy * CT]; }
@@ -8680,8 +8685,39 @@ window.GAME = (() => {
     const ts = clampv(sc / 22, .7, 1.4); tree(X(x0) - 20 - r() * 30, ts); if (r() < .7) tree(X(x1) + 20 + r() * 30, ts * (.8 + r() * .3));
     g.strokeStyle = '#3c4044'; g.lineWidth = 3; g.beginPath(); g.moveTo(Wc * .86, gy + 50); g.lineTo(Wc * .86, gy - 80); g.lineTo(Wc * .86 - 26, gy - 84); g.stroke(); g.fillStyle = '#f3e7b0'; g.fillRect(Wc * .86 - 34, gy - 86, 12, 5);
     return c.toDataURL('image/jpeg', .85); }
+  // the front: the game's own renderer, turned to look straight at the facade from across the street, so the photo shows the
+  // building exactly as it is drawn in the city, with its neighbours, trees and street furniture
+  function engineFront(p) { const b = (LOTB.get(p.lot) || [])[0]; if (!b) return null;
+    const Wc = 720, Hc = 480, gy = Math.round(Hc * .7), side = ['N', 'S', 'E', 'W'].find(q => b.st[q]) || 'N';
+    const f = faceW(b, b.tiers[0], side), fx = (f.ax + f.bx) / 2, fy = (f.ay + f.by) / 2, nx = f.nx, ny = f.ny, tx = -ny, ty = nx;
+    let u0 = 1e9, u1 = -1e9; for (const T of b.tiers) for (const s2 of ['N', 'S', 'E', 'W']) { const q = faceW(b, T, s2); for (const [x, y] of [[q.ax, q.ay], [q.bx, q.by]]) { const u = (x - fx) * tx + (y - fy) * ty; u0 = Math.min(u0, u); u1 = Math.max(u1, u); } }
+    const fw = Math.max(6, u1 - u0), Htot = b.H + (b.pitched ? b.pitched.h : b.top ? 2.6 : 0) + 2, sc = Math.min(Wc * .6 / fw, (gy - 34) / Htot), mid = (u0 + u1) / 2, ax = fx + tx * mid, ay = fy + ty * mid;
+    const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather }; let url = null;
+    try {
+      W = Wc; H = Hc; W2 = Wc / 2; H2 = gy; DPR = 1; cv.width = Wc; cv.height = Hc; shCv.width = Wc; shCv.height = Hc;
+      hour = 10.5; weather = 'clear'; INSIDE = null; computeEnv(); ROT = Math.atan2(nx, ny); CT = Math.cos(ROT); ST = Math.sin(ROT); k = sc; zoom = sc / PXM;
+      cx = ax + nx * 4000; cy = ay + ny * 4000; const q = .2, d0 = b.house ? 14 : 10; ELEV = { ax, ay, q, d0 };
+      const g = ctx; g.setTransform(1, 0, 0, 1, 0, 0);
+      const sk = g.createLinearGradient(0, 0, 0, gy); sk.addColorStop(0, '#86aed3'); sk.addColorStop(1, '#d9e4ec'); g.fillStyle = sk; g.fillRect(0, 0, Wc, Hc);
+      // the ground, front yard to kerb, then the road, in the game's own colours
+      const yardM = b.house ? 7 : 3.5, Y = d => gy + d * sc * q;
+      const gt = Y(-d0 - 2), rr = rngFor(p.seed % 9973 + 5), urban = ['cbd', 'core', 'mid', 'hside', 'east', 'west', 'docks'].includes(p.d);
+      if (['hills', 'hvillage', 'ranges'].includes(p.d)) { g.fillStyle = '#9fb1a0'; g.beginPath(); g.moveTo(0, gt); for (let x = 0; x <= Wc; x += 24) g.lineTo(x, gt - 50 - Math.sin(x / 90 + rr()) * 26); g.lineTo(Wc, gt); g.fill(); }
+      else { g.fillStyle = urban ? '#b9c5cf' : '#c4cfcc'; for (let x = 0; x < Wc; x += 16 + rr() * 26) { const h = urban ? 50 + rr() * 140 : 10 + rr() * 22; g.fillRect(x, gt - h, 14 + rr() * 36, h); } }
+      g.fillStyle = b.house ? '#7d9868' : '#a9a69d'; g.fillRect(0, gt, Wc, Y(yardM) - gt);
+      g.fillStyle = '#c3bfb4'; g.fillRect(0, Y(yardM), Wc, Math.max(6, 3 * sc * q)); g.fillStyle = '#86837c'; g.fillRect(0, Y(yardM + 3), Wc, 3); g.fillStyle = '#4b4d51'; g.fillRect(0, Y(yardM + 3) + 3, Wc, Hc);
+      g.fillStyle = '#d9c97a'; for (let x = 12; x < Wc; x += 70) g.fillRect(x, Y(yardM + 3) + 26, 34, 3);
+      // everything near, drawn back to front
+      const near = [], lat = Wc / 2 / sc + 25;
+      for (const bb of buildings) { const bx = (bb.wb.x0 + bb.wb.x1) / 2, by = (bb.wb.y0 + bb.wb.y1) / 2, u = (bx - ax) * tx + (by - ay) * ty, d = (bx - ax) * nx + (by - ay) * ny; if (bb === b || (Math.abs(u) < lat + 30 && d > -45 && d < 6)) near.push([bb === b ? d + .01 : d, () => drawBuilding(bb)]); }
+      for (const pp of props) { if (pp.x == null) continue; const u = (pp.x - ax) * tx + (pp.y - ay) * ty, d = (pp.x - ax) * nx + (pp.y - ay) * ny; if (Math.abs(u) < lat && d > -1 && d < yardM + 3.5) near.push([d, () => drawProp(pp)]); }
+      near.sort((a2, b2) => a2[0] - b2[0]); for (const [, fn] of near) { try { fn(); } catch (e) { } g.setTransform(1, 0, 0, 1, 0, 0); }
+      url = cv.toDataURL('image/jpeg', .86);
+    } catch (e) { console.error(e); }
+    ELEV = null; cx = sv.cx; cy = sv.cy; zoom = sv.zoom; ROT = sv.ROT; INSIDE = sv.INSIDE; LEAN = sv.LEAN; hour = sv.hour; weather = sv.weather; k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT); resize(); computeEnv();
+    return url; }
   function snap(p, kind) { const key = p.id + '|' + kind; if (PHC.has(key)) return PHC.get(key); const w = 480, h = 320;
-    if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front') { let u = null; try { u = elevShot(p); } catch (e) { console.error(e); } if (u) { PHC.set(key, u); return u; } }
+    if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front') { let u = null; try { u = engineFront(p) || elevShot(p); } catch (e) { console.error(e); } if (u) { PHC.set(key, u); return u; } }
     const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather, ENVa: ENV.amb };
     // photos are taken on a canvas of a fixed size, so they come out the same on a phone, a laptop or a small window
     W = 520; H = 780; W2 = W / 2; H2 = H / 2; DPR = 1; cv.width = W; cv.height = H; shCv.width = W; shCv.height = H;
