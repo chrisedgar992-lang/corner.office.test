@@ -8691,6 +8691,19 @@ window.GAME = (() => {
     return c.toDataURL('image/jpeg', .85); }
   // the front: the game's own renderer, turned to look straight at the facade from across the street, so the photo shows the
   // building exactly as it is drawn in the city, with its neighbours, trees and street furniture
+  // a tree for listing photos: trunk and a rounded canopy of overlapping clumps, sized by the perspective at its spot
+  function photoTree(pp) { const g = ctx, r0 = rngFor(pp.seed || 7), a = P(pp.x, pp.y, 0), b1 = P(pp.x, pp.y, 1), m = Math.abs(a[1] - b1[1]); if (m < .3) return;
+    const sx = (P(pp.x + 1, pp.y, 0)[0] - a[0]), ppm = Math.max(m, Math.abs(sx)) || m;
+    if (pp.t === 'shrub') { const R = (pp.r || .9) * ppm; g.fillStyle = '#4f7446'; g.beginPath(); g.ellipse(a[0], a[1] - R * .55, R, R * .7, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.ellipse(a[0] - R * .3, a[1] - R * .8, R * .5, R * .3, 0, 0, TAU); g.fill(); return; }
+    if (pp.t === 'palm') { const h = 8 * m; g.strokeStyle = '#7b6a52'; g.lineWidth = Math.max(1, .3 * ppm); g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(a[0] + .4 * ppm, a[1] - h * .5, a[0] + .2 * ppm, a[1] - h); g.stroke(); g.strokeStyle = '#4e7a40'; g.lineWidth = Math.max(1, .22 * ppm);
+      for (let i = 0; i < 7; i++) { const an = -Math.PI / 2 + (i - 3) * .45, L = 2.6 * ppm; g.beginPath(); g.moveTo(a[0] + .2 * ppm, a[1] - h); g.quadraticCurveTo(a[0] + Math.cos(an) * L * .7, a[1] - h + Math.sin(an) * L * .5 - .4 * ppm, a[0] + Math.cos(an) * L, a[1] - h + Math.sin(an) * L * .2 + .8 * ppm); g.stroke(); } return; }
+    const R = (pp.r || 3) * ppm, trunk = (1.6 + (pp.r || 3) * .5) * m, cyc = a[1] - trunk - R * .8;
+    g.fillStyle = 'rgba(40,50,30,.18)'; g.beginPath(); g.ellipse(a[0], a[1], R * .9, R * .18, 0, 0, TAU); g.fill();
+    g.fillStyle = '#6b5641'; g.fillRect(a[0] - .18 * ppm, a[1] - trunk - R * .3, .36 * ppm, trunk + R * .3);
+    const hue = [[74, 112, 62], [86, 122, 66], [64, 100, 56], [96, 124, 70]][Math.floor(r0() * 4)], cl = [];
+    for (let i = 0; i < 6; i++) cl.push([a[0] + (r0() - .5) * R * 1.1, cyc + (r0() - .5) * R * .8, R * (.45 + r0() * .3)]);
+    cl.sort((p1, p2) => p1[1] - p2[1]);
+    for (const [x, y, rr] of cl) { const gr = g.createRadialGradient(x - rr * .35, y - rr * .4, rr * .1, x, y, rr); gr.addColorStop(0, `rgb(${hue.map(v => Math.min(255, v + 38)).join(',')})`); gr.addColorStop(1, `rgb(${hue.map(v => v * .78 | 0).join(',')})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill(); } }
   function engineFront(p) { const b = (LOTB.get(p.lot) || [])[0]; if (!b) return null;
     const Wc = 720, Hc = 480, gy = Math.round(Hc * .7), side = ['N', 'S', 'E', 'W'].find(q => b.st[q]) || 'N';
     const f = faceW(b, b.tiers[0], side), fx = (f.ax + f.bx) / 2, fy = (f.ay + f.by) / 2, nx = f.nx, ny = f.ny, tx = -ny, ty = nx;
@@ -8709,11 +8722,27 @@ window.GAME = (() => {
       else { g.fillStyle = urban ? '#bcc7d0' : '#c7d1ce'; for (let x = 0; x < Wc; x += 12 + rr() * 22) { const h = urban ? 20 + rr() * 70 : 4 + rr() * 12; g.fillRect(x, hor - h, 10 + rr() * 26, h); } }
       const gd = g.createLinearGradient(0, hor, 0, Yd(0)); gd.addColorStop(0, b.house ? '#a7b39c' : '#b9b8b2'); gd.addColorStop(1, b.house ? '#7d9868' : '#a9a69d'); g.fillStyle = gd; g.fillRect(0, hor, Wc, Yd(yardM) - hor);
       g.fillStyle = '#c3bfb4'; g.fillRect(0, Yd(yardM), Wc, Yd(yardM + 3) - Yd(yardM)); g.fillStyle = '#86837c'; g.fillRect(0, Yd(yardM + 3), Wc, 3); g.fillStyle = '#4b4d51'; g.fillRect(0, Yd(yardM + 3) + 3, Wc, Hc);
+      // the skyline: every tall building beyond the street, at its real place and height, fading into the haze with distance
+      { const far = [], fogC = [205, 218, 230], mixF = (c, t) => `rgb(${c.map((v, i) => Math.round(v * (1 - t) + fogC[i] * t)).join(',')})`;
+        // a general city skyline on the horizon, two layers, taller toward downtown, so every photo sits in Harbor City
+        const toC = Math.hypot(p.x - 2000, p.y - 1500), lift = clampv(1.3 - toC / 2200, .45, 1.2), hillsy = ['hills', 'hvillage', 'ranges'].includes(p.d);
+        for (const [col, hMin, hMax, wMin, wMax, win] of [['#b6c4d2', 34, 150, 16, 44, 0], ['#9badbf', 16, 72, 12, 34, 1]]) { let x = -20;
+          while (x < Wc + 20) { const w = wMin + rr() * (wMax - wMin), tall = rr() < .12 ? 1.9 : 1, h = (hMin + rr() * (hMax - hMin)) * lift * tall * (hillsy ? .55 : 1), y = hor - h;
+            g.fillStyle = col; g.fillRect(x, y, w, h + 1); if (rr() < .25) g.fillRect(x + w * .35, y - h * .12, w * .3, h * .12);
+            if (win) { g.fillStyle = 'rgba(214,224,234,.45)'; for (let yy = y + 4; yy < hor - 3; yy += 5) for (let xx = x + 3; xx < x + w - 4; xx += 5) g.fillRect(xx, yy, 2, 2); }
+            x += w + (rr() < .3 ? rr() * 10 : -2); } }
+        for (const bb of buildings) { if ((bb.H || 0) < 16 || bb.bowl) continue; const bx = (bb.wb.x0 + bb.wb.x1) / 2, by = (bb.wb.y0 + bb.wb.y1) / 2, d = (bx - ax) * nx + (by - ay) * ny; if (d > -170 || d < -3200) continue;
+          const pts = []; for (const [x, y] of [[bb.wb.x0, bb.wb.y0], [bb.wb.x1, bb.wb.y0], [bb.wb.x0, bb.wb.y1], [bb.wb.x1, bb.wb.y1]]) { pts.push(P(x, y, 0), P(x, y, bb.H)); }
+          const xs = pts.map(q => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs); if (x1 < 0 || x0 > Wc) continue; far.push([d, bb, x0, x1, Math.min(...pts.map(q => q[1])), Math.max(...pts.filter((q, i) => i % 2 === 0).map(q => q[1]))]); }
+        far.sort((a2, b2) => a2[0] - b2[0]);
+        for (const [d, bb, x0, x1, yt, yb] of far) { const T = bb.tiers[bb.tiers.length - 1] || {}, M = T.mat || {}, base = M.kind === 'glass' ? (M.glass || [90, 110, 130]) : (M.wall || [170, 170, 170]), t = clampv(.35 + (-d - 170) / 2600, .35, .88);
+          g.fillStyle = mixF(base, t); g.fillRect(x0, yt, x1 - x0, yb - yt); if (x1 - x0 > 6 && t < .7) { g.fillStyle = mixF(base.map(v => v * .7), t + .08); for (let y = yt + 3; y < yb - 2; y += Math.max(3, (yb - yt) / Math.max(4, bb.H / 3.6))) g.fillRect(x0 + 1, y, x1 - x0 - 2, 1); } } }
       // everything near, drawn back to front: the buildings in frame beside and behind it, then street furniture in front
       const near = [], halfAt = dd => Wc / 2 / (sc * D / Math.max(.5, D - dd)) + 4;
       for (const bb of buildings) { if (bb.bowl) continue; let lo = 1e9, hi = -1e9, dn = 1e9, dx2 = -1e9; for (const [x, y] of [[bb.wb.x0, bb.wb.y0], [bb.wb.x1, bb.wb.y0], [bb.wb.x0, bb.wb.y1], [bb.wb.x1, bb.wb.y1]]) { const u = (x - ax) * tx + (y - ay) * ty, d = (x - ax) * nx + (y - ay) * ny; lo = Math.min(lo, u); hi = Math.max(hi, u); dn = Math.min(dn, d); dx2 = Math.max(dx2, d); }
         const hw = halfAt(dx2); if (bb === b || (hi > -hw && lo < hw && dx2 > -180 && dn < 4 && dx2 < yardM + 2)) near.push([(dn + dx2) / 2, () => drawBuilding(bb)]); }
-      for (const pp of props) { if (pp.x == null) continue; const u = (pp.x - ax) * tx + (pp.y - ay) * ty, d = (pp.x - ax) * nx + (pp.y - ay) * ny; if (Math.abs(u) < halfAt(d) && d > -1 && d < yardM + 3.5) near.push([d, () => drawProp(pp)]); }
+      for (const pp of props) { if (pp.x == null) continue; const u = (pp.x - ax) * tx + (pp.y - ay) * ty, d = (pp.x - ax) * nx + (pp.y - ay) * ny; if (Math.abs(u) > halfAt(d) + (pp.r || 2) || d >= yardM + 3.5) continue;
+        if (pp.t === 'tree' || pp.t === 'palm' || pp.t === 'shrub') { if (d > -150) near.push([d, () => photoTree(pp)]); } else if (d > -1) near.push([d, () => drawProp(pp)]); }
       near.sort((a2, b2) => a2[0] - b2[0]); for (const [, fn] of near) { try { fn(); } catch (e) { } g.setTransform(1, 0, 0, 1, 0, 0); }
       url = cv.toDataURL('image/jpeg', .86);
     } catch (e) { console.error(e); }
