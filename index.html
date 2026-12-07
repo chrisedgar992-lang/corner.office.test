@@ -8889,7 +8889,7 @@ window.GAME = (() => {
       fillPhotos(P2); }); }
   function reDayTurn(d) { if (!S.re) return; reEnsure(); parentsDay(d); reDay(d); cardDay(d); if (CR.parts(d * 1440 + 60).d === 1) { payLoans(d); ownDay(d); rentDay(d); } leaseRoll(d); sellDay(d);
     for (const o of S.re.offers) if (o.status === 'contract' && d >= o.close) closeBuy(o);
-    const R = S.re; if (R.next && d === R.next.start) toast(`Your lease at ${propById(R.next.pid).addr} starts today. Open Keyhole to move in.`, 5); }
+    const R = S.re; if (R.next && d === R.next.start) { const a = propById(R.next.pid).addr; if (!R.next.own) mail(`Keys ready, ${a}`, `Your keys for ${a} are ready to collect. Move in any time from today. Your calendar has the move.`); toast(`Your keys for ${a} are ready. Move in from the Calendar.`, 5); } }
   // ---------- Keyhole: the real estate site, on the phone and the laptop ----------
   const RF = { tab: 'rent', beds: 'any', max: 0, dist: 'any', sort: 'new', n: 12, ph: 'front' };
   const RMAX = { rent: [0, 150000, 250000, 400000, 800000], buy: [0, 40000000, 75000000, 150000000, 400000000] };
@@ -8923,8 +8923,7 @@ window.GAME = (() => {
     let act = '';
     if (R.own.some(o => o.pid === id)) act = ownBox(p);
     else if (S.mode === 'college' && (R.short || []).includes(id)) act = gradBox(p);
-    else if (mineNow) act = `<div class="rebox ok"><b>You live here.</b>${R.lease ? ` Your lease runs to ${CR.fmtDate(R.lease.end * 1440)}.` : ''}</div>`;
-    else if (nextL) act = `<div class="rebox ok"><b>Your new home from ${CR.fmtDate(R.next.start * 1440)}.</b> ${dayNow() >= R.next.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : ''}</div>`;
+    else if (mineNow || nextL) act = `<div class="rebox"><b>Leased.</b> Off the market until the current lease ends.</div>`;
     else if (rl) { const sc = app && app.status === 'approved' ? signCosts(app) : null;
       act = `<div class="rebox"><div class="rerow"><span>Monthly rent</span><b>${kmoney(rent)}</b></div>${n > 1 ? `<div class="rerow"><span>Your share, split ${n} ways${robFits(p) ? ' with Rob' : ''}</span><b>${kmoney(share)}</b></div>` : '<div class="rerow"><span>Just you</span><b>Rob would need his own place</b></div>'}
         <div class="rerow"><span>Security deposit</span><b>${kmoney(share)}</b></div><div class="rerow"><span>Lease</span><b>12 months, from ${CR.fmtDate(rl.avail * 1440)}</b></div>
@@ -8941,14 +8940,10 @@ window.GAME = (() => {
       <h4>Market</h4><div class="refacts"><div><span>${DNAME[p.d]} values, 12 months</span><b style="color:${dTrend >= 0 ? '#2f8f6f' : '#c4523a'}">${dTrend >= 0 ? '+' : ''}${dTrend.toFixed(1)}%</b></div>${lastSold ? `<div><span>Last sold</span><b>${CR.parts(lastSold[0] * 1440).y}, ${kmoney(lastSold[1])}</b></div>` : ''}<div><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div></div>
       <div class="rebtns"><button class="rebtn ghost" data-act="repin:${id}">Show on map</button></div></div>`;
     return { title: p.addr, html }; }
-  function homesMe() { const R = reEnsure(), p = R.home && propById(R.home), L = R.lease, N = R.next, np = N && propById(N.pid), C = R.cr, b = crBand(C.sc);
-    const apps = R.apps.filter(a => a.status !== 'signed').sort((a, b) => b.at - a.at);
-    const html = `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      ${p ? `<button class="recard wide" data-go="homes:p.${p.id}">${photo(p, 'front')}<div class="recb"><span class="resu">Where you live</span><b class="repr">${esc(p.addr)}</b><span class="refa">${p.beds ? `${p.beds} bd` : 'Studio'} · ${p.baths} ba · ${sqft(p.area).toLocaleString('en-US')} sq ft · ${DNAME[p.d]}</span>
-        ${L && L.parents ? `<span class="read">Staying at Rob’s parents’ house, ${kmoney(L.rent)}/mo board</span>` : L && L.own ? '<span class="read">You own this home</span>' : L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? (R.gradPick ? `You live in the residence hall until graduation, then ${esc(propById(R.gradPick).addr)} with Rob from 5 July.` : gradOpen() ? 'You live in the residence hall until graduation. Rob’s shortlist for July is on the Rent tab.' : 'You live in the residence hall until graduation. Keyhole is where you will find your first place.') : 'No home on record.'}</p>`}
-      ${N ? `<div class="rebox ok"><b>Moving to ${esc(np.addr)}</b><p>${N.own ? 'Your own home' : 'Lease'} from ${CR.fmtDate(N.start * 1440)}, your share ${kmoney(N.rent)} a month${N.rob ? ', Rob is coming' : ''}.</p>${dayNow() >= N.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : `<p class="refine">You can move in from ${CR.fmtDate(N.start * 1440)}. Until then rent on both places is yours.</p>`}</div>` : ''}
-      ${ownSection()}<h4>Applications</h4>${apps.length ? apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('') : '<p class="phnote">None yet. Find a place on the Rent tab and apply.</p>'}
-      <h4>Your credit</h4><button class="rerowb" data-go="credit"><b style="color:${b[2]}">${C.sc} · ${b[1]}</b><span>Open the Credit app</span></button></div>`;
+  function homesMe() { const R = reEnsure(), apps = R.apps.filter(a => a.status !== 'signed').sort((a, b) => b.at - a.at), own = ownSection();
+    const html = `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'My property']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${own || '<h4>Homes you own</h4><p class="phnote">Buy a home and Keyhole tracks its value here.</p>'}
+      ${apps.length ? `<h4>Rental applications</h4>${apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('')}` : ''}</div>`;
     return { title: 'Keyhole', html }; }
   // college: from week 11 Rob's shortlist of share houses sits at the top of the Rent tab, and picking one is how you learn the app
   const gradOpen = () => S.mode === 'college' && S.week >= 11;
@@ -9113,7 +9108,7 @@ window.GAME = (() => {
     if (R.home === pid && !R.next && !R.own.some(o => o.pid !== pid)) return toast('You live here. Line up somewhere else to live before you accept, a rental or another home.', 5);
     Sx.contract = { amt: b.amt, close: dayNow() + 30 }; Sx.bids = []; toast(`Under contract at ${kmoney(b.amt)}. Closing ${CR.fmtDate(Sx.contract.close * 1440)}.`, 4); }
   function closeSale(pid) { const R = S.re, Sx = R.selling[pid], p = propById(pid), amt = Sx.contract.amt, fees = Math.round(amt * .055) + Math.round(amt * .01), O = R.own.find(o => o.pid === pid), L = O && O.loan && FINS().loans.find(l => l.id === O.loan), payoff = L ? L.bal : 0, net = amt - fees - payoff;
-    if (R.home === pid) { Sx.contract.close = dayNow() + 7; return toast(`Closing on ${p.addr} is pushed back a week. Move out first, from Keyhole’s Your home tab.`, 6); }
+    if (R.home === pid) { Sx.contract.close = dayNow() + 7; return toast(`Closing on ${p.addr} is pushed back a week. You still live there. Rent or buy somewhere else and move first.`, 6); }
     if (L) FINS().loans.splice(FINS().loans.indexOf(L), 1); R.own = R.own.filter(o => o.pid !== pid); delete R.selling[pid]; R.sold[pid] = dayNow(); LST = null;
     S.player.bank += net; txn(`Sale of ${p.addr}, after fees${payoff ? ' and the loan payoff' : ''}`, net);
     mail(`Sold: ${p.addr}`, `Sold for ${kmoney(amt)}. Agent and closing fees came to ${kmoney(fees)}${payoff ? `, and ${kmoney(payoff)} paid off your home loan` : ''}. ${money(net)} has gone into your bank account. You bought it for ${kmoney(O ? O.price : 0)}.`); toast(`Sold ${p.addr}. ${money(net)} to your account.`, 6); }
@@ -10081,7 +10076,9 @@ window.GAME = (() => {
             if (pp.d === 1) { for (const Lo of (S.fin && S.fin.loans) || []) items.push(['Midnight', `${Lo.name} payment, ${money(Lo.pay)}`]); if (R.own && R.own.length) items.push(['Midnight', 'Property tax, insurance and HOA']); }
             const K = S.fin && S.fin.card; if (K && K.due === d && K.stmt) items.push(['All day', `Card payment due, ${money(Math.max(0, K.stmt - K.paid))}`]);
             const P0 = R.lease && R.lease.parents ? R.lease : null; if (P0) { if (d === P0.end) items.push(['All day', 'Rob’s parents get home from their cruise. Be moved out']); else if (d === P0.end - 7 || d === P0.end - 30) items.push(['All day', `Rob’s parents are back in ${P0.end - d} days`]); }
-            if (R.next && R.next.start === d) items.push(['All day', `Your lease at ${propById(R.next.pid).addr} starts`]); } }
+            if (R.next && d >= R.next.start && d === Math.max(R.next.start, d0)) items.push(['All day', `Move to ${propById(R.next.pid).addr}`, d === d0 ? 'act:remove:1|Move in' : null]);
+            else if (R.next && R.next.start === d) items.push(['All day', `Keys for ${propById(R.next.pid).addr}`]);
+            const L1 = R.lease; if (L1 && L1.signed && !L1.own && !L1.parents && !R.next && d === L1.end) items.push(['All day', `Lease at ${propById(L1.pid).addr} ends. It renews for 12 months unless you move`]); } }
         for (const pl of S.plans) if (!pl.done && Math.floor(pl.t / 1440) === d) { const c = S.contacts[pl.cid]; items.push([CR.fmtTime(pl.t), `${pl.what || (pl.soft && CR.parts(pl.t).h >= 17 ? 'Drinks' : 'Coffee')} with ${c ? c.name.split(' ')[0] : 'someone'} at ${pl.place}${pl.soft && !pl.ans ? ', not answered yet' : ''}`, 'door:' + pl.door]); }
         for (const f of S.fines || []) if (!f.paid && Math.floor(f.due / 1440) === d) items.push(['Due', `Parking fine, ${money(f.fine)}`]);
         const ev = eventFor(pp); if (ev === 'halloween') items.push(['All day', 'Halloween']); if (ev === 'nye') items.push(['All day', "New Year's Eve"]);
@@ -10094,7 +10091,7 @@ window.GAME = (() => {
       for (let i = 0; i < dim; i++) { const d = first + i, it = itemsFor(d); cells += `<button class="calc${d === d0 ? ' today' : ''}${d === calView.sel ? ' sel' : ''}${d < d0 ? ' past' : ''}" data-act="calday:${d}"><b>${i + 1}</b><i>${it.slice(0, 3).map(q => `<em class="${/Work|Lectures|Finals/.test(q[1]) ? 'w' : /Interview/.test(q[1]) ? 'iv' : /Rent|fine/.test(q[1]) ? 'b' : 'p'}"></em>`).join('')}</i></button>`; }
       const sel = calView.sel, si = itemsFor(sel);
       html = `<div class="calbar"><button class="phbtn" data-act="calmo:-1">‹</button><b>${MN[mo - 1]} ${yr}</b><button class="phbtn" data-act="calmo:1">›</button></div><div class="calgrid">${cells}</div>
-        <div class="phday"><b>${sel === d0 ? 'Today' : sel === d0 + 1 ? 'Tomorrow' : CR.fmtDate(sel * 1440)}</b>${si.map(([tm, x, w]) => `<p><span>${tm}</span>${esc(x)}${w ? ` <button class="phbtn calmap" data-act="${w.startsWith('door:') ? 'route:' + w.slice(5) : 'evmap:' + w}">Map</button>` : ''}</p>`).join('') || '<p><span></span>Nothing on</p>'}</div>`; }
+        <div class="phday"><b>${sel === d0 ? 'Today' : sel === d0 + 1 ? 'Tomorrow' : CR.fmtDate(sel * 1440)}</b>${si.map(([tm, x, w]) => `<p><span>${tm}</span>${esc(x)}${w ? ` <button class="phbtn calmap" data-act="${w.startsWith('act:') ? w.slice(4).split('|')[0] : w.startsWith('door:') ? 'route:' + w.slice(5) : 'evmap:' + w}">${w.startsWith('act:') ? w.split('|')[1] : 'Map'}</button>` : ''}</p>`).join('') || '<p><span></span>Nothing on</p>'}</div>`; }
     else if (app === 'music') { title = 'Groova'; html = groovaView(arg); }
     else if (app === 'notes') { title = 'Journal'; html = S.log.slice(-30).reverse().map(n => `<p class="phlog"><small>${CR.fmtDate(n.t)}</small>${esc(n.text)}</p>`).join(''); }
     else if (app === 'shop' && !arg) { title = 'Shop'; const n = cartCount(), pend = S.orders.filter(o => !o.got);
