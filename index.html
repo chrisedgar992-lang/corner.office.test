@@ -80,6 +80,33 @@ kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid rgba(
 #radio span{color:var(--muted)}
 #menuBtn{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:12}
 .modal{position:fixed;inset:0;background:rgba(8,9,11,.55);display:grid;place-items:center;z-index:20;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.re{background:#f7f7f4;color:#23262b;font-family:Arial,Helvetica,sans-serif;margin:-2px;padding:0 0 14px;border-radius:8px;min-height:100%}
+.retop{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;background:#fff;border-bottom:1px solid #e4e4de}.retop i{width:28px;height:28px;border-radius:7px;background:#2f8f6f;display:grid;place-items:center}.retop svg{width:18px;height:18px;fill:#fff}.retop b{font-size:18px;letter-spacing:-.02em;color:#1f5f4a}.retop span{margin-left:auto;font-size:11px;color:#7b8087}
+.retabs{display:flex;gap:4px;padding:8px 12px 0;background:#fff;border-bottom:1px solid #e4e4de}.retabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 10px;font:700 13px Arial,sans-serif;color:#5d636b;cursor:pointer}.retabs button.on{color:#1f5f4a;border-bottom-color:#2f8f6f}
+.refil{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #e4e4de}.refil div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.refil span{font-size:11px;color:#7b8087;width:34px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.rechip{border:1px solid #d6d8d2;background:#fff;color:#33373d;border-radius:999px;padding:4px 10px;font:12px Arial,sans-serif;cursor:pointer}.rechip.on{background:#2f8f6f;border-color:#2f8f6f;color:#fff}
+.recount{margin:10px 12px 6px;font-size:13px;color:#4a4f56}.recount span{display:block;font-size:11px;color:#8a8f96;margin-top:2px}
+.regrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:0 12px}
+.recard{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);display:flex;flex-direction:column;color:#23262b}.recard:hover,.recard:focus{box-shadow:0 3px 10px rgba(0,0,0,.18)}.recard.wide{margin:12px}
+.reph{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:linear-gradient(110deg,#e6e6e0 30%,#f1f1ec 50%,#e6e6e0 70%);background-size:200% 100%;animation:reshim 1.2s linear infinite}.reph[src]{animation:none}.reph.nophoto{background:#e6e6e0}@keyframes reshim{to{background-position:-200% 0}}
+.recb{display:flex;flex-direction:column;gap:2px;padding:9px 11px 11px}.repr{font-size:19px;font-weight:800;color:#15181c;display:flex;align-items:baseline;gap:4px}.repr small{font-size:12px;font-weight:400;color:#6b7078}.renew{margin-left:auto;font-style:normal;font-size:10px;background:#e3f1ec;color:#1f5f4a;border-radius:4px;padding:2px 6px;font-weight:700}
+.refa{font-size:13px;color:#33373d}.read{font-size:13px;color:#4a4f56}.resu{font-size:11px;color:#8a8f96}.recm{font-size:11px;color:#1f5f4a;margin-top:3px}
+.remore{display:block;margin:12px auto 0;background:#fff;border:1px solid #2f8f6f;color:#1f5f4a;border-radius:8px;padding:8px 18px;font:700 13px Arial,sans-serif;cursor:pointer}
+.redet .regal{background:#e9e9e4;display:flex;justify-content:center}.redet .regal .reph{max-height:360px;object-fit:contain;background:#16181c}.replan{width:100%;max-height:340px;display:block;background:#fff}
+.rethumbs{display:flex;gap:4px;padding:8px 12px;background:#fff;flex-wrap:wrap}.rethumbs button{border:1px solid #d6d8d2;background:#fff;border-radius:6px;padding:5px 10px;font:12px Arial,sans-serif;cursor:pointer;color:#33373d}.rethumbs button.on{border-color:#2f8f6f;color:#1f5f4a;font-weight:700}
+.rehd{display:flex;flex-direction:column;gap:3px;padding:10px 14px;background:#fff;border-bottom:1px solid #e4e4de}.rehd .repr{font-size:24px}
+.reblurb{margin:10px 14px;font-size:13px;line-height:1.5;color:#3c4148}
+.re h4{margin:14px 14px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#1f5f4a}
+.refacts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e4e4de;margin:0 14px;border-radius:8px;overflow:hidden}.refacts div{background:#fff;padding:7px 10px;display:flex;flex-direction:column}.refacts span{font-size:11px;color:#8a8f96}.refacts b{font-size:13px;color:#23262b}
+.rebox{margin:10px 14px;background:#fff;border:1px solid #e0e2dc;border-radius:10px;padding:10px 12px;font-size:13px;color:#3c4148}.rebox.ok{border-color:#9fd0bd;background:#f1faf6}.rebox p{margin:6px 0}
+.rerow{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #f0f0ec;font-size:13px}.rerow span{color:#6b7078}.rerow.tot{border-bottom:0;font-size:14px}.rerow.tot b{color:#1f5f4a}
+.refine{font-size:11px;color:#7b8087;line-height:1.45}.restat{font-size:12px;color:#6b7078;margin:6px 0}.restat.good{color:#2f8f6f;font-weight:700}.restat.bad{color:#c4523a}
+.rebtn{display:inline-block;margin-top:8px;background:#2f8f6f;color:#fff;border:0;border-radius:8px;padding:9px 16px;font:700 13px Arial,sans-serif;cursor:pointer}.rebtn.ghost{background:#fff;color:#1f5f4a;border:1px solid #2f8f6f}.rebtns{padding:6px 14px}
+.rerowb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 14px 6px;width:calc(100% - 28px);background:#fff;border:1px solid #e4e4de;border-radius:8px;padding:9px 11px;font-size:13px;color:#23262b}.rerowb span{font-size:12px;color:#6b7078}
+.regrad{width:100%;max-height:88vh;overflow:auto;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}.regh{margin:12px 14px}.regh b{display:block;font-size:18px}.regh span{font-size:13px;color:#6b7078}.regrad .regrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.regrad .recard{cursor:pointer}
+.cr{font-family:Arial,Helvetica,sans-serif;color:#e8eaee}.crg{text-align:center;padding:6px 0 2px}.crg svg{width:min(260px,90%)}.crg p{font-size:11px;color:#9aa1aa;margin:2px 0 6px}.cr h4{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#a99ff0}
+.crf{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:5px;background:rgba(255,255,255,.05);border-left:3px solid #6b7078;border-radius:6px}.crf.good{border-left-color:#4f9e5a}.crf.bad{border-left-color:#c4523a}.crf b{font-size:13px;display:block}.crf span{font-size:12px;color:#a8afb8}.crf em{font-style:normal;font-size:10px;color:#9aa1aa;white-space:nowrap}
+.crsp{width:100%;height:70px;background:rgba(255,255,255,.04);border-radius:6px}
 .panel.tt{background:transparent;border:0;padding:0;width:min(780px,100%);gap:0}
 .ttbus{background:#f6f4ee;color:#1d2228;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
 .ttbar{display:flex;align-items:center;gap:14px;background:#2c689e;color:#fff;padding:12px 16px}.ttbar b{font-size:20px;display:block}.ttbar small{font-size:13px;opacity:.9}
@@ -7946,10 +7973,10 @@ window.GAME = (() => {
   function runClock(dt) { carry += dt / SEC_PER_MIN; const m = Math.floor(carry); if (m < 1) return; carry -= m; const before = S.time; CR.passMinutes(S, m); dailyThings(before, S.time); }
   // things that happen when a day turns over: rent on Sunday night, the day's weather
   function dailyThings(t0, t1) { const d0 = Math.floor(t0 / 1440), d1 = Math.floor(t1 / 1440);
-    for (let d = d0 + 1; d <= d1; d++) { const p = CR.parts(d * 1440); hrDay(d); if (S.mode !== 'main') continue; if (p.d === 1) { const bills = [['Power, your half', 4800], ['Internet, your half', 3500], ['Phone plan', 4500], ['Car insurance', 11800]]; for (const [w, c] of bills) { S.player.bank -= c; txn(w, -c); } CR.note(S, 'Monthly bills paid: ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.'); toast('Monthly bills: power, internet, phone and car insurance, ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.', 4); }
+    for (let d = d0 + 1; d <= d1; d++) { const p = CR.parts(d * 1440); hrDay(d); reDayTurn(d); if (S.mode !== 'main') continue; if (p.d === 1) { const bills = [['Power, your half', 4800], ['Internet, your half', 3500], ['Phone plan', 4500], ['Car insurance', 11800]]; for (const [w, c] of bills) { S.player.bank -= c; txn(w, -c); } CR.note(S, 'Monthly bills paid: ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.'); toast('Monthly bills: power, internet, phone and car insurance, ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.', 4); }
       if (p.dow === 1 && (S.km || 0) > .5) { const f = Math.round(S.km * 9); S.km = 0; S.player.bank -= f; txn('Gas for the week', -f); }
-      if (p.dow === 1) { const rent = 26000; S.player.bank -= rent; txn('Rent, share house', -rent); CR.note(S, 'Rent paid: ' + money(rent) + ' for the week.'); toast('Weekly rent of ' + money(rent) + ' paid from your bank account.'); } }
-    if (d1 > d0) skyForDay(); }
+    }
+    if (d1 > d0) skyForDay(); reTick(); }
   const SEASON = mo => mo === 12 || mo <= 2 ? 'winter' : mo <= 5 ? 'spring' : mo <= 8 ? 'summer' : 'autumn';
   // the calendar's events: Halloween night, December lights, New Year's Eve
   const eventFor = p => p.mo === 10 && p.d === 31 ? 'halloween' : p.mo === 12 && p.d === 31 ? 'nye' : p.mo === 12 ? 'december' : 'none';
@@ -7999,7 +8026,7 @@ window.GAME = (() => {
     { id: 'rob_poker', when: { not: { flag: 'poker_night' } }, text: 'Poker night Thursday. Five dollar buy in, cheap beer, terrible decisions. You in?', choices: [{ text: 'Count me in', effects: [{ flag: 'poker_night' }, { rel: { rob: 6 } }], reply: 'Legend. Bring snacks. The good chips, not the sad ones.' }, { text: 'Maybe, depends on work', effects: { rel: { rob: 1 } }, reply: 'Fair. The suits own you now.' }] },
     { id: 'rob_job', text: 'So how is the big shot corporate life? They give you a corner office yet?', choices: [{ text: 'Not yet. Give it a week.', effects: [{ rel: { rob: 3 } }, { need: { mood: 3 } }], reply: 'Ha! I will hold you to that.' }, { text: 'It is a lot harder than college', effects: [{ rel: { rob: 4 } }], reply: 'Yeah? You will figure it out. You always do.' }] },
     { id: 'rob_jobs', text: 'Applied for three jobs today. Well, two. One was a typo in the listing. Still counts.', choices: [{ text: 'Something will come up', effects: { rel: { rob: 3 } }, reply: 'That is what my mum keeps saying.' }, { text: 'Want me to look at your resume?', effects: [{ rel: { rob: 5 } }], reply: 'Would you? It is mostly fonts at this point.' }] },
-    { id: 'rob_rent', text: 'Heads up, the landlord texted. Rent goes out Sunday night, like always.', choices: [{ text: 'Thanks for the reminder', effects: { rel: { rob: 2 } } }] },
+    { id: 'rob_rent', text: 'Heads up, the landlord texted. Rent goes out on the first, like always.', choices: [{ text: 'Thanks for the reminder', effects: { rel: { rob: 2 } } }] },
     { id: 'rob_food', when: { stat: ['hunger', '>=', 55] }, text: 'You look starving. There is leftover pasta in the fridge if you want it.', choices: [{ text: 'You are a lifesaver', effects: [{ need: { hunger: -30 } }, { rel: { rob: 4 } }], reply: 'Do the dishes and we are even.' }, { text: 'I will grab something later', effects: {} }] },
     { id: 'rob_out', when: S2 => { const h = CORE.parts(S2.time).h; return h >= 17 && h < 23; }, text: 'A few of us are heading to the bar later. You should come, you never come.', choices: [{ text: 'Alright, one drink', effects: [{ rel: { rob: 5 } }, { flag: 'rob_bar' }], reply: 'One drink. Sure. That is what you said last time.' }, { text: 'Not tonight, early start', effects: { rel: { rob: -1 } }, reply: 'Boring! Fine, fine.' }] },
     { id: 'rob_couchmovie', when: () => robWhere() === 'couch', text: 'I have seen this movie six times and I still think the dog makes it. Sit down, it is getting good.', choices: [{ text: 'Go on then, scoot over', effects: [{ rel: { rob: 4 } }, { need: { mood: 3 } }], reply: 'Snacks are on the table. Do not touch the green ones.' }, { text: 'Maybe later', effects: {} }] },
@@ -8425,6 +8452,378 @@ window.GAME = (() => {
       else { for (const L of TRANSIT.lines) { g.strokeStyle = `rgb(${L.col})`; g.lineWidth = 7 / sc; g.beginPath(); L.stations.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.stroke(); }
         for (const s of TRANSIT.stations) { const here = s === o.station; dot(s.x, s.y, here ? 8 : s.lines.length > 1 ? 6.5 : 5, here ? '#f0c75e' : '#fff', '#222'); label(s.x, s.y, here ? 'You are here, ' + s.name : s.name, here); } }
       g.restore(); }); }
+  // ================= real estate =================
+  // Every home in Harbor City is on the register: houses and townhouses, apartments in the mid-rises and towers, penthouses, and the
+  // estates in the hills. A home's value comes from its type, finish, size, district and distance from downtown, times the city's
+  // market index and its district's own mood. Rent is value times a gross yield, priced off a rent index that trails values by about
+  // a year. Who sells and who lets is worked out from each home's own seed: owners hold for around nine years, investors let on
+  // 12-month leases and about half of tenants renew. Only what you change is saved.
+  const RE_C = [2000, 1500];
+  const REDIST = { core: 1.12, cbd: 1.1, mid: 1.05, hside: 1.22, inner: 1.04, west: .97, east: .92, outer: .9, hills: 1.25, hvillage: 1.15, docks: .9, uni: 1, park: 1.1, precinct: .95, ranges: 1.1 };
+  const REBASE = { budget: 3000, mid: 3900, upscale: 4900, lux: 6800 }; // dollars a square metre for a 100 m2 home at index 1
+  const RETYPE = { studio: 1, apartment: 1, terrace: 1.08, house: 1.1, penthouse: 1.4, mansion: 1.05 };
+  const REYLD = { studio: .075, apartment: .068, terrace: .056, house: .058, penthouse: .042, mansion: .035 }, RETY = { budget: .006, mid: 0, upscale: -.005, lux: -.012 };
+  const REINV = { studio: .62, apartment: .55, terrace: .34, house: .3, penthouse: .3, mansion: .12 }; // share of owners who let it out
+  const RETN = { studio: 'Studio', apartment: 'Apartment', terrace: 'Townhouse', house: 'House', penthouse: 'Penthouse', mansion: 'Estate' };
+  const RETIERN = { budget: 'Basic', mid: 'Renovated', upscale: 'Premium', lux: 'Luxury' };
+  const STN = ['Ashby', 'Larch', 'Willow', 'Cedar', 'Maple', 'Juniper', 'Holloway', 'Kingsley', 'Fairview', 'Linden', 'Rowan', 'Sycamore', 'Hawthorn', 'Beacon', 'Garnet', 'Prescott', 'Whitmore', 'Chandler', 'Elm', 'Birch', 'Alder', 'Poplar', 'Myrtle', 'Hazel', 'Laurel', 'Magnolia', 'Clifton', 'Hartley', 'Mercer', 'Thornton', 'Ellison', 'Granger', 'Bramble', 'Orchard', 'Meadow', 'Quarry', 'Foundry', 'Cannery', 'Mill', 'Tanner', 'Weaver', 'Carver', 'Fletcher', 'Cooper', 'Mason', 'Porter', 'Spencer', 'Lowell', 'Ridley', 'Avery', 'Dalton', 'Everett', 'Fenwick', 'Garland', 'Hollis', 'Ingram', 'Jarvis', 'Kendall', 'Lambert', 'Marlow', 'Newell', 'Oakley', 'Pemberton', 'Quincy', 'Radley', 'Sherwood', 'Tilden', 'Upton', 'Vance', 'Wexford', 'Yardley', 'Ashford', 'Brookline', 'Carlisle', 'Dorset', 'Easton', 'Glenwood', 'Highland', 'Ivy', 'Jasper', 'Kent', 'Lennox', 'Monroe', 'Norwood', 'Osborne', 'Regent', 'Somerset', 'Trinity', 'Union', 'Waverly', 'Bayview', 'Clearwater', 'Driftwood', 'Ferry', 'Lighthouse', 'Anchor', 'Seaview', 'Summit', 'Ridge', 'Canyon', 'Pine', 'Spruce', 'Aspen', 'Hickory', 'Chestnut', 'Walnut', 'Cherry', 'Olive', 'Sage', 'Fern', 'Hamilton', 'Franklin', 'Jefferson', 'Madison', 'Lincoln', 'Grant', 'Garfield', 'Harrison', 'Pierce', 'Tyler', 'Wilson', 'Taylor', 'Fillmore', 'Polk', 'Hayes', 'Arthur', 'Cleveland', 'Hoover', 'Clinton', 'Webster', 'Calhoun', 'Story', 'Marshall', 'Jay', 'Hancock', 'Adams', 'Burr', 'Revere', 'Hale', 'Paine', 'Morris', 'Rutledge', 'Wythe', 'Hopkins', 'Ellery', 'Sherman', 'Huntington', 'Williams', 'Wolcott', 'Floyd', 'Livingston', 'Lewis', 'Stockton', 'Witherspoon', 'Clark', 'Morton', 'Ross', 'Read', 'McKean', 'Chase', 'Paca', 'Stone', 'Carroll', 'Nelson', 'Braxton', 'Penn', 'Hewes', 'Hooper', 'Gwinnett', 'Walton'];
+  const STSUF = { major: ['Avenue', 'Boulevard', 'Avenue', 'Road'], mid: ['Street', 'Avenue', 'Road'], art: ['Street', 'Road', 'Avenue'], local: ['Street', 'Street', 'Lane', 'Place', 'Drive', 'Way', 'Court'], ind: ['Road', 'Way'] };
+  const BLDN = ['The Meridian', 'Harbor House', 'The Linden', 'Parkside', 'The Foundry', 'Waterline', 'The Alder', 'Kingsley Court', 'The Beacon', 'Rowan Place', 'The Quay', 'Seaview Towers', 'The Ashby', 'Cedar Court', 'The Juniper', 'Larch House', 'The Summit', 'Bayview', 'The Garnet', 'Prescott Place', 'The Mercer', 'Hartley House', 'The Clifton', 'Laurel Court', 'The Ellison', 'Maple Court', 'The Granger', 'The Orchard', 'Willow Court', 'The Fairview', 'The Lowell', 'The Avery', 'Somerset House', 'The Regent', 'The Waverly', 'Trinity Place', 'The Monroe', 'Highland Court', 'The Norwood', 'The Osborne'];
+  const dayNow = () => Math.floor(S.time / 1440);
+  const sqft = m2 => Math.round(m2 * 10.764 / 10) * 10;
+  const kmoney = c => { const d = c / 100; return d >= 1e6 ? '$' + (d / 1e6).toFixed(d >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(d).toLocaleString('en-US'); };
+  let REG = null;
+  // the register, built the first time anything asks: streets named, homes found, numbered and given a plan
+  function reg() { if (REG) return REG; const t0 = performance.now();
+    // streets: edges that carry straight on through a junction are one street. Each street gets a name and runs its numbers from one end.
+    const E = EDGES, nid = v => typeof v === 'object' ? v.id : v, par = E.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
+    const inc = new Map(); E.forEach((e, i) => { for (const end of ['a', 'b']) { const n = nid(e[end]), P = e.pts, p0 = end === 'a' ? P[0] : P[P.length - 1], p1 = end === 'a' ? P[1] : P[P.length - 2]; if (!inc.has(n)) inc.set(n, []); inc.get(n).push({ i, end, ang: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) }); } });
+    const mate = new Map(); // "edge:end" -> the edge:end it continues into
+    for (const L of inc.values()) { const pr = []; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { if (L[a].i === L[b].i) continue; let d = Math.abs(L[a].ang - L[b].ang); d = Math.abs(Math.PI - Math.min(d, 2 * Math.PI - d)); if (d < .45 && E[L[a].i].kind === E[L[b].i].kind) pr.push([d, L[a], L[b]]); }
+      pr.sort((x, y) => x[0] - y[0]); const used = new Set(); for (const [, A, B] of pr) { const ka = A.i + A.end, kb = B.i + B.end; if (used.has(ka) || used.has(kb)) continue; used.add(ka); used.add(kb); mate.set(A.i + ':' + A.end, [B.i, B.end]); mate.set(B.i + ':' + B.end, [A.i, A.end]); par[find(A.i)] = find(B.i); } }
+    const groups = new Map(); E.forEach((e, i) => { const g = find(i); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(i); });
+    const eInfo = E.map(() => null), streets = [], rn = rngFor(4242), pool = STN.slice().sort(() => rn() - .5);
+    [...groups.values()].sort((a, b) => b.reduce((s, i) => s + E[i].len, 0) - a.reduce((s, i) => s + E[i].len, 0)).forEach((g, gi) => {
+      const k = E[g[0]].kind || 'local', suf = STSUF[k] || STSUF.local, nm = pool[gi % pool.length] + ' ' + (gi >= pool.length ? ['Street', 'Lane', 'Court'][Math.floor(gi / pool.length) % 3] : suf[gi % suf.length]), st = { name: nm, len: 0, nums: new Set() };
+      // walk the chain from a free end
+      let start = g.find(i => !mate.has(i + ':a')) ?? g.find(i => !mate.has(i + ':b')) ?? g[0], from = !mate.has(start + ':a') || mate.has(start + ':b') ? 'a' : 'b', off = 0, guard = 0;
+      while (start != null && !eInfo[start] && guard++ < 999) { eInfo[start] = { st, off, fwd: from === 'a' }; off += E[start].len; const nx = mate.get(start + ':' + (from === 'a' ? 'b' : 'a')); if (!nx) break; start = nx[0]; from = nx[1]; }
+      for (const i of g) if (!eInfo[i]) { eInfo[i] = { st, off, fwd: true }; off += E[i].len; } st.len = off; streets.push(st); });
+    const GRID = new Map(), cell = 40, gk = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
+    E.forEach((e, i) => { let acc = 0; for (let j = 1; j < e.pts.length; j++) { const [ax, ay] = e.pts[j - 1], [bx, by] = e.pts[j], L = Math.hypot(bx - ax, by - ay), seg = { i, ax, ay, bx, by, s0: acc, L }; acc += L;
+      const n = Math.ceil(L / 20) + 1; const seen = new Set(); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, y = ay + (by - ay) * q / n; for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { const kk = gk(x + dx * cell, y + dy * cell); if (seen.has(kk)) continue; seen.add(kk); if (!GRID.has(kk)) GRID.set(kk, []); GRID.get(kk).push(seg); } } } });
+    const nearRoad = (x, y) => { let best = null, bd = 1e9; for (const s of GRID.get(gk(x, y)) || []) { const dx = s.bx - s.ax, dy = s.by - s.ay, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / (s.L * s.L || 1))), qx = s.ax + dx * t, qy = s.ay + dy * t, d = Math.hypot(qx - x, qy - y);
+        if (d < bd) { bd = d; best = { e: s.i, s: s.s0 + t * s.L, side: dx * (y - s.ay) - dy * (x - s.ax) > 0 }; } } return best; };
+    const front = b => { const s = ['N', 'S', 'E', 'W'].find(q => b.st[q]) || 'N', f = faceW(b, b.tiers[0], s); return { x: (f.ax + f.bx) / 2 + f.nx * 1.5, y: (f.ay + f.by) / 2 + f.ny * 1.5, nx: f.nx, ny: f.ny }; };
+    const addrOf = (x, y) => { const r = nearRoad(x, y); if (!r) return { street: 'Harbor Road', num: 1 }; const I = eInfo[r.e], sg = I.fwd ? I.off + r.s : I.off + (E[r.e].len - r.s), side = I.fwd ? r.side : !r.side;
+      let n = Math.max(1, Math.round(sg / 7)) * 2 + (side ? 1 : 0); while (I.st.nums.has(n)) n += 2; I.st.nums.add(n); return { street: I.st.name, num: n }; };
+    // what each plan is: bedrooms, bathrooms, floor area
+    const PI = {}; for (const [key, L] of Object.entries(HOMEPLANS)) PI[key] = L.map(P => ({ beds: P.beds, area: Math.round(P.share ? 180 : P.w * P.h), baths: P.share ? 2 : Math.max(1, (P.furn || []).filter(f => f[0] === 'toilet').length), name: P.n, share: !!P.share }));
+    const W = (r, ws) => { let x = r() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ws.length; i++) { x -= ws[i]; if (x <= 0) return i; } return ws.length - 1; };
+    const props = [], byId = new Map(), byLot = new Map(), blds = [];
+    const add = p => { p.dist = Math.hypot(p.x - RE_C[0], p.y - RE_C[1]); const I = PI[p.type + '-' + p.tier][p.plan]; p.beds = I.beds; p.baths = I.baths; p.area = I.area; p.pname = I.name; p.share = I.share; props.push(p); byId.set(p.id, p); if (!byLot.has(p.lot)) byLot.set(p.lot, []); byLot.get(p.lot).push(p); };
+    let nb = 0;
+    for (const l of C.lots) { const kind = l.kind; if (!['house', 'terrace', 'mansion', 'apt', 'mid', 'tower'].includes(kind) || l.use) continue; const bs = LOTB.get(l.id); if (!bs || !bs.length) continue; const b = bs[0];
+      if (DOORAT.has(l.id) && !(HOME && l.id === HOME.id)) continue; const d = C.districtAt(l.cx, l.cy), h = hash('re' + l.id), r = rngFor(h);
+      if (kind === 'mid' && (!['hside', 'west', 'east', 'inner'].includes(d) || h % 10 >= 6)) continue;
+      if (kind === 'tower' && (!['cbd', 'core'].includes(d) || h % 100 >= 14 || (b.H || 0) < 40 || l.id === (WORK && WORK.id))) continue;
+      const fr = front(b), A = addrOf(fr.x, fr.y);
+      if (kind === 'house' || kind === 'terrace' || kind === 'mansion') {
+        let type = kind, tier, plan;
+        if (kind === 'mansion') { tier = 'lux'; plan = W(r, [.4, .4, .2]); }
+        else if (kind === 'terrace') { tier = r() < .65 ? 'mid' : 'upscale'; plan = W(r, tier === 'mid' ? [.25, .45, .3] : [.2, .45, .35]); }
+        else { const t = r(); tier = d === 'outer' ? (t < .45 ? 'budget' : t < .9 ? 'mid' : 'upscale') : (t < .25 ? 'budget' : t < .75 ? 'mid' : 'upscale'); plan = W(r, tier === 'budget' ? [.25, .3, .45] : tier === 'mid' ? [.2, .4, .4] : [.45, .4, .15]); }
+        if (HOME && l.id === HOME.id) { type = 'house'; tier = 'budget'; plan = 0; }
+        add({ id: l.id, lot: l.id, x: fr.x, y: fr.y, nx: fr.nx, ny: fr.ny, d, type, tier, plan, seed: h, street: A.street, num: A.num, addr: `${A.num} ${A.street}`, fl: 0, kind });
+        continue; }
+      // apartment buildings: units over the floors, a mix of sizes, penthouses on the top floor of the best towers
+      const area = Math.max(150, (b.fp.x1 - b.fp.x0) * (b.fp.y1 - b.fp.y0)), H = b.H || 12;
+      const tier0 = kind === 'tower' ? 'lux' : d === 'hside' ? (r() < .5 ? 'mid' : 'lux') : d === 'inner' ? (r() < .5 ? 'budget' : 'mid') : d === 'west' ? (r() < .45 ? 'budget' : 'mid') : (r() < .6 ? 'budget' : 'mid');
+      const fl0 = kind === 'apt' ? 1 : kind === 'mid' ? 2 : 4, floors = Math.max(fl0 + 1, Math.round(H / (kind === 'tower' ? 3.5 : 3.1))), per = Math.max(2, Math.min(kind === 'tower' ? 6 : 5, Math.round(area * .7 / (kind === 'tower' ? 170 : 120))));
+      const cap = kind === 'tower' ? 120 : kind === 'apt' ? 48 : 24, bn = BLDN[(nb++ * 7 + h) % BLDN.length], bld = { lot: l.id, name: bn, addr: `${A.num} ${A.street}`, tier: tier0, floors, d, x: fr.x, y: fr.y, nx: fr.nx, ny: fr.ny, H, kind, units: [] }; blds.push(bld);
+      let n = 0; for (let f = fl0; f < floors && n < cap; f++) { const top = f === floors - 1 && tier0 === 'lux' && floors >= 8;
+        for (let u = 1; u <= (top ? Math.min(2, per) : per) && n < cap; u++, n++) { const rr = rngFor(h + f * 131 + u * 7);
+          let type, plan; if (top) { type = 'penthouse'; plan = W(rr, [.3, .45, .25]); } else { const k2 = W(rr, tier0 === 'budget' ? [.3, .35, .25, .1] : tier0 === 'mid' ? [.2, .35, .32, .13] : [.15, .3, .35, .2]); type = k2 ? 'apartment' : 'studio'; plan = k2 ? k2 - 1 : Math.floor(rr() * 3); }
+          const id = `${l.id}#${f}${String(u).padStart(2, '0')}`, unit = f * 100 + u;
+          add({ id, lot: l.id, x: fr.x, y: fr.y, nx: fr.nx, ny: fr.ny, d, type, tier: type === 'penthouse' ? 'lux' : tier0, plan, seed: hash('re' + id), street: A.street, num: A.num, addr: `Unit ${unit}, ${A.num} ${A.street}`, unit, fl: f, bld, kind });
+          bld.units.push(props[props.length - 1]); } } }
+    REG = { props, byId, byLot, blds, streets, PI, ms: Math.round(performance.now() - t0) }; return REG; }
+  const propById = id => reg().byId.get(id);
+  // ---------- the market: a city index, a mood for each district, and a rent index that follows values a year behind ----------
+  const RE_E0 = Math.floor(CR.fromParts(2010, 1, 1, 0, 0) / 1440);
+  function reEnsure() { if (!S) return null; if (S.re && S.re.v === 1) return S.re;
+    const d = dayNow(), ph = (hash((S.player.name || 'x') + 'ph') % 628) / 100, R = S.re = { v: 1, ix: 1, rix: 1, dix: {}, sh: [], ph, hist: [], lease: null, home: null, apps: [], rob: true, last: d, pin: null, cr: null };
+    // fifteen years of history, run through the same model without the news, then scaled so today is 1
+    const r = rngFor(hash('rehist' + ph)); let ix = 1; const H = []; for (let m = -180; m <= 0; m++) { const dd = d + Math.round(m * 30.44), yr = dd / 365; ix *= Math.exp((.03 + .04 * Math.sin(TAU * yr / 8.5 + ph)) / 12 + gauss(r) * .006); H.push([dd, ix]); }
+    const k = H[H.length - 1][1]; R.hist = H.map(([dd, v]) => [dd, +(v / k).toFixed(4)]); R.rix = R.hist[Math.max(0, R.hist.length - 13)][1] * .5 + .5;
+    const col = S.mode === 'college'; R.cr = { sc: col ? 655 : 668, hist: [[d, col ? 655 : 668]], since: d - (col ? 900 : 1100), onTime: 0, late: [], soft: [] };
+    if (!col && HOME) { const p = propById(HOME.id); if (p) { R.home = p.id; R.lease = leaseFor(p, d - 3, true); } }
+    return R; }
+  const ixAt = day => { const H = S.re.hist; if (day >= H[H.length - 1][0]) return S.re.ix; for (let i = H.length - 1; i > 0; i--) if (H[i - 1][0] <= day) return H[i - 1][1] + (H[i][1] - H[i - 1][1]) * (day - H[i - 1][0]) / ((H[i][0] - H[i - 1][0]) || 1); return H[0][1]; };
+  function baseVal(p) { if (p._bv) return p._bv; const sz = Math.pow(100 / p.area, .22), df = clampv(1.22 - p.dist * .00018, .8, 1.25), ff = p.fl ? 1 + Math.min(40, p.fl) * .005 : 1, idio = .92 + (p.seed % 1000) / 1000 * .16;
+    return p._bv = REBASE[p.tier] * RETYPE[p.type] * p.area * sz * df * (REDIST[p.d] || 1) * ff * idio; }
+  const valueOf = (p, day) => { const R = S.re, ix = day == null ? R.ix * (R.dix[p.d] || 1) : ixAt(day); return Math.round(baseVal(p) * ix / 1000) * 100000; };
+  const rentFull = p => { const R = S.re, y = REYLD[p.type] + RETY[p.tier]; return Math.round(baseVal(p) * R.rix * (1 + ((R.dix[p.d] || 1) - 1) * .6) * y / 12 / 5) * 500; };
+  // how many share the rent: you, Rob if he comes, and the housemate who comes with the old share house
+  const robFits = p => p.beds >= 2 || p.share;
+  const sharers = (p, rob = robFits(p)) => 1 + (rob ? 1 : 0) + (p.share ? 1 : 0);
+  function leaseFor(p, start, signed) { const full = rentFull(p), n = sharers(p), mine = Math.round(full / n / 100) * 100;
+    return { pid: p.id, start, end: start + 365, full, rent: mine, dep: mine, rob: robFits(p), n, signed: !!signed, paidTo: start }; }
+  // property news: the stories the paper runs move the market slowly, over about ten weeks
+  const PNEWS = [
+    r => { const up = r() < .6, n = pickR(r, [1200, 1500, 2000, 2400, 3000]); return up ? { head: `Two big employers commit to ${n.toLocaleString('en-US')} new downtown jobs`, body: 'The hiring is in the CBD and Midtown towers. Agents expect renters to follow, in the suburbs with the easiest commute.', eff: [['Banks', .5 + r()], ['Property', 1 + r()]], prop: [['inner', 2.2], ['west', 1.6], ['east', 1.4], ['hside', 1.2], ['core', 1], ['cbd', 1], ['mid', 1.2]] }
+      : { head: `Downtown employers to cut ${n.toLocaleString('en-US')} jobs`, body: 'The cuts fall on CBD and Midtown offices. Agents say demand in the commuter suburbs will soften.', eff: [['Property', -(1 + r())], ['all', -.3]], prop: [['inner', -2], ['west', -1.4], ['east', -1.4], ['hside', -1], ['cbd', -1], ['core', -1], ['mid', -1.2]] }; },
+    r => { const d = pickR(r, ['east', 'west', 'inner', 'docks', 'outer']), bad = r() < .55; return bad ? { head: `Police report a jump in break-ins across ${DNAME[d]}`, body: 'Burglaries are up by a third on last year. Residents want more patrols, and some buyers are looking elsewhere.', eff: [['Insurance', -(.3 + r() * .5)]], prop: [[d, -(2 + r() * 1.5)]] }
+      : { head: `Crime in ${DNAME[d]} falls to a ten-year low`, body: 'Police credit more patrols and better street lighting. Agents say families are taking a second look.', eff: [], prop: [[d, 1.5 + r()]] }; },
+    r => { const bad = r() < .6; return bad ? { head: 'New flood maps put parts of Harborside and the Docks in a high-risk zone', body: 'Owners face higher insurance premiums. Some lenders want bigger deposits on waterfront homes.', eff: [['Insurance', -(1 + r())], ['Property', -(.5 + r())]], prop: [['hside', -(2.5 + r() * 1.5)], ['docks', -(2.5 + r())]] }
+      : { head: 'Insurers cut flood premiums on the waterfront after a quiet year', body: 'Waterfront owners will pay less to insure their homes from next quarter.', eff: [['Insurance', .5 + r()]], prop: [['hside', 1.5 + r()], ['docks', 1 + r()]] }; },
+    r => { const bad = r() < .6; return bad ? { head: 'Bushfire risk report flags homes in the Hills and the Ranges', body: 'Insurers say premiums will rise and some streets may become hard to insure at all.', eff: [['Insurance', -(1 + r())]], prop: [['hills', -(2.5 + r() * 1.5)], ['hvillage', -(2 + r())]] }
+      : { head: 'A mild summer eases bushfire fears in the Hills', body: 'Fire crews had their quietest season in years. Agents say buyers are back at Hills open houses.', eff: [['Insurance', .5 + r()]], prop: [['hills', 1.5 + r()], ['hvillage', 1 + r()]] }; },
+    r => { const up = r() < .55; return up ? { head: 'Mining boom lifts wages and draws workers to the city', body: 'Mining companies are paying top dollar. Agents report more buyers with big deposits, and more at the top end.', eff: [['Mining', 2 + r() * 2], ['all', .4]], prop: [['all', 1.2 + r()], ['hills', 1 + r()]] }
+      : { head: 'Mining slowdown hits jobs and confidence', body: 'Miners are cutting contractors. Agents say buyers are taking their time.', eff: [['Mining', -(2 + r() * 2)], ['all', -.4]], prop: [['all', -(1 + r())], ['hills', -(1 + r())]] }; },
+    r => { const up = r() < .55; return up ? { head: 'Tech firms go on a hiring spree', body: 'Young professionals want to live close to downtown. The inner suburbs and the West End are in demand.', eff: [['Tech', 1 + r() * 2]], prop: [['inner', 2 + r()], ['west', 1.8 + r()], ['mid', 1 + r()]] }
+      : { head: 'Tech layoffs spread across the city', body: 'Several firms have cut staff. Rentals near downtown are sitting on the market for longer.', eff: [['Tech', -(1 + r() * 2)]], prop: [['inner', -(1.5 + r())], ['west', -(1.5 + r())], ['mid', -(1 + r())]] }; },
+    r => { const up = r() < .55; return up ? { head: 'Record tourist season fills the harbor and the hills', body: 'Short-stay hosts are booked out. Investors are looking at waterfront apartments and the Hills village.', eff: [['Hospitality', 1 + r() * 2]], prop: [['hside', 1.5 + r()], ['hvillage', 1.5 + r()]] }
+      : { head: 'Tourist numbers slump for a second season', body: 'Short-stay hosts are cutting prices. Some are moving their apartments to long-term rentals.', eff: [['Hospitality', -(1 + r() * 2)]], prop: [['hside', -(1.5 + r())], ['hvillage', -(1.5 + r())]] }; } ];
+  const PMETA = [{ cool: 60, rev: 120 }, { cool: 40, rev: 90 }, { cool: 150, rev: 300 }, { cool: 200, rev: 300, when: mo => mo >= 5 && mo <= 9 }, { cool: 120, rev: 240 }, { cool: 90, rev: 180 }, { cool: 120, rev: 240 }];
+  // the market moves at midnight: the long cycle, the cash rate, a little noise, and the news
+  function reDay(d) { const R = reEnsure(); if (!R) return; const M = S.mkt, rate = M ? M.rate : 4.25, r = rngFor(d * 31 + 5), yr = d / 365;
+    const g = .03 + .04 * Math.sin(TAU * yr / 8.5 + R.ph) - .022 * (rate - 4.25); R.ix *= Math.exp(g / 365 + gauss(r) * .0011);
+    if (M) for (const st of M.stories) if (!st.pd && st.t <= d * 1440 + 1440 && st.day != null && st.day <= d) { st.pd = 1;
+      const pr = st.prop || (/^Central bank (raises|cuts) rates/.test(st.head) ? [['all', /raises/.test(st.head) ? -1.4 : 1.4]] : null); if (pr) for (const [k, p] of pr) R.sh.push({ k, p: p / 100, n: 70, left: 70 }); }
+    for (const s of R.sh) { const step = Math.pow(1 + s.p, 1 / s.n); if (s.k === 'all') R.ix *= step; else R.dix[s.k] = (R.dix[s.k] || 1) * step; s.left--; }
+    R.sh = R.sh.filter(s => s.left > 0); for (const k of Object.keys(R.dix)) R.dix[k] += (1 - R.dix[k]) * .0012;
+    R.rix += (R.ix - R.rix) / 300;
+    if (CR.parts(d * 1440 + 60).d === 1) { R.hist.push([d, +R.ix.toFixed(4)]); if (R.hist.length > 240) R.hist.shift(); monthReport(d); } R.last = d; LST = null; }
+  // on the first of each month the paper runs the numbers
+  function monthReport(d) { const M = S.mkt, R = S.re; if (!M || R.hist.length < 14) return; const H = R.hist, now = H[H.length - 1][1], m1 = H[H.length - 2][1], y1 = H[H.length - 13][1], mo = CR.MONTHS[(CR.parts(d * 1440 - 720).mo - 1 + 12) % 12] || 'last month';
+    const ch = (now / m1 - 1) * 100, yy = (now / y1 - 1) * 100, best = Object.entries(R.dix).sort((a, b) => b[1] - a[1])[0];
+    M.stories.push({ t: d * 1440 + 470, day: d, head: `Harbor City home values ${ch >= 0 ? 'rise' : 'fall'} ${Math.abs(ch).toFixed(1)}% in ${mo}`, body: `Values are ${yy >= 0 ? 'up' : 'down'} ${Math.abs(yy).toFixed(1)}% on a year ago. Rents are ${R.rix > (H[H.length - 13][1]) ? 'still climbing' : 'flat'}.${best && best[1] > 1.01 ? ` ${DNAME[best[0]]} is the city's strongest market right now.` : ''} The cash rate is ${M.rate.toFixed(2)}%.`, eff: [], real: [], queued: true, pd: 1 }); }
+  // ---------- who is selling and who is letting: each home's owners, worked out from its seed ----------
+  function tenures(p, upto) { if (p._t && p._tu >= upto) return p._t; const r = rngFor(p.seed * 7 + 11), out = []; let s = RE_E0 - Math.floor(r() * 3300);
+    while (s <= upto + 400) { const hold = Math.round(365 * (3.5 + r() * 5 + r() * 5)), inv = r() < REINV[p.type]; out.push({ s, e: s + hold, inv, dom: 18 + Math.floor(r() * 70), prem: 1.01 + r() * .05, seed: Math.floor(r() * 1e9) }); s += hold; }
+    p._t = out; p._tu = s - 400; return out; }
+  const tenureAt = (p, d) => tenures(p, d).find(T => T.s <= d && d < T.e);
+  // an investor's leases: 12 months each, about half renew, the rest go back on the market three weeks before they end
+  function rentWin(p, T) { if (T.W) return T.W; const r = rngFor(T.seed), W = []; let st = T.s + 18 + Math.floor(r() * 30); W.push({ from: T.s + 4, avail: T.s + 14, until: st });
+    while (st + 365 < T.e - 90) { const en = st + 365; if (r() < .5) { st = en; continue; } const v = Math.floor(r() * 32); W.push({ from: en - 21, avail: en, until: en + 7 + v }); st = en + 7 + v; }
+    return T.W = W; }
+  let LST = null;
+  function listings() { const d = dayNow(); if (LST && LST.d === d) return LST; const R = reEnsure(), rent = [], sale = [], mine = R.lease && R.lease.pid, applied = new Set(R.apps.filter(a => a.status !== 'declined').map(a => a.pid));
+    for (const p of reg().props) { if (p.id === mine || p.id === R.home) continue; const T = tenureAt(p, d); if (!T) continue;
+      if (d >= T.e - T.dom) { sale.push({ p, ask: Math.round(valueOf(p) * T.prem / 500000) * 500000, since: T.e - T.dom, until: T.e }); continue; }
+      if (!T.inv) continue; const w = rentWin(p, T).find(w => w.from <= d && d < w.until); if (!w) continue;
+      if (applied.has(p.id)) continue; rent.push({ p, rent: Math.round(rentFull(p) * (.97 + (T.seed % 70) / 1000) / 500) * 500, since: w.from, avail: Math.max(w.avail, d + 1), until: w.until }); }
+    return LST = { d, rent, sale }; }
+  // ---------- commutes: by car, metro, bus and on foot, to where you work or study ----------
+  const destNow = () => { const w = workNow(); if (w) return { x: w.x, y: w.y, name: empName() }; const off = (S.apps || []).find(a => a.status === 'accepted'), hq = off && DOORS.find(q => q.k === 'hq' && q.co === off.co); if (hq) return { x: hq.x, y: hq.y, name: coById(off.co).name }; if (S.mode === 'college') { const d = typeof lectureDoor !== 'undefined' && lectureDoor; return d ? { x: d.x, y: d.y, name: 'campus' } : null; } return null; };
+  const CMC = new Map();
+  function commute(p, dest = destNow()) { if (!dest) return null; const key = p.lot + '|' + Math.round(dest.x) + ',' + Math.round(dest.y); if (CMC.has(key)) return CMC.get(key);
+    const D = Math.hypot(p.x - dest.x, p.y - dest.y), car = Math.round(D * 1.35 / 450 + 4), walk = Math.round(D * 1.3 / 80);
+    const nearSt = (x, y) => TRANSIT.stations.reduce((b, s) => { const dd = Math.hypot(s.x - x, s.y - y); return dd < b[1] ? [s, dd] : b; }, [null, 1e9]);
+    let metro = null; { const [a, da] = nearSt(p.x, p.y), [b, db] = nearSt(dest.x, dest.y); if (a && b && a !== b && da < 1100 && db < 900) { const P0 = metroPlan(a, b); if (P0) metro = Math.round(da * 1.3 / 80 + db * 1.3 / 80 + 4 + P0.cost); } }
+    let bus = null; for (const st of TRANSIT.stops) { const da = Math.hypot(st.x - p.x, st.y - p.y); if (da > 550) continue; const D2 = st.route.dirs[st.dir]; for (const q of D2.stops) { if (q.k <= st.k) continue; const db = Math.hypot(q.x - dest.x, q.y - dest.y); if (db > 450) continue; const t = Math.round(da * 1.3 / 80 + db * 1.3 / 80 + 6 + (q.dist - st.dist) / TRANSIT.BUSV); if (bus == null || t < bus) bus = t; } }
+    const o = { car, walk, metro, bus, to: dest.name }; CMC.set(key, o); return o; }
+  const bestTransit = c => c ? [c.metro != null ? ['Metro', c.metro] : null, c.bus != null ? ['Bus', c.bus] : null].filter(Boolean).sort((a, b) => a[1] - b[1])[0] || null : null;
+  // ---------- photos: the listing's pictures are taken from the city itself, a front shot, from the air, and inside ----------
+  const PHC = new Map();
+  const specOf = p => ({ type: p.type, tier: p.tier, plan: p.plan, seed: p.seed % 100000, name: p.addr });
+  const IPC = new Map(); function interiorOf(p) { if (IPC.has(p.id)) return IPC.get(p.id); const I = p.share ? buildShareHouse(60000, 60000) : buildHome(specOf(p), 60000, 60000); if (IPC.size > 30) IPC.delete(IPC.keys().next().value); IPC.set(p.id, I); return I; }
+  function snap(p, kind) { const key = p.id + '|' + kind; if (PHC.has(key)) return PHC.get(key); const w = 480, h = 320;
+    if (W < w + 4 || H < h + 4) return null; if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind);
+    const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather, ENVa: ENV.amb };
+    let url = null, up = h / 2;
+    try {
+      hour = 10.5; weather = 'clear';
+      if (kind === 'inside' || kind === 'room') { const I = interiorOf(p); INSIDE = I; LEAN = IN_LEAN; ROT = 0;
+        if (kind === 'inside') { const kk = Math.min((w - 24) / I.w, (h - 30) / (I.h + 2)); zoom = kk / PXM; cx = I.ox + I.w / 2; cy = I.oy + I.h / 2 - 1.1; }
+        else { const lr = (I.plan && (I.plan.rooms.find(r => r.k === 'living') || I.plan.rooms.find(r => r.role === 'me'))) || { x0: I.w * .4, y0: I.h * .4, x1: I.w * .8, y1: I.h * .8 }; zoom = 3.6; cx = I.ox + (lr.x0 + lr.x1) / 2; cy = I.oy + (lr.y0 + lr.y1) / 2 - .6; } }
+      else { INSIDE = null; LEAN = 84; ROT = Math.atan2(p.nx, p.ny); const bh = p.bld ? p.bld.H : 6;
+        // the front: a low, wide-angle shot from the street, the building rising into the top of the frame
+        if (kind === 'front') { if (p.bld) { LEAN = bh / 1.3; zoom = .8; } else { LEAN = 18; zoom = p.kind === 'mansion' ? 1.2 : 2; } const D = p.bld ? 110 / (PXM * .8) - 1.5 : p.kind === 'mansion' ? 8 : 5; cx = p.x + p.nx * D; cy = p.y + p.ny * D; up = Math.min(p.bld ? 330 : 370, H2 - 2); }
+        else { zoom = p.kind === 'tower' ? .32 : p.bld ? .5 : p.kind === 'mansion' ? .6 : .85; const back = p.bld ? 14 : 6; cx = p.x - p.nx * back; cy = p.y - p.ny * back; } }
+      k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT);
+      if (INSIDE) renderInterior(); else renderScene();
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      g.drawImage(cv, (W2 - w / 2) * DPR, (H2 - up) * DPR, w * DPR, h * DPR, 0, 0, w, h);
+      url = c.toDataURL('image/jpeg', .8);
+    } catch (e) { console.error(e); }
+    cx = sv.cx; cy = sv.cy; zoom = sv.zoom; ROT = sv.ROT; INSIDE = sv.INSIDE; LEAN = sv.LEAN; hour = sv.hour; weather = sv.weather; k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT);
+    if (url) { PHC.set(key, url); if (PHC.size > 220) PHC.delete(PHC.keys().next().value); } return url; }
+  // fill in the pictures a view asked for, one at a time so the app stays responsive
+  let phQ = null; function fillPhotos(root) { if (!root) return; const imgs = [...root.querySelectorAll('img[data-ph]')].filter(im => !im.src || im.dataset.done !== '1'); if (!imgs.length) return;
+    for (const im of imgs) { const [id, kind] = im.dataset.ph.split('|'), u = PHC.get(id + '|' + kind); if (u) { im.src = u; im.dataset.done = '1'; } }
+    clearTimeout(phQ); const next = () => { const im = [...root.querySelectorAll('img[data-ph]')].find(q => q.dataset.done !== '1' && q.isConnected); if (!im) return; const [id, kind] = im.dataset.ph.split('|'), p = propById(id); const u = p && snap(p, kind); im.dataset.done = '1'; if (u) im.src = u; else im.classList.add('nophoto'); phQ = setTimeout(next, 16); };
+    phQ = setTimeout(next, 30); }
+  // the floor plan, drawn from the home itself: rooms, walls, the furniture as it stands, and each room's size in feet
+  const PLN = { bed: 'Bedroom', living: 'Living', kitchen: 'Kitchen', dining: 'Dining', bath: 'Bath', entry: 'Entry', laundry: 'Laundry', robe: 'Closet', study: 'Study', media: 'Media', gym: 'Gym' };
+  const FLC = { wood: '#eadfcb', oak: '#e6d6bb', walnut: '#ddcbb0', carpet: '#e4e0e8', gcarpet: '#e2e3df', latte: '#e8e0d4', cream: '#efe8db', plum: '#e3dbe4', lino: '#e6e6e0', tile: '#e1e7ea', dtile: '#d9e0e4', stone: '#e4e2dc', slate: '#dadfe2', rubber: '#dcdcdc' };
+  const ftin = m => { const f = m * 3.2808, ft = Math.floor(f), inch = Math.round((f - ft) * 12); return inch === 12 ? `${ft + 1}′` : `${ft}′${inch ? inch + '″' : ''}`; };
+  function planSVG(p) { const I = interiorOf(p), sc = 30, Wd = I.w * sc, Hd = I.h * sc, X = v => (v * sc).toFixed(1); let s = `<svg class="replan" viewBox="-12 -12 ${Wd + 24} ${Hd + 24}" xmlns="http://www.w3.org/2000/svg"><rect x="-12" y="-12" width="${Wd + 24}" height="${Hd + 24}" fill="#fff"/>`;
+    for (const f of I.floors) s += `<rect x="${X(f.x0)}" y="${X(f.y0)}" width="${X(f.x1 - f.x0)}" height="${X(f.y1 - f.y0)}" fill="${FLC[f.m] || '#ece6da'}"/>`;
+    for (const f of I.furn) { if (!FURN[f.t] || ['rug', 'plant', 'lamp', 'tvlamp'].includes(f.t)) continue; const [w, dp] = FURN[f.t].size(f), odd = f.rot === 1 || f.rot === 3, hw = (odd ? dp : w) / 2, hd = (odd ? w : dp) / 2; s += `<rect x="${X(f.x - hw)}" y="${X(f.y - hd)}" width="${X(hw * 2)}" height="${X(hd * 2)}" rx="2" fill="none" stroke="#a9a396" stroke-width="1.4"/>`; }
+    for (const w of I.walls) s += `<rect x="${X(w.x0)}" y="${X(w.y0)}" width="${X(Math.max(.08, w.x1 - w.x0))}" height="${X(Math.max(.08, w.y1 - w.y0))}" fill="#2d2f33"/>`;
+    if (I.plan) for (const r of I.plan.rooms) { const nm = PLN[r.k]; if (!nm) continue; const w = r.x1 - r.x0, h = r.y1 - r.y0; if (w < 1.3 || h < 1.3) continue; const lx = X((r.x0 + r.x1) / 2), ly = X((r.y0 + r.y1) / 2);
+      s += `<text x="${lx}" y="${ly}" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#33363b">${nm}</text><text x="${lx}" y="${+ly + 15}" text-anchor="middle" font-family="Arial" font-size="11" fill="#6b6f75">${ftin(w)} × ${ftin(h)}</text>`; }
+    const ex = I.exits.find(e => e.to === 'street'); if (ex) s += `<path d="M${X(ex.x - .45)} ${X(I.h + .25)}h${X(.9)}" stroke="#2f8f6f" stroke-width="4"/><text x="${X(ex.x)}" y="${X(I.h) + 22}" text-anchor="middle" font-family="Arial" font-size="11" fill="#2f8f6f">Entry</text>`;
+    return s + '</svg>'; }
+  // ---------- the words: what an agent would write ----------
+  const ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const bedWord = p => p.beds ? `${p.beds} bed` : 'Studio';
+  function blurb(p) { const r = rngFor(p.seed + 3), I = PI0(p), F = { budget: ['carpet and vinyl floors', 'a simple kitchen', 'a neat bathroom'], mid: ['hardwood floors', 'a renovated kitchen', 'a fresh bathroom'], upscale: ['oak floors throughout', 'stone countertops', 'a spa-style bathroom'], lux: ['wide walnut floors', 'a chef’s kitchen in marble', 'a hotel-grade bathroom'] }[p.tier];
+    const what = p.type === 'studio' ? 'studio' : p.type === 'penthouse' ? `${p.beds}-bedroom penthouse` : p.type === 'mansion' ? `${p.beds}-bedroom estate` : `${p.beds}-bedroom ${RETN[p.type].toLowerCase()}`;
+    const where = p.fl ? `on the ${ORD(p.fl)} floor of ${p.bld.name}` : `on ${p.street}`, extra = [];
+    if (I.study) extra.push('a study'); if (I.laundry) extra.push(p.fl ? 'in-unit laundry' : 'a laundry room'); if (I.media) extra.push('a media room'); if (I.gym) extra.push('a home gym'); if (p.baths > 1) extra.push(`${p.baths} bathrooms`);
+    const view = p.fl >= 8 ? (p.d === 'hside' ? ' Harbor views from the living room.' : ' City views from every window.') : p.d === 'hills' ? ' Quiet, leafy and private.' : p.d === 'outer' ? ' A quiet street with room to breathe.' : '';
+    return `A ${pickR(r, ['bright', 'well kept', 'light-filled', 'spacious', 'comfortable'])} ${what} ${where} in ${DNAME[p.d]}, with ${F[0]}, ${F[1]} and ${F[2]}.${extra.length ? ` Also ${extra.slice(0, -1).join(', ')}${extra.length > 1 ? ' and ' : ''}${extra[extra.length - 1]}.` : ''}${view}`; }
+  const PI0 = p => { const P = HOMEPLANS[p.type + '-' + p.tier][p.plan], ks = new Set((P.rooms || []).map(r => r[0])); return { study: ks.has('study'), laundry: ks.has('laundry'), media: ks.has('media'), gym: ks.has('gym') }; };
+  // ---------- your home: the lease you hold, the place you live, and the door and rooms that go with it ----------
+  function homeInterior(p) { const R = S.re;
+    if (!p || p.share) { const I = buildShareHouse(20000, 0); if (R && R.rob === false) I.npcs = I.npcs.filter(n => n.name !== 'Rob'); return I; }
+    const I = buildHome(specOf(p), 20000, 0); I.name = 'Home'; I.highUp = p.fl >= 6;
+    const desk = I.furn.find(f => f.mine === 'desk'); if (desk) { const f = rotv2(0, 1, desk.rot); I.deskAt = [desk.x + f[0] * .55, desk.y + f[1] * .55, -f[0], -f[1]]; }
+    if (R.rob && I.robAt && I.robAt.couch) { const c = I.robAt.couch; I.npcs.push(roomNPC(I, 'Rob', 'casual', { fem: false, hair: 'bob', hairC: [86, 56, 38], skin: SKIN[1], top: [222, 214, 200], beard: 'beard', set: 'rob' }, null, 'Housemate. On a career break, going on two years.', { sit: { x: c[0], y: c[1], z: .44, hx: c[2], hy: c[3] } })); }
+    return I; }
+  // the front door on the lot you live on, and none on the ones you have left
+  function applyHome() { const R = reEnsure(); if (!R) return; const p = R.home && propById(R.home), col = S.mode === 'college';
+    const keep = col ? HOME && HOME.id : p && p.lot;
+    for (const d of DOORS.slice()) if (d.k === 'home' && d.lot !== keep) { DOORS.splice(DOORS.indexOf(d), 1); DOORAT.delete(d.lot); if (d.b && d.b.door === d) d.b.door = null; }
+    if (col) { if (HOME && !DOORAT.has(HOME.id)) doorFor(HOME.id, { to: 'house', name: 'Home', sub: 'A share house', sign: '41', k: 'home' }); return; }
+    if (!p) return; const d = DOORAT.get(p.lot) || doorFor(p.lot, {}); if (d) Object.assign(d, { to: 'house', name: 'Home', sub: p.addr, sign: String(p.num), k: 'home' });
+    S.player.home = p.lot; INTERIORS.house = homeInterior(p); }
+  const robHome = () => !S.re || S.re.rob !== false;
+  // ---------- credit: a score from 300 to 850, from your payment record, the age of your credit, and anything owed ----------
+  const CRB = [[800, 'Exceptional', '#2f8f6f'], [740, 'Very good', '#4f9e5a'], [670, 'Good', '#8aa53c'], [580, 'Fair', '#d29a2e'], [300, 'Poor', '#c4523a']];
+  const crBand = s => CRB.find(b => s >= b[0]);
+  function crUpdate(d) { const C = S.re.cr, ageY = (d - C.since) / 365, late = C.late.filter(x => d - x < 730).length, owed = (S.player.debts || []).some(x => x.cents > 0);
+    const target = 620 + Math.min(70, ageY * 14) + Math.min(45, C.onTime * 2.5) - late * 55 - (S.player.bank < 0 ? 40 : 0) - (owed ? 15 : 0);
+    C.sc = Math.round(clampv(C.sc + (target - C.sc) * .35, 300, 850)); C.hist.push([d, C.sc]); if (C.hist.length > 60) C.hist.shift(); }
+  // ---------- rent: monthly, on the first, for your share. A lease that ends with nothing lined up rolls over for another year ----------
+  function rentDay(d) { const R = S.re; if (!R || S.mode === 'college') return;
+    for (const L of [R.lease, R.next]) { if (!L || !L.signed || L.start >= d || d >= L.end) continue; const p = propById(L.pid); S.player.bank -= L.rent; txn(`Rent, ${p ? p.addr : 'home'}`, -L.rent);
+      if (S.player.bank < 0) { const fee = Math.round(L.rent * .05); S.player.bank -= fee; txn('Late rent fee', -fee); R.cr.late.push(d); toast(`Rent of ${money(L.rent)} bounced. A ${money(fee)} late fee, and it goes on your credit record.`, 6); }
+      else { R.cr.onTime++; CR.note(S, `Rent paid: ${money(L.rent)}.`); toast(`Rent of ${money(L.rent)} paid from your bank account.`, 3.5); } }
+    crUpdate(d); }
+  function leaseRoll(d) { const R = S.re, L = R.lease; if (!L || R.next || d < L.end) return; const p = propById(L.pid); if (!p) return;
+    const fresh = leaseFor(p, L.end, true), mine = Math.min(Math.round(L.rent * 1.06 / 100) * 100, fresh.rent), full = Math.round(mine * L.n / 100) * 100;
+    Object.assign(L, { start: L.end, end: L.end + 365, rent: Math.max(mine, Math.round(L.rent * .97 / 100) * 100), full });
+    mail('Your lease has renewed', `Your lease at ${p.addr} rolled over for another 12 months. Your share of the rent is now ${money(L.rent)} a month.`); }
+  const mail = (subj, text) => { S.mail = S.mail || []; S.mail.unshift({ t: S.time, subj, text, read: false, app: 'homes' }); };
+  // applications: the agent checks your income and credit and replies the next day
+  const incomeYr = () => { const J = S.player.job; if (J && J.co) return ladderFor(J.co)[J.level].pay; const off = (S.apps || []).find(a => a.status === 'accepted'); return off ? ladderFor(off.co)[off.level].pay : 0; };
+  const savings = () => S.player.bank + S.player.cash;
+  const minCredit = p => p.tier === 'lux' ? 680 : p.tier === 'upscale' ? 640 : 600;
+  function decide(a) { const p = propById(a.pid), R = S.re, share = Math.round(a.rent / sharers(p) / 100) * 100, inc = incomeYr() * 100 / 12;
+    if (R.cr.sc < minCredit(p)) return [false, `The landlord wants a credit score of ${minCredit(p)} or better. Yours is ${R.cr.sc}.`];
+    if (inc >= share * 3) return [true, `Your income covers the rent three times over.`];
+    if (savings() >= share * 12) return [true, `Your income is short of three times the rent, but your savings cover a year of it.`];
+    return [false, `The rule is income of three times the rent, ${money(share * 3)} a month before tax for your share. ${inc ? `You earn ${money(Math.round(inc))}.` : 'You have no income yet.'}`]; }
+  function reTick() { const R = S && S.re; if (!R) return; for (const a of R.apps) if (a.status === 'pending' && S.time >= a.decide) { const [ok, why] = decide(a), p = propById(a.pid);
+      a.status = ok ? 'approved' : 'declined'; a.why = why; a.until = S.time + 3 * 1440; LST = null;
+      mail(ok ? `Approved: ${p.addr}` : `Application declined: ${p.addr}`, ok ? `Good news. Your application for ${p.addr} has been approved. ${why} Sign the lease on Keyhole within three days to secure it.` : `Thank you for applying for ${p.addr}. Unfortunately the landlord has chosen not to proceed. ${why}`);
+      toast(ok ? `Keyhole: approved for ${p.addr}. Sign within three days.` : `Keyhole: your application for ${p.addr} was declined.`, 5); }
+    for (const a of R.apps) if (a.status === 'approved' && S.time > a.until) { a.status = 'lapsed'; LST = null; }
+    R.apps = R.apps.filter(a => S.time - a.at < 30 * 1440 || a.status === 'signed'); }
+  const daysLeftInMonth = d => { const p = CR.parts(d * 1440 + 720); return CR.daysInMonth(p.y, p.mo) - p.d + 1; };
+  function signCosts(a) { const p = propById(a.pid), R = S.re, n = sharers(p), share = Math.round(a.rent / n / 100) * 100, start = Math.max(a.avail, dayNow() + 1), pr = Math.round(share * daysLeftInMonth(start) / 30 / 100) * 100;
+    const L = R.lease, brk = L && L.end > start ? Math.round(L.rent * 2) : 0; return { p, share, start, dep: share, first: pr, brk, total: share + pr + brk }; }
+  function signLease(a) { const R = S.re, c = signCosts(a); if (R.next) return toast('You already have a new lease lined up.', 3);
+    if (savings() < c.total) return toast(`You need ${money(c.total)} to sign. You have ${money(savings())}.`, 4);
+    spend(c.dep, `Security deposit, ${c.p.addr}`); spend(c.first, `First rent, ${c.p.addr}`); if (c.brk) { spend(c.brk, `Lease break fee, ${propById(R.lease.pid).addr}`); R.lease.end = c.start; }
+    const L = leaseFor(c.p, c.start, true); L.full = a.rent; L.rent = c.share; L.dep = c.dep; R.next = L; a.status = 'signed'; LST = null;
+    const rob = robFits(c.p); toast(`Lease signed. ${c.p.addr} is yours from ${CR.fmtDate(c.start * 1440)}.`, 4);
+    if (robHome() || R.lease) setTimeout(() => { S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: false, text: rob ? `New place?! I am in. ${c.p.beds > 1 ? 'Dibs on the second bedroom.' : 'Couch, bunk, I do not care.'} I will pack my stuff.` : 'No room for me at the new place? All good. My cousin has a spare room. You owe me a housewarming though.' }); phoneBadge(); }, 4000); }
+  // moving day: the movers, or you and Rob with a borrowed van
+  function moveMenu() { const R = S.re, L = R.next; if (!L) return; const p = propById(L.pid), fee = 40000 + 25000 * Math.max(1, p.beds);
+    if (dayNow() < L.start) return toast(`You can move in from ${CR.fmtDate(L.start * 1440)}.`, 3);
+    menu('Moving day', p.addr, [{ t: `Hire movers, ${money(fee)}`, s: 'Three hours, they carry everything', fn: () => { if (!spend(fee, 'Movers')) return toast('You cannot afford the movers.', 3); closeMenu(); doMove(180); } },
+      { t: robHome() ? 'Do it yourself with Rob' : 'Do it yourself', s: 'Free, but it takes most of the day', fn: () => { closeMenu(); doMove(480, true); } }]); }
+  function doMove(mins, diy) { const R = S.re, L = R.next, p = propById(L.pid), old = R.lease;
+    return fadeTo('Moving day', p.addr, () => { if (seated) standUp(); if (player.driving) toggleCar(); if (INSIDE) leaveInterior(); const t0 = S.time; CR.passMinutes(S, mins); dailyThings(t0, S.time);
+      if (old) { S.player.bank += old.dep; txn('Security deposit returned', old.dep); }
+      R.lease = L; R.next = null; R.home = p.id; R.rob = L.rob; LST = null; CMC.clear(); applyHome(); startAtHome(); if (diy) need('energy', -25); need('mood', 8);
+      CR.note(S, `Moved to ${p.addr}${L.rob ? ' with Rob' : ''}.`); }, 1500).then(() => toast(`Welcome home. ${p.addr}.${L.rob ? ' Rob is unpacking.' : ''}`, 4)); }
+  // the day turns: rent, lease renewals and the market
+  function reDayTurn(d) { if (!S.re) return; reDay(d); if (CR.parts(d * 1440 + 60).d === 1) rentDay(d); leaseRoll(d);
+    const R = S.re; if (R.next && d === R.next.start) toast(`Your lease at ${propById(R.next.pid).addr} starts today. Open Keyhole to move in.`, 5); }
+  // ---------- Keyhole: the real estate site, on the phone and the laptop ----------
+  const RF = { tab: 'rent', beds: 'any', max: 0, dist: 'any', sort: 'new', n: 12, ph: 'front' };
+  const RMAX = { rent: [0, 150000, 250000, 400000, 800000], buy: [0, 40000000, 75000000, 150000000, 400000000] };
+  const chip = (act, on, label) => `<button class="rechip${on ? ' on' : ''}" data-act="${act}">${label}</button>`;
+  const photo = (p, kind, cls = '') => `<img class="reph ${cls}" data-ph="${p.id}|${kind}" alt="">`;
+  function card(L, buy) { const p = L.p, c = commute(p), bt = bestTransit(c), isNew = dayNow() - L.since < 3;
+    return `<button class="recard" data-go="homes:p.${p.id}">${photo(p, 'front')}<div class="recb"><b class="repr">${buy ? kmoney(L.ask) : kmoney(L.rent)}${buy ? '' : '<small>/mo</small>'}${isNew ? '<em class="renew">New</em>' : ''}</b>
+      <span class="refa">${p.beds ? `<b>${p.beds}</b> bd` : '<b>Studio</b>'} · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]}</span>
+      ${c ? `<span class="recm">${bt ? `${bt[0]} ${bt[1]} min · ` : ''}Drive ${c.car} min to ${esc(c.to)}</span>` : ''}</div></button>`; }
+  function homesList() { const R = reEnsure(), LS = listings(), buy = RF.tab === 'buy', all = buy ? LS.sale : LS.rent, mx = RF.max;
+    let L = all.filter(x => (RF.beds === 'any' || (RF.beds === '0' ? x.p.beds === 0 : RF.beds === '3' ? x.p.beds >= 3 : x.p.beds === +RF.beds)) && (!mx || (buy ? x.ask : x.rent) <= mx) && (RF.dist === 'any' || x.p.d === RF.dist));
+    const pr = x => buy ? x.ask : x.rent; L.sort(RF.sort === 'lo' ? (a, b) => pr(a) - pr(b) : RF.sort === 'hi' ? (a, b) => pr(b) - pr(a) : RF.sort === 'cm' ? (a, b) => { const ca = commute(a.p), cb = commute(b.p), t = c => c ? Math.min(c.car, (bestTransit(c) || [0, 999])[1]) : 999; return t(ca) - t(cb); } : (a, b) => b.since - a.since || a.p.seed - b.p.seed);
+    const dists = [...new Set(all.map(x => x.p.d))].sort((a, b) => DNAME[a].localeCompare(DNAME[b]));
+    const f = `<div class="refil"><div><span>Beds</span>${[['any', 'Any'], ['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3+']].map(([k, n]) => chip('rebeds:' + k, RF.beds === k, n)).join('')}</div>
+      <div><span>Max</span>${RMAX[buy ? 'buy' : 'rent'].map(v => chip('remax:' + v, RF.max === v, v ? kmoney(v) : 'Any')).join('')}</div>
+      <div><span>Area</span>${chip('redist:any', RF.dist === 'any', 'All')}${dists.map(d => chip('redist:' + d, RF.dist === d, DNAME[d])).join('')}</div>
+      <div><span>Sort</span>${[['new', 'Newest'], ['lo', 'Lowest price'], ['hi', 'Highest price'], ...(destNow() ? [['cm', 'Shortest commute']] : [])].map(([k, n]) => chip('resort:' + k, RF.sort === k, n)).join('')}</div></div>`;
+    const ix = R.hist.length > 13 ? (R.ix / R.hist[R.hist.length - 13][1] - 1) * 100 : 0;
+    return `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${f}
+      <p class="recount"><b>${L.length.toLocaleString('en-US')}</b> ${buy ? 'homes for sale' : 'homes for rent'} in Harbor City<span>Values ${ix >= 0 ? 'up' : 'down'} ${Math.abs(ix).toFixed(1)}% in a year · cash rate ${(S.mkt ? S.mkt.rate : 4.25).toFixed(2)}%</span></p>
+      <div class="regrid">${L.slice(0, RF.n).map(x => card(x, buy)).join('') || '<p class="phnote">Nothing matches. Try fewer filters.</p>'}</div>${L.length > RF.n ? `<button class="remore" data-act="remore:1">Show more</button>` : ''}</div>`; }
+  const reTop = () => `<div class="retop"><i>${'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>'}</i><b>Keyhole</b><span>Harbor City homes</span></div>`;
+  function homeDetail(id) { const p = propById(id); if (!p) return null; const R = reEnsure(), LS = listings(), apX = R.apps.find(a => a.pid === id && (a.status === 'pending' || a.status === 'approved')), rl = LS.rent.find(x => x.p === p) || (apX ? { p, rent: apX.rent, avail: apX.avail, since: apX.at / 1440 } : null), sl = LS.sale.find(x => x.p === p), mineNow = R.home === id, nextL = R.next && R.next.pid === id;
+    const ph = RF.ph, kinds = [['front', 'Front'], ['aerial', 'Street'], ['inside', 'Inside'], ['room', 'Living'], ['plan', 'Floor plan']];
+    const gal = `<div class="regal">${ph === 'plan' ? planSVG(p) : photo(p, ph, 'big')}</div><div class="rethumbs">${kinds.map(([k, n]) => `<button data-act="reph:${k}" class="${ph === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    const c = commute(p), T = tenures(p, dayNow()), cur = T.findIndex(t => t.s <= dayNow() && dayNow() < t.e), prev = cur >= 0 ? T[cur] : null;
+    const lastSold = prev && prev.s < dayNow() - 30 ? [prev.s, Math.round(baseVal(p) * ixAt(prev.s) / 1000) * 100000] : null;
+    const dTrend = (() => { const H = R.hist, y1 = H.length > 13 ? H[H.length - 13][1] : 1; return ((R.ix * (R.dix[p.d] || 1)) / y1 - 1) * 100; })();
+    const n = sharers(p), rent = rl ? rl.rent : rentFull(p), share = Math.round(rent / n / 100) * 100, app = R.apps.find(a => a.pid === id && a.status !== 'lapsed');
+    const facts = [['Type', `${RETN[p.type]}, ${RETIERN[p.tier].toLowerCase()} finish`], ['Bedrooms', p.beds || 'Studio'], ['Bathrooms', p.baths], ['Floor area', `${sqft(p.area).toLocaleString('en-US')} sq ft (${p.area} m²)`], ...(p.fl ? [['Building', `${p.bld.name}, ${p.bld.floors} floors`], ['Floor', ORD(p.fl)]] : []), ['Area', DNAME[p.d]]];
+    let act = '';
+    if (mineNow) act = `<div class="rebox ok"><b>You live here.</b>${R.lease ? ` Your lease runs to ${CR.fmtDate(R.lease.end * 1440)}.` : ''}</div>`;
+    else if (nextL) act = `<div class="rebox ok"><b>Your new home from ${CR.fmtDate(R.next.start * 1440)}.</b> ${dayNow() >= R.next.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : ''}</div>`;
+    else if (rl) { const sc = app && app.status === 'approved' ? signCosts(app) : null;
+      act = `<div class="rebox"><div class="rerow"><span>Monthly rent</span><b>${kmoney(rent)}</b></div>${n > 1 ? `<div class="rerow"><span>Your share, split ${n} ways${robFits(p) ? ' with Rob' : ''}</span><b>${kmoney(share)}</b></div>` : '<div class="rerow"><span>Just you</span><b>Rob would need his own place</b></div>'}
+        <div class="rerow"><span>Security deposit</span><b>${kmoney(share)}</b></div><div class="rerow"><span>Lease</span><b>12 months, from ${CR.fmtDate(rl.avail * 1440)}</b></div>
+        <p class="refine">To be approved: income of 3× your share (${kmoney(share * 3)} a month before tax) or savings of a year’s rent, and a credit score of ${minCredit(p)}+. The check is a soft pull and does not touch your score.</p>
+        ${!app ? `<button class="rebtn" data-act="reapp:${id}">Apply now</button>` : app.status === 'pending' ? `<p class="restat">Application sent ${CR.fmtTime(app.at)}. The agent replies by tomorrow.</p>` : app.status === 'declined' ? `<p class="restat bad">Declined. ${esc(app.why)}</p>` : app.status === 'approved' ? `<p class="restat good">Approved. Sign by ${CR.fmtDate(app.until)}.</p>
+          <div class="rerow"><span>Deposit</span><b>${kmoney(sc.dep)}</b></div><div class="rerow"><span>Rent to the end of the first month</span><b>${kmoney(sc.first)}</b></div>${sc.brk ? `<div class="rerow"><span>Fee to break your current lease</span><b>${kmoney(sc.brk)}</b></div>` : ''}<div class="rerow tot"><span>Due now</span><b>${kmoney(sc.total)}</b></div>
+          <button class="rebtn" data-act="resign:${app.id}">Sign the lease</button>` : ''}</div>`; }
+    else if (sl) act = `<div class="rebox"><div class="rerow"><span>Asking price</span><b>${kmoney(sl.ask)}</b></div><div class="rerow"><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div><div class="rerow"><span>Rent estimate</span><b>${kmoney(rentFull(p))}/mo</b></div><div class="rerow"><span>On the market</span><b>${dayNow() - sl.since} days</b></div>
+      <p class="refine">Home loans arrive in a later update. For now you can browse, compare and watch prices move.</p></div>`;
+    else act = `<div class="rebox"><b>Off the market.</b> Keyhole estimate ${kmoney(valueOf(p))}, or about ${kmoney(rentFull(p))} a month to rent.</div>`;
+    const html = `<div class="re redet">${gal}<div class="rehd"><b class="repr">${rl ? kmoney(rent) + '<small>/mo</small>' : sl ? kmoney(sl.ask) : kmoney(valueOf(p))}</b><span class="refa">${p.beds ? `<b>${p.beds}</b> bd` : '<b>Studio</b>'} · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]}${rl ? ' · For rent' : sl ? ' · For sale' : ''}</span></div>
+      <p class="reblurb">${esc(blurb(p))}</p>${act}
+      <h4>Facts</h4><div class="refacts">${facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+      ${c ? `<h4>Getting to ${esc(c.to)}</h4><div class="refacts">${[['Drive', c.car], ['Metro', c.metro], ['Bus', c.bus], ['Walk', c.walk]].map(([a, b]) => `<div><span>${a}</span><b>${b == null ? 'No easy route' : b + ' min'}</b></div>`).join('')}</div>` : ''}
+      <h4>Market</h4><div class="refacts"><div><span>${DNAME[p.d]} values, 12 months</span><b style="color:${dTrend >= 0 ? '#2f8f6f' : '#c4523a'}">${dTrend >= 0 ? '+' : ''}${dTrend.toFixed(1)}%</b></div>${lastSold ? `<div><span>Last sold</span><b>${CR.parts(lastSold[0] * 1440).y}, ${kmoney(lastSold[1])}</b></div>` : ''}<div><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div></div>
+      <div class="rebtns"><button class="rebtn ghost" data-act="repin:${id}">Show on map</button></div></div>`;
+    return { title: p.addr, html }; }
+  function homesMe() { const R = reEnsure(), p = R.home && propById(R.home), L = R.lease, N = R.next, np = N && propById(N.pid), C = R.cr, b = crBand(C.sc);
+    const apps = R.apps.filter(a => a.status !== 'signed').sort((a, b) => b.at - a.at);
+    const html = `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${p ? `<button class="recard wide" data-go="homes:p.${p.id}">${photo(p, 'front')}<div class="recb"><span class="resu">Where you live</span><b class="repr">${esc(p.addr)}</b><span class="refa">${p.beds ? `${p.beds} bd` : 'Studio'} · ${p.baths} ba · ${sqft(p.area).toLocaleString('en-US')} sq ft · ${DNAME[p.d]}</span>
+        ${L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? 'You live in the residence hall until graduation. Keyhole is where you will find your first place.' : 'No home on record.'}</p>`}
+      ${N ? `<div class="rebox ok"><b>Moving to ${esc(np.addr)}</b><p>Lease from ${CR.fmtDate(N.start * 1440)}, your share ${kmoney(N.rent)} a month${N.rob ? ', Rob is coming' : ''}.</p>${dayNow() >= N.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : `<p class="refine">You can move in from ${CR.fmtDate(N.start * 1440)}. Until then rent on both places is yours.</p>`}</div>` : ''}
+      <h4>Applications</h4>${apps.length ? apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('') : '<p class="phnote">None yet. Find a place on the Rent tab and apply.</p>'}
+      <h4>Your credit</h4><button class="rerowb" data-go="credit"><b style="color:${b[2]}">${C.sc} · ${b[1]}</b><span>Open the Credit app</span></button></div>`;
+    return { title: 'Keyhole', html }; }
+  function homesView(arg, bodyOf) { reEnsure(); if (arg && arg.startsWith('p.')) { const V = homeDetail(arg.slice(2)); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return V; }
+    if (RF.tab === 'me') { const V = homesMe(); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return V; }
+    const html = homesList(); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return { title: 'Keyhole', html }; }
+  // the Credit app: the score, its band, what moves it, and the last few years
+  function creditView() { const R = reEnsure(), C = R.cr, b = crBand(C.sc), d = dayNow(), late = C.late.filter(x => d - x < 730).length, ageM = Math.floor((d - C.since) / 30.44);
+    const ang = s => Math.PI * (1 - (s - 300) / 550), arc = (s0, s1) => { const a0 = ang(s0), a1 = ang(s1); return `M${100 + 80 * Math.cos(a0)} ${100 - 80 * Math.sin(a0)}A80 80 0 0 1 ${100 + 80 * Math.cos(a1)} ${100 - 80 * Math.sin(a1)}`; };
+    const segs = [[300, 580, '#c4523a'], [580, 670, '#d29a2e'], [670, 740, '#8aa53c'], [740, 800, '#4f9e5a'], [800, 850, '#2f8f6f']].map(([a, b2, c]) => `<path d="${arc(a, b2)}" stroke="${c}" stroke-width="16" fill="none"/>`).join('');
+    const na = ang(C.sc), needle = `<circle cx="${100 + 80 * Math.cos(na)}" cy="${100 - 80 * Math.sin(na)}" r="9" fill="#fff" stroke="#22252a" stroke-width="3"/>`;
+    const H = C.hist.slice(-36), lo = Math.min(...H.map(h => h[1])) - 10, hi = Math.max(...H.map(h => h[1])) + 10, sp = H.length > 1 ? `<svg class="crsp" viewBox="0 0 300 70"><polyline fill="none" stroke="#6c5fc7" stroke-width="2.5" points="${H.map((h, i) => `${(i / (H.length - 1) * 296 + 2).toFixed(1)},${(66 - (h[1] - lo) / (hi - lo || 1) * 62).toFixed(1)}`).join(' ')}"/></svg>` : '<p class="phnote">Your history builds month by month.</p>';
+    const F = [['Payment history', late ? `${late} late payment${late > 1 ? 's' : ''} in two years` : C.onTime ? `${C.onTime} on-time rent payment${C.onTime > 1 ? 's' : ''}, none late` : 'No payments reported yet', late ? 'bad' : C.onTime ? 'good' : '', 'Very high'],
+      ['Credit card use', 'No credit cards yet. They arrive with banking and loans.', '', 'High'], ['Age of credit', `${Math.floor(ageM / 12)} yr ${ageM % 12} mo, from your student account`, ageM > 48 ? 'good' : '', 'Medium'],
+      ['Accounts', '1 open, a student account', '', 'Low'], ['Hard inquiries', 'None. Rental checks are soft pulls and do not count.', 'good', 'Low']];
+    const html = `<div class="cr"><div class="crg"><svg viewBox="0 0 200 118">${segs}${needle}<text x="100" y="92" text-anchor="middle" font-family="Arial" font-size="38" font-weight="800" fill="#f3f4f6">${C.sc}</text><text x="100" y="112" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="${b[2]}">${b[1]}</text><text x="20" y="116" font-size="9" fill="#9aa1aa" font-family="Arial">300</text><text x="180" y="116" text-anchor="end" font-size="9" fill="#9aa1aa" font-family="Arial">850</text></svg>
+      <p>Updated ${CR.fmtDate(C.hist[C.hist.length - 1][0] * 1440)}. Scores update on the first of each month.</p></div>
+      <h4>What moves your score</h4>${F.map(([a, b2, c, w]) => `<div class="crf ${c}"><div><b>${a}</b><span>${b2}</span></div><em>${w} impact</em></div>`).join('')}
+      <h4>The last three years</h4>${sp}
+      <p class="phnote">Landlords look for 600 or better, more for premium homes. Lenders price loans off this number, so every point counts later.</p></div>`;
+    return { title: 'Credit', html }; }
+  function reAct(k, arg) { const R = reEnsure();
+    if (k === 'retab') { RF.tab = arg; RF.n = 12; RF.max = 0; return refreshApps(); }
+    if (k === 'rebeds') { RF.beds = arg; RF.n = 12; return refreshApps(); } if (k === 'remax') { RF.max = +arg; RF.n = 12; return refreshApps(); } if (k === 'redist') { RF.dist = arg; RF.n = 12; return refreshApps(); } if (k === 'resort') { RF.sort = arg; return refreshApps(); }
+    if (k === 'remore') { RF.n += 12; return refreshApps(); } if (k === 'reph') { RF.ph = arg; return refreshApps(); }
+    if (k === 'reapp') { const L = listings().rent.find(x => x.p.id === arg); if (!L) return toast('That home is no longer available.', 3); if (R.apps.some(a => a.pid === arg && a.status === 'pending')) return;
+      R.apps.push({ id: (R.appN = (R.appN || 0) + 1), pid: arg, at: S.time, rent: L.rent, avail: L.avail, status: 'pending', decide: S.time + 14 * 60 + Math.floor(Math.random() * 300) });
+      toast('Application sent. The agent replies by tomorrow.', 3); return refreshApps(); }
+    if (k === 'resign') { const a = R.apps.find(q => q.id === +arg); if (a && a.status === 'approved') signLease(a); return refreshApps(); }
+    if (k === 'remove') { closePhone(); closeLaptop(); return moveMenu(); }
+    if (k === 'repin') { R.pin = arg; closePhone(); closeLaptop(); toggleMap(true); return; } }
+  // graduation: Rob has shortlisted a few share houses, and you pick
+  function gradPicks() { const P = reg().props, r = rngFor(hash((S.player.name || 'x') + 'grad')), ok = p => (p.kind === 'house' || p.kind === 'terrace') && p.beds >= 2 && (p.tier === 'budget' || p.tier === 'mid') && ['inner', 'outer', 'west', 'east'].includes(p.d);
+    const home = HOME && propById(HOME.id), pool = P.filter(p => ok(p) && p !== home).sort(() => r() - .5);
+    const a = pool.find(p => p.d === 'outer' && p.tier === 'budget'), b = pool.find(p => p !== a && p.d === 'inner' && p.beds === 2), c = pool.find(p => p !== a && p !== b && p.kind === 'terrace');
+    return [home, a, b, c].filter(Boolean); }
+  function gradHouses() { reEnsure(); return new Promise(res => { const L = gradPicks(), dest = destNow(); let done = false;
+    const cardG = p => { const full = rentFull(p), n = sharers(p, true), share = Math.round(full / n / 100) * 100, c = commute(p, dest || undefined), bt = bestTransit(c);
+      return `<div class="recard" role="button" tabindex="0" data-pick="${p.id}">${photo(p, 'front')}<div class="recb"><b class="repr">${kmoney(share)}<small>/mo your share</small></b><span class="refa"><b>${p.beds}</b> bd · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]} · ${kmoney(full)} split ${n} ways${p.share ? ', with Jess' : ''}</span>${c ? `<span class="recm">${bt ? `${bt[0]} ${bt[1]} min · ` : ''}Drive ${c.car} min to ${esc(c.to)}</span>` : ''}</div></div>`; };
+    ttOpen(`<div class="re regrad">${reTop()}<p class="regh"><b>Rob’s shortlist</b><span>Leases from July. Pick one and Rob signs it with you.</span></p><div class="regrid">${L.map(cardG).join('')}</div></div>`, P2 => {
+      for (const bt of P2.querySelectorAll('[data-pick]')) bt.onclick = () => { done = true; closeMenu(); res(propById(bt.dataset.pick)); }; fillPhotos(P2); });
+    const iv = setInterval(() => { if (done) return clearInterval(iv); if ($('modal').hidden) { clearInterval(iv); res(L[0]); } }, 300); }); }
   // street carts: cheap food, mostly hot dogs, found as you walk around
   const CARTMENU = { 'HOT DOGS': [['Hot dog', 400, 25, 'A hot dog with mustard and onions.'], ['Two hot dogs and a soda', 950, 45, 'Two dogs and a cold soda.'], ['Soda', 200, 0, 'An ice cold soda.']],
     'PRETZELS': [['Soft pretzel', 350, 18, 'Warm, salty, perfect.'], ['Pretzel and a hot dog', 700, 38, 'The classic street lunch.']],
@@ -8461,7 +8860,7 @@ window.GAME = (() => {
   // ---------------- interiors: the share house, the Northgate lobby and the Apogee floor ----------------
   const roomName = r => r === 'house' ? 'Home' : r === 'lobby' ? towerName((S.player.job && S.player.job.co) || 'meridian') : r === 'office' ? `${empName()}, level ${floorOf((S.player.job && S.player.job.co) || 'meridian')}` : (INSIDE && INSIDE.name) || r;
   const roomKey = () => INSIDE ? Object.keys(INTERIORS).find(kq => INTERIORS[kq] === INSIDE) : null;
-  const DOOR_OF = { house: () => homeDoor, lobby: () => empDoor(), office: () => empDoor(), dorm: () => dormDoor, lecture: () => lectureDoor };
+  const DOOR_OF = { house: () => homeNow(), lobby: () => empDoor(), office: () => empDoor(), dorm: () => dormDoor, lecture: () => lectureDoor };
   function goIn(key, door, lx, ly) { if (key === 'dorm') robInDorm(interiorFor('dorm')); music.stop(); setTimeout(() => music.refresh(), 0); enterInterior(key, 'street', door); if (lx != null) { player.x = INSIDE.ox + lx; player.y = INSIDE.oy + ly; cx = player.x; cy = player.y; } placeRob(true); }
   // Rob keeps a routine: in bed overnight, out at work on weekdays, on the sofa in the evening, around the kitchen otherwise
   // Rob is between jobs: he sleeps in, lives on the couch, and goes out on Friday and Saturday nights
@@ -8477,10 +8876,10 @@ window.GAME = (() => {
       if (!at) { q.sit = { x: I.ox - 500, y: I.oy - 500, z: 0, hx: 0, hy: 1 }; q.x = q.sit.x; q.y = q.sit.y; return; }
       q.sit = { x: I.ox + at[0], y: I.oy + at[1], z: at[4] ?? .44, hx: at[2], hy: at[3], typing: !!at[5] }; q.x = q.sit.x; q.y = q.sit.y; q.hx = at[2]; q.hy = at[3]; };
     if (instant || (n.hidden && !at)) return settle(n);
-    if (n.hidden) { n.x = I.ox + HOUSE_DOOR[0]; n.y = I.oy + HOUSE_DOOR[1]; } // home again, in through the front door
+    if (n.hidden) { const hd = I.door || HOUSE_DOOR; n.x = I.ox + hd[0]; n.y = I.oy + hd[1]; } // home again, in through the front door
     else if (n.sit) { n.x = n.sit.x + (n.sit.hx || 0) * .55; n.y = n.sit.y + (n.sit.hy || 0) * .55; } // stand up first
-    const T = at || HOUSE_DOOR; walkNPC(n, I.ox + T[0], I.oy + T[1], settle); }
-  function placeRob(instant) { if (roomKey() !== 'house') return; const w = robWhere(); placeNPC('Rob', w === 'couch' ? [12.0, 9.15, 0, 1] : w === 'kitchen' ? [10.1, 5.4, 0, 1, .5] : w === 'robroom' ? [1.0, 9.6, 0, 1, .5] : null, w === 'robroom' ? [1.0, 9.55, 0, 1, .5, [70, 90, 76]] : null, instant); placeJess(instant); }
+    const T = at || I.door || HOUSE_DOOR; walkNPC(n, I.ox + T[0], I.oy + T[1], settle); }
+  function placeRob(instant) { if (roomKey() !== 'house') return; const w = robWhere(), A = INSIDE.robAt; if (A) { placeNPC('Rob', w === 'couch' ? A.couch : w === 'kitchen' ? A.kitchen : w === 'robroom' && A.bed ? A.bed.slice(0, 5) : null, w === 'robroom' ? A.bed : null, instant); return; } placeNPC('Rob', w === 'couch' ? [12.0, 9.15, 0, 1] : w === 'kitchen' ? [10.1, 5.4, 0, 1, .5] : w === 'robroom' ? [1.0, 9.6, 0, 1, .5] : null, w === 'robroom' ? [1.0, 9.55, 0, 1, .5, [70, 90, 76]] : null, instant); placeJess(instant); }
   // Jess studies nursing: class on weekdays, out on weekend afternoons, at her desk most evenings, in bed by midnight
   const jessWhere = () => { const p = CR.parts(S.time), h = p.h + p.mi / 60, wk = p.dow >= 1 && p.dow <= 5;
     if (h >= 23.5 || h < 7) return 'bed'; if (wk && h >= 8.5 && h < 16) return null; if (h < 8.5) return 'kitchen'; if (h >= 18 && h < 19.25) return 'kitchen';
@@ -8507,12 +8906,12 @@ window.GAME = (() => {
   function standUp() { if (!seated) return; const st = seated.st; player.sit = null; let x = st.x + st.hx * .65, y = st.y + st.hy * .65; if (blocked(x, y, .3)) { x = seated.from.x; y = seated.from.y; } player.x = x; player.y = y; seated = null; }
   function nearNPC(r = 1.8) { let best = null, bd = r; for (const n of INSIDE.npcs) { if (!n.name || n.hidden || n.sleep || (n.name === 'Rob' && robWhere() === 'robroom') || (n.name === 'Jess' && jessWhere() === 'bed')) continue; const d = Math.hypot(n.x - player.x, n.y - player.y); if (d < bd) { bd = d; best = n; } } return best; }
   function nearLift() { const I = INSIDE; for (const e of I.exits) if (e.to !== 'street' && Math.hypot(player.x - I.ox - e.x, player.y - I.oy - e.y) < e.r + .6) return e; return null; }
-  const MYBED = f => f.t === 'bed' && f.double, MYDESK = f => f.t === 'desk' && f.laptop && f.x > 8, MYWARD = f => f.t === 'wardrobe' && f.x > 7 && f.y < 2;
+  const GENH = () => INSIDE && INSIDE.robAt, MYBED = f => GENH() ? f.mine === 'bed' : f.t === 'bed' && f.double, MYDESK = f => GENH() ? f.mine === 'desk' : f.t === 'desk' && f.laptop && f.x > 8, MYWARD = f => GENH() ? f.mine === 'ward' : f.t === 'wardrobe' && f.x > 7 && f.y < 2;
   let near = null, wasRoom = null;
   function roomTick(dt) {
     const room = roomKey();
     if (wasRoom !== room) music.refresh();
-    if (wasRoom && !room) { if (BUSY[wasRoom]) music.stop(); toast(wasRoom === 'house' ? 'Out the front of the share house.' : BUSY[wasRoom] ? 'Back out on the street.' : `Back on the street outside ${towerName((S.player.job && S.player.job.co) || 'meridian')}.`, 2.5); } // walked out through the street door
+    if (wasRoom && !room) { if (BUSY[wasRoom]) music.stop(); toast(wasRoom === 'house' ? 'Out the front of home.' : BUSY[wasRoom] ? 'Back out on the street.' : `Back on the street outside ${towerName((S.player.job && S.player.job.co) || 'meridian')}.`, 2.5); } // walked out through the street door
     wasRoom = room; if (!room) return;
     if ((roomTick.r = (roomTick.r || 0) - dt) < 0) { roomTick.r = 2; crowd(); placeRob(); if (room === 'house') robStereo(); }
     near = null; const n = nearNPC(roomKey() === 'office' ? 1.1 : 1.8);
@@ -8546,7 +8945,7 @@ window.GAME = (() => {
       if (!o.length) return toast('Nothing in the fridge. The stove has the pantry basics, or order groceries on your phone.');
       return menu('Fridge', 'What is in there.', o); }
     if (f.id === 'stove') return kitchenMenu('Kitchen', S.items.meals ? 'Cooking from your groceries takes longer, but you feel better for it.' : 'The basics are in the pantry. Order groceries for proper dinners.', S.items.meals ? [{ t: 'Cook dinner', s: `45 min, fills you up, mood up, leftovers for later. ${S.items.meals} left`, fn: () => { S.items.meals--; CR.passMinutes(S, 45); need('hunger', -55); need('mood', 6); S.leftovers = 1; S.leftDay = Math.floor((S.time - 180) / 1440); toast('Not bad at all.'); closeMenu(); } }] : []);
-    if (f.id === 'sofa') { const tv = hrs => () => { closeMenu(); ffwd(hrs * 60, { label: 'Watching TV', pose: seated ? null : poseAt(12.75, 9.15, .44, 0, 1), each: m => { need('mood', 7 * m / 60); need('energy', 2 * m / 60); } }); };
+    if (f.id === 'sofa') { const tv = hrs => () => { closeMenu(); ffwd(hrs * 60, { label: 'Watching TV', pose: seated ? null : INSIDE.robAt && INSIDE.tvSeat ? poseAt(INSIDE.tvSeat[0], INSIDE.tvSeat[1], .44, INSIDE.tvSeat[2], INSIDE.tvSeat[3]) : poseAt(12.75, 9.15, .44, 0, 1), each: m => { need('mood', 7 * m / 60); need('energy', 2 * m / 60); } }); };
       const tvNews = () => { closeMenu(); stepMarket(S, S.time); const L = S.mkt.stories.filter(st => st.t <= S.time).sort((a, b) => b.t - a.t).slice(0, 4), ix = indexOf(S.mkt); CR.passMinutes(S, 30); return menu('Channel 4 News', (mktOpen() ? `The ${IXN} is at ` : `The ${IXN} last closed at `) + ix.toFixed(1) + '.', L.map(st => ({ t: st.head, s: st.body, off: true }))); };
       return menu('Lounge', 'Put your feet up.', [{ t: 'Watch TV for an hour', s: 'Mood up', fn: tv(1) }, { t: 'Watch a movie', s: 'Two and a half hours, mood up more', fn: tv(2.5) }, { t: 'Watch the news', s: 'Half an hour, the day\'s stories and the market', fn: tvNews }].concat(seated ? [{ t: 'Get up', s: '', fn: () => { closeMenu(); standUp(); } }] : [])); }
     if (f.id === 'stereo') return stereoMenu();
@@ -8556,7 +8955,7 @@ window.GAME = (() => {
 
   // Sleep for as long as you choose, half an hour to twelve hours. Every hour asleep restores 12 energy and adds 2 hunger,
   // so seven to eight hours from tired gets you to full, and you can cut a night short to be up early.
-  const study = (k, hrs) => () => { closeMenu(); if (stat(k) >= STUDY_CAP && S.mode !== 'college') return toast(`${STATN[k]} is past what books can teach. It grows on the job now.`, 3); const dk = INSIDE && INSIDE.furn.find(f => f.ck === 'desk'), sp = dk ? [dk.x, dk.y + .55] : [10.6, 1.0]; ffwd(hrs * 60, { label: `Studying ${STATN[k].toLowerCase()}`, pose: poseAt(sp[0], sp[1], .48, 0, -1, true), each: m => { gainSkill(k, m / 60 * (1 + (S.owned.lamp ? .12 : 0) + (S.owned.monitor ? .15 : 0)), true); need('energy', -4 * m / 60); } }); };
+  const study = (k, hrs) => () => { closeMenu(); if (stat(k) >= STUDY_CAP && S.mode !== 'college') return toast(`${STATN[k]} is past what books can teach. It grows on the job now.`, 3); const dk = INSIDE && INSIDE.furn.find(f => f.ck === 'desk'), sp = dk ? [dk.x, dk.y + .55] : INSIDE && INSIDE.deskAt ? INSIDE.deskAt : [10.6, 1.0]; ffwd(hrs * 60, { label: `Studying ${STATN[k].toLowerCase()}`, pose: poseAt(sp[0], sp[1], .48, sp[2] ?? 0, sp[3] ?? -1, true), each: m => { gainSkill(k, m / 60 * (1 + (S.owned.lamp ? .12 : 0) + (S.owned.monitor ? .15 : 0)), true); need('energy', -4 * m / 60); } }); };
   // the same slider for a full night or a nap: a nap is capped at four hours and never ends the week at college
   function sleepPanel(nap) {
     modalOpen = true; G.hold = true; const N = S.player.needs, P2 = $('panel'), maxH = nap ? 4 : 12; let hrs = nap ? 1 : clampv(Math.round((100 - N.energy) / 12 * 2) / 2, 1, 9);
@@ -8573,12 +8972,12 @@ window.GAME = (() => {
   // ---------------- saving ----------------
   function capture() { const I = INSIDE, room = roomKey(); const dOf = r => (DOOR_OF[r] && DOOR_OF[r]()) || (savedOut && savedOut.door) || player; S.player.location = { x: room ? dOf(room).x : player.x, y: room ? dOf(room).y : player.y, driving: player.driving, car: { x: PCAR.x, y: PCAR.y, ang: PCAR.ang }, inside: room, rx: I ? player.x - I.ox : 0, ry: I ? player.y - I.oy : 0 }; }
   function save(slot) { capture(); try { store.save(slot, S); if (slot !== 'auto') toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
-  function load(s) { S = upgrade(s); applyOutfit(); if (!S.items) S.items = { meals: 0 }; if (INSIDE) { INSIDE = null; LEAN = 84; savedOut = null; }
+  function load(s) { S = upgrade(s); LST = null; CMC.clear(); applyHome(); applyOutfit(); if (!S.items) S.items = { meals: 0 }; if (INSIDE) { INSIDE = null; LEAN = 84; savedOut = null; }
     player.driving = false; const L = S.player.location;
     if (L) { player.x = L.x; player.y = L.y; PCAR.x = L.car.x; PCAR.y = L.car.y; PCAR.ang = L.car.ang; PCAR.speed = 0; clearParkedNear(PCAR.x, PCAR.y, 7.5); player.driving = !!L.driving && !L.inside; cx = player.x; cy = player.y;
       if (L.inside) { const key = L.inside === 'home' ? 'house' : L.inside, d = DOOR_OF[key] && DOOR_OF[key](); if (d) { player.x = d.x; player.y = d.y; goIn(key === 'office' ? 'lobby' : key, d); if (key === 'office') enterInteriorSwap('office'); player.x = INSIDE.ox + L.rx; player.y = INSIDE.oy + L.ry; cx = player.x; cy = player.y; } } }
     else startAtHome(); skyForDay(); wasRoom = roomKey(); drawHud(); }
-  function startAtHome() { if (!homeDoor) return; const pk = kerbPark(homeDoor.x, homeDoor.y); Object.assign(PCAR, pk, { speed: 0 }); player.x = homeDoor.x; player.y = homeDoor.y; cx = player.x; cy = player.y; goIn('house', homeDoor, 11.0, 8.2); }
+  function startAtHome() { const hd = homeNow(); if (!hd) return; const pk = kerbPark(hd.x, hd.y); Object.assign(PCAR, pk, { speed: 0 }); player.x = hd.x; player.y = hd.y; cx = player.x; cy = player.y; const I0 = interiorFor('house'); goIn('house', hd, I0.robAt ? null : 11.0, I0.robAt ? null : 8.2); }
 
   // ---------------- music: one radio station for the test build, and songs inside venues ----------------
   const TRACKS = [
@@ -8642,7 +9041,7 @@ window.GAME = (() => {
       if (bg.length) return play(bg[Math.floor(Math.random() * bg.length)]); if (window.bedSet) return playBed(vk); el.pause(); cur = null; show(); };
     function sync(force) { const w = want(); if (w === src && !force && !(w === 'venue' && curVK() !== playingVK)) { show(); level(); return; } src = w;
       if (w !== 'venue') bedOff(); if (!w || w === 'radio-off') { el.pause(); cur = null; } else if (w === 'venue') pickVenue(); else fromQ(w, w === 'radio'); level(); }
-    function level() { if (cur && cur.bed && window.bedSet) bedSet(BEDG[curVK()] || 'jazz', (VVOL[curVK()] ?? .3) * gain * AU.vol.music / .75); let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, d = Math.hypot(player.x - I.ox - 13.62, player.y - I.oy - 11.7); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
+    function level() { if (cur && cur.bed && window.bedSet) bedSet(BEDG[curVK()] || 'jazz', (VVOL[curVK()] ?? .3) * gain * AU.vol.music / .75); let v = src === 'venue' ? (VVOL[curVK()] ?? .3) : base[src] || 0; if (src === 'stereo' && INSIDE) { const I = INSIDE, sa = I.stereoAt || [13.62, 11.7], d = Math.hypot(player.x - I.ox - sa[0], player.y - I.oy - sa[1]); v *= Math.max(.12, Math.min(1, 3.5 / (1.5 + d))); } el.volume = Math.max(0, Math.min(1, v * gain * AU.vol.music / .75)); }
     // songs live in a music folder, but if they were uploaded loose beside the page, play them from there instead
     el.addEventListener('error', () => { const s2 = el.getAttribute('src') || ''; if (s2.startsWith('music/bg/')) { const T = BG.find(q => q.src === s2); if (T) T.ok = false; if (src === 'venue') pickVenue(); return; } if (s2.startsWith('music/')) { for (const T of TRACKS) T.src = T.src.replace(/^music\//, ''); el.src = s2.slice(6); const pr = el.play(); if (pr) pr.catch(() => { }); } });
     el.addEventListener('ended', () => { if (src === 'venue') return pickVenue(); if (Q[src]) { Q[src].idx = (Q[src].idx + 1) % Q[src].order.length; fromQ(src); } });
@@ -8695,7 +9094,7 @@ window.GAME = (() => {
     drawFF(); if (FF.left <= 0) { const f = FF; FF = null; $('ff').hidden = true; if (f.o.pose && INSIDE) f.o.pose(false); G.hold = !!(modalOpen || dlgOpen || fading || phoneOpen); f.res(); } }
   const poseAt = (x, y, z, hx, hy, typing) => on => { if (on) { player.saved = { x: player.x, y: player.y, hx: player.hx, hy: player.hy }; player.x = INSIDE.ox + x; player.y = INSIDE.oy + y; player.sit = { x: player.x, y: player.y, z, hx, hy, typing }; player.hx = hx; player.hy = hy; player.moving = false; }
     else { player.sit = null; Object.assign(player, player.saved || {}); } };
-  const poseSleep = on => { if (on) { player.saved = { x: player.x, y: player.y, hx: player.hx, hy: player.hy }; player.x = INSIDE.ox + 13.54; player.y = INSIDE.oy + .86; player.sleep = { x: player.x, y: player.y, fx: 0, fy: 1, z: .5, col: [70, 84, 110] }; }
+  const poseSleep = on => { if (on) { player.saved = { x: player.x, y: player.y, hx: player.hx, hy: player.hy }; const sm = INSIDE.robAt && INSIDE.sleepMe; player.x = INSIDE.ox + (sm ? sm.x : 13.54); player.y = INSIDE.oy + (sm ? sm.y : .86); player.sleep = { x: player.x, y: player.y, fx: sm ? sm.fx : 0, fy: sm ? sm.fy : 1, z: .5, col: [70, 84, 110] }; }
     else { player.sleep = null; Object.assign(player, player.saved || {}); } };
 
   // ---------------- people you know: plans to meet up ----------------
@@ -8784,6 +9183,7 @@ window.GAME = (() => {
   // per macro story: days before it can run again, days before it can run the other way, and the months it fits
   const SMETA = [{ cool: 5, rev: 14 }, { cool: 42, rev: 42 }, { cool: 45, rev: 45 }, { cool: 180, rev: 365 }, { cool: 28, rev: 28 }, { cool: 3, rev: 5 }, { cool: 12, rev: 30 }, { cool: 30, rev: 30, when: mo => mo >= 6 && mo <= 8 }, { cool: 300, rev: 300, when: (mo, d) => mo === 11 && d >= 20 || mo === 12 && d <= 12 },
     { cool: 28, rev: 28 }, { cool: 300, rev: 300, when: mo => mo === 5 || mo === 6 }, { cool: 180, rev: 365 }, { cool: 90, rev: 180 }, { cool: 45, rev: 60 }];
+  SECTOR.push(...PNEWS); SMETA.push(...PMETA); // property news joins the paper's macro stories
   const CITY = ['A new bike lane opens downtown', 'The Arena announces a sold-out concert season', 'Tourist numbers at a five-year high', 'Commuters face delays as roadworks begin on the avenue', 'Harbor Grand Hotel reopens its rooftop bar', 'College enrollments rise again', 'Fan zone opens ahead of race weekend', 'Midtown Plaza hosts a weekend food festival'];
 
   // ---------- The Harbor Ledger: the city's newspaper site, owned by Marlowe Media ----------
@@ -9075,7 +9475,7 @@ window.GAME = (() => {
   // Owned from the start. The clock stops while it is open. P opens it, Esc goes back.
   let phoneOpen = false, phoneView = ['home'], phoneData = {};
   const APPS = [['contacts', 'Contacts', '#5f8fd6', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6z'], ['messages', 'Messages', '#5fb37a', 'M4 5h16v11H8l-4 4z'], ['bank', 'Bank', '#d6a347', 'M3 9l9-5 9 5v2H3zm2 3h2v6H5zm4 0h2v6H9zm4 0h2v6h-2zm4 0h2v6h-2zM3 19h18v2H3z'], ['maps', 'Maps', '#d66b5f', 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z'],
-    ['calendar', 'Calendar', '#c46fb0', 'M5 5h14v15H5zm0 4h14M8 3v4m8-4v4'], ['jobs', 'Jobs', '#b98a3e', 'M4 8h16v11H4zm5 0V5h6v3M4 13h16'], ['music', 'Groova', '#e0874a', 'M9 18a3 3 0 1 1-2-2.8V5l12-2v11a3 3 0 1 1-2-2.8V6.3L9 7.6z'], ['notes', 'Journal', '#8a96a3', 'M6 3h12v18H6zm3 4h6m-6 4h6m-6 4h4'], ['shop', 'Shop', '#c7584f', 'M5 8h14l-1.5 12h-11zm3 0a4 4 0 0 1 8 0'], ['news', 'News', '#5a6f86', 'M4 5h13v14H6a2 2 0 0 1-2-2zm13 4h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4'], ['trade', 'Trading', '#3f9a8a', 'M4 18l5-6 4 3 7-9M15 6h5v5'], ['taxi', 'Taxi', '#c9a23a', 'M5 11l2-5h10l2 5M4 11h16v6H4zm2 6v2m12-2v2M7 14h1m8 0h1M10 4h4']];
+    ['calendar', 'Calendar', '#c46fb0', 'M5 5h14v15H5zm0 4h14M8 3v4m8-4v4'], ['jobs', 'Jobs', '#b98a3e', 'M4 8h16v11H4zm5 0V5h6v3M4 13h16'], ['music', 'Groova', '#e0874a', 'M9 18a3 3 0 1 1-2-2.8V5l12-2v11a3 3 0 1 1-2-2.8V6.3L9 7.6z'], ['notes', 'Journal', '#8a96a3', 'M6 3h12v18H6zm3 4h6m-6 4h6m-6 4h4'], ['shop', 'Shop', '#c7584f', 'M5 8h14l-1.5 12h-11zm3 0a4 4 0 0 1 8 0'], ['news', 'News', '#5a6f86', 'M4 5h13v14H6a2 2 0 0 1-2-2zm13 4h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4'], ['trade', 'Trading', '#3f9a8a', 'M4 18l5-6 4 3 7-9M15 6h5v5'], ['taxi', 'Taxi', '#c9a23a', 'M5 11l2-5h10l2 5M4 11h16v6H4zm2 6v2m12-2v2M7 14h1m8 0h1M10 4h4'], ['homes', 'Keyhole', '#2f8f6f', 'M3 11l9-7 9 7v9h-6v-6H9v6H3z'], ['credit', 'Credit', '#6c5fc7', 'M4 17a8 8 0 0 1 16 0M12 17l4.5-5.5']];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const relWord = r => r <= -40 ? 'Dislikes you' : r <= -10 ? 'Cool toward you' : r < 15 ? 'Acquaintance' : r < 40 ? 'Friendly' : r < 70 ? 'Good terms' : 'Close';
   const contactList = () => [{ cid: 'rob', name: 'Rob', job: 'Housemate', rel: S.rels.rob.score, rob: true }, ...Object.values(S.contacts)].map(c => c.rob ? c : Object.assign({}, c));
@@ -9170,7 +9570,7 @@ window.GAME = (() => {
     const v = pool.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)).slice(0, 4)[Math.floor(Math.random() * 4)] || pool[0]; if (!v) return;
     const t = day0 * 1440 + (wkend ? 660 : 1110); c.last = S.time; S.plans.push({ cid: c.cid, door: doorKey(v), place: v.name, t, done: false, soft: true });
     S.msgs.unshift({ cid: c.cid, me: false, t: S.time, text: wkend ? `Hey! Free tomorrow morning? Coffee at ${v.name}, 11?` : S.mode === 'college' ? `Drinks tomorrow after class? ${v.name}, 6:30. You in?` : `Drinks after work tomorrow? ${v.name}, 6:30. You in?` }); phoneBadge(); toast(`New message from ${c.name.split(' ')[0]}.`, 3); }
-  function robDropsBy() { const d = Math.floor(S.time / 1440), h = gHour(); if (S.robChat === d || h < 17 || h > 22 || roomKey() !== 'house' || !['couch', 'kitchen'].includes(robWhere())) return; S.robChat = d;
+  function robDropsBy() { const d = Math.floor(S.time / 1440), h = gHour(); if (!robHome() || S.robChat === d || h < 17 || h > 22 || roomKey() !== 'house' || !['couch', 'kitchen'].includes(robWhere())) return; S.robChat = d;
     if (Math.random() < .35) setTimeout(() => { if (!modalOpen && !dlgOpen && !FF && roomKey() === 'house') talkRob(); }, 2500); }
   function phoneBadge() { const n = S ? unread() : 0; $('phoneBtn').innerHTML = `Phone <small style="color:var(--muted)">P</small>${n ? `<em>${n}</em>` : ''}`; }
   // tapping outside the phone, or the bar at the bottom, puts it away
@@ -9300,6 +9700,8 @@ window.GAME = (() => {
     else if (app === 'orders') { title = 'Deliveries'; const L = S.orders.filter(o => !o.got);
       html = L.map(o => `<div class="phrow" style="cursor:default"><b>${o.arrived ? 'At your front door' : 'Arrives ' + dayWord(o.at) + (o.at - S.time < 1440 * 3 ? ', ' + CR.fmtTime(o.at) : '')}</b><span>${o.items.map(([k, q]) => { const it = CATALOG.find(c => c.k === k); return (q > 1 ? q + ' × ' : '') + (it ? it.n : k); }).join(', ')}</span></div>`).join('') || '<p class="phnote">Nothing on the way.</p>'; }
     else if (app === 'news') { const nv = newsView(arg); title = nv.title; html = nv.html; }
+    else if (app === 'homes') { const V = homesView(arg, bodyOf); if (!V) return null; title = V.title; html = V.html; }
+    else if (app === 'credit') { const V = creditView(); title = V.title; html = V.html; }
     else if (app === 'trade' && !arg) { title = 'Trading'; const M = S.mkt, A = S.acct, [L, Sh] = posVals(), ug = Object.entries(S.port).reduce((a, [k, h]) => a + unreal(k, h), 0), ixc = ixChg(), d = Math.floor(S.time / 1440);
       const row = c => { if (!c) return ''; const [sym, n] = c, ch = chg(sym), h = S.port[sym]; return `<button class="phrow" data-go="trade:${sym}"><b>${logoKey(sym) ? `<img class="tico" src="logos/${sym}_i.webp" alt="">` : ''}${sym} <span style="float:right">${money(Math.round(M.px[sym]))} <span style="color:${pctCol(ch)}">${pct(ch)}</span></span></b><span>${esc(n)}${h ? ` · ${h.q > 0 ? 'you hold ' + h.q : 'short ' + -h.q}` : ''}${c[5] ? ` · yield ${c[5]}%` : ''}</span></button>`; };
       html = `<div class="phbal"><span>Market</span><b>${mktOpen() ? 'Open until 4 pm' : 'Closed, opens ' + dayWord(nextOpen()) + ' 9:30 am'}</b><span>${IXN}</span><b>${indexOf(M).toFixed(1)} <span style="color:${pctCol(ixc)}">${pct(ixc)}</span></b><span>Bank</span><b>${money(S.player.bank)}</b><span>Shares held</span><b>${money(Math.round(L))}</b>${Sh ? `<span>Short positions</span><b>${money(Math.round(Sh))}</b>` : ''}${A.loan ? `<span>Margin loan</span><b>${money(A.loan)}</b>` : ''}<span>Account value</span><b>${money(Math.round(equity()))}</b><span>Unrealized gain</span><b style="color:${pctCol(ug)}">${money(Math.round(ug))}</b></div>`
@@ -9383,7 +9785,8 @@ window.GAME = (() => {
     for (const b of $('phone').querySelectorAll('[data-act]')) b.onclick = () => phoneAct(b.dataset.act); bindForms($('phone')); }
   const ofIn = (k, ph) => `<input class="phin" data-of="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(OF[k])}">`;
   const dayWord = t => { const d = Math.floor(t / 1440) - Math.floor(S.time / 1440); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : CR.fmtDate(t); };
-  function phoneAct(a) { const [k, arg] = a.split(':');
+  const RE_ACTS = new Set(['retab', 'rebeds', 'remax', 'redist', 'resort', 'remore', 'reph', 'reapp', 'resign', 'remove', 'repin']);
+  function phoneAct(a) { const [k, arg] = a.split(':'); if (RE_ACTS.has(k)) return reAct(k, arg);
     if (k === 'back') return back();
     if (k === 'study') { const [sk2, h2] = arg.split('.'); closeLaptop(); closePhone(); return study(sk2, +h2)(); }
     if (k === 'add') { const it = CATALOG.find(c => c.k === arg); if (it && !(it.once && (S.cart[arg] || S.owned[arg]))) S.cart[arg] = (S.cart[arg] || 0) + 1; return refreshApps(); }
@@ -9966,10 +10369,11 @@ window.GAME = (() => {
     toast('', 0); await say('The chancellor', 'none', 'Ladies and gentlemen, the graduating class. Congratulations.', [{ text: 'Throw your cap in the air' }]);
     player.sit = null; S.player.degree = deg; S.player.gpa = g; CR.note(S, `Graduated: ${deg}${honors}${g != null ? `, GPA ${g.toFixed(2)}` : ''}.`);
     const off = (S.apps || []).find(a => a.status === 'accepted');
-    await say('Rob', VOICES.rob, off ? `We did it! And you have a job lined up at ${coById(off.co).name}. Show off. July, share house, you and me. It is happening.` : 'We did it! No idea what comes next, but the share house is ours from July. We will figure it out.', [{ text: 'Share house, July. Let’s go.' }]);
-    G.hold = false; moveToShareHouse(); }
-  async function moveToShareHouse() { await fadeTo('Seven weeks later', 'July. Moving day.', () => {
+    await say('Rob', VOICES.rob, off ? `We did it! And you have a job lined up at ${coById(off.co).name}. Show off. Now we need somewhere to live from July. I have saved a few share houses on Keyhole. You pick, I am easy.` : 'We did it! No idea what comes next, but we need somewhere to live from July. I have saved a few share houses on Keyhole. You pick, I am easy.', [{ text: 'Show me' }]);
+    G.hold = false; const pick = await gradHouses(); moveToShareHouse(pick); }
+  async function moveToShareHouse(pick) { await fadeTo('Seven weeks later', 'July. Moving day.', () => {
       S.mode = 'main'; const C = S.col; C.gradDay = false; CR.passMinutes(S, Math.max(0, MOVEIN - S.time), { asleep: false, drift: false }); dailyThings(MOVEIN - 1440, S.time);
+      { const R = reEnsure(), p = pick || (HOME && propById(HOME.id)); if (p) { R.home = p.id; R.lease = leaseFor(p, Math.floor(MOVEIN / 1440), true); R.rob = true; S.player.home = p.lot; LST = null; CR.note(S, `Signed a 12-month lease at ${p.addr} with Rob.`); } applyHome(); }
       const N = S.player.needs; Object.assign(N, { energy: 82, mood: 68, hunger: 30 }); if (INSIDE) leaveInterior(); startAtHome(); skyForDay(); drawHud(); }, 1800);
     save('auto'); intro(); }
   // ---------- Rob shows you the basics, as they come up ----------
@@ -10071,7 +10475,7 @@ window.GAME = (() => {
   function collectParcels() { const L = S.orders.filter(o => o.arrived && !o.got); if (!L.length) return; for (const o of L) { giveItems(o.items); o.got = true; } toast(`You bring in ${L.length === 1 ? 'a parcel' : L.length + ' parcels'} from the front step.`, 3); parcelProp(); }
   function checkOrders() { let any = false; for (const o of S.orders) if (!o.arrived && o.at <= S.time) { o.arrived = true; any = true; }
     if (any) { if (roomKey() === 'house') { toast('The doorbell. Your delivery is here.', 3); collectParcels(); } else { toast('Your delivery has been left at your front door.', 3.5); parcelProp(); } } }
-  let parcelP = null; function parcelProp() { if (!homeDoor) return; if (!parcelP) { parcelP = { t: 'parcel', x: homeDoor.x - homeDoor.nx * .2 + homeDoor.ny * 1.2, y: homeDoor.y - homeDoor.ny * .2 - homeDoor.nx * 1.2, show: false }; props.push(parcelP); }
+  let parcelP = null; function parcelProp() { const homeDoor = homeNow(); if (!homeDoor) return; if (!parcelP) { parcelP = { t: 'parcel', x: homeDoor.x - homeDoor.nx * .2 + homeDoor.ny * 1.2, y: homeDoor.y - homeDoor.ny * .2 - homeDoor.nx * 1.2, show: false }; props.push(parcelP); }
     parcelP.show = !!(S && S.orders.some(o => o.arrived && !o.got)); }
   // the stores you walk into
   const STORE = { conv: { name: '24 Hour Market', sub: 'Open all hours', open: () => true, mark: 1.25 }, super: { name: 'Market', sub: 'Supermarket, 7 am to 10 pm', open: h => h >= 7 && h < 22, mark: .9 }, gym: { name: 'Gym', sub: 'Open 5 am to 11 pm', open: h => h >= 5 && h < 23 } };
@@ -10129,7 +10533,7 @@ window.GAME = (() => {
   const homeNow = () => !S ? null : S.mode === 'college' ? dormDoor : (S.player.home && DOORAT.get(S.player.home)) || homeDoor;
   const workNow = () => S && S.mode !== 'college' && S.player.job && S.player.job.co ? empDoor() : null;
   window.mapRole = d => d === homeNow() ? 'home' : d === workNow() ? 'work' : null;
-  window.mapPins = () => [[homeNow(), 'HOME'], [workNow(), 'WORK']].filter(([d]) => d).map(([d, t]) => ({ t, x: d.x, y: d.y }));
+  window.mapPins = () => { const out = [[homeNow(), 'HOME'], [workNow(), 'WORK']].filter(([d]) => d).map(([d, t]) => ({ t, x: d.x, y: d.y })); const pp = S && S.re && S.re.pin && propById(S.re.pin); if (pp) out.push({ t: pp.beds ? pp.beds + ' BD ' + pp.street.toUpperCase() : 'STUDIO ' + pp.street.toUpperCase(), x: pp.x, y: pp.y }); return out; };
   // which inside a door leads to, whether it is open, and how busy it is at this hour
   const intKey = d => d.k === 'venue' ? ({ cafe: 'cafe', bar: 'bar', lounge: 'lounge', restaurant: 'rest', takeout: 'slice', club: 'club' })[d.vk] : d.k === 'store' ? ({ gym: 'gym', super: 'market', conv: 'conv' })[d.sk] : d.k === 'dealer' ? 'dealer' : d.k === 'place' ? (d.to === 'hall' ? hallKey() : d.to) : null;
   const placeOpen = d => { const h = gHour(), vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23);
@@ -10227,7 +10631,7 @@ window.GAME = (() => {
   function openLaptop() { if (FF || fading) return; laptopOpen = true; G.hold = true; $('laptop').hidden = false; if (needEnrol()) openWin('enrol'); else if (!wins.length) openWin('home'); else drawLaptop(); }
   function closeLaptop() { if (!laptopOpen) return; laptopOpen = false; $('laptop').hidden = true; G.hold = !!(modalOpen || dlgOpen || fading || FF || phoneOpen); phoneBadge(); }
   function openWin(app) { if (app === 'home') { drawLaptop(); return; } const ex = wins.find(w => w.stack[0] === app); if (ex) { ex.z = ++winZ; drawLaptop(); return; }
-    const scr = $('lapscr').getBoundingClientRect(), n = wins.length, big = app === 'news', w = Math.min(big ? 820 : 420, scr.width - 40), h = Math.min(big ? 560 : 460, scr.height - 70);
+    const scr = $('lapscr').getBoundingClientRect(), n = wins.length, big = app === 'news' || app === 'homes', w = Math.min(big ? 820 : 420, scr.width - 40), h = Math.min(big ? 560 : 460, scr.height - 70);
     wins.push({ id: ++winSeq, stack: [app], x: Math.min(big ? 110 : 150 + n * 28, Math.max(10, scr.width - w - 10)), y: Math.min(20 + n * 26, Math.max(10, scr.height - h - 50)), w, h, z: ++winZ }); drawLaptop(); }
   function drawLaptop() { if (!laptopOpen) return; const p = CR.parts(S.time), D = $('lapdesk');
     const EC = S.player.job.co && coById(S.player.job.co), pu = EC ? (S.mail || []).filter(m => m.emp === EC.id && !m.read).length : 0;
@@ -10314,7 +10718,7 @@ window.GAME = (() => {
   function parkSpot() { const x = PCAR.x, y = PCAR.y;
     for (const b of BAYS) if (Math.hypot(b.x - x, b.y - y) < 2.6 && !b.car) return { ok: true, bay: b, what: b.metered ? 'a metered bay' : 'a free bay' };
     if (C.PARKING && C.PARKING.some(([px, py]) => Math.hypot(px - x, py - y) < 30)) return { ok: true, what: 'a car park' };
-    if (homeDoor && Math.hypot(homeDoor.x - x, homeDoor.y - y) < 22) return { ok: true, what: 'outside home' };
+    { const hd = homeNow(); if (hd && Math.hypot(hd.x - x, hd.y - y) < 22) return { ok: true, what: 'outside home' }; }
     const [d, e] = kerbDist(x, y); if (!e) return { ok: false, fine: 12000, why: 'parking off the road' };
     if (d > -.2) return { ok: false, fine: 12000, why: 'parking on the footpath' };
     const [s0, s1] = trims(e); let sAt = 0, bd = 1e9; for (let s2 = 0; s2 <= e.len; s2 += 2) { const q = pointAlong(e, s2), dd = Math.hypot(q[0] - x, q[1] - y); if (dd < bd) { bd = dd; sAt = s2; } }
@@ -10379,7 +10783,7 @@ window.GAME = (() => {
   function closeTest() { const V = $('testview'); V.hidden = true; V.innerHTML = ''; window.SKIP_RENDER = false; }
   // tests sit beside the page on GitHub; on claude.ai they open as their own artifacts
   function startGame(saved, quick) { titleOpen = false; document.body.classList.remove('titling'); $('title').hidden = true; startSound();
-    if (saved) { load(saved); toast('Welcome back.'); } else { S = upgrade(fresh(!quick)); charCreate(() => { applyOutfit(); if (quick) { startAtHome(); skyForDay(); drawHud(); intro(); return; } startCollege(); startAtDorm(); skyForDay(); drawHud(); collegeIntro(); }); } phoneBadge(); }
+    if (saved) { load(saved); toast('Welcome back.'); } else { S = upgrade(fresh(!quick)); LST = null; CMC.clear(); applyHome(); charCreate(() => { applyOutfit(); if (quick) { startAtHome(); skyForDay(); drawHud(); intro(); return; } startCollege(); startAtDorm(); skyForDay(); drawHud(); collegeIntro(); }); } phoneBadge(); }
 
   // ---------------- using things ----------------
   let doorNow = null, pedNow = null, cartNow = null, benchNow = null, paperNow = null;
@@ -10475,10 +10879,11 @@ window.GAME = (() => {
     const N = S.player.needs; if (!paused && N.energy < 8 && !tick.warned) { tick.warned = true; toast('You are exhausted. Find your bed or a coffee.', 5); } if (N.energy > 20) tick.warned = false;
   }
   function intro() { const t0 = performance.now(); const go = () => { if (!window.PORTRAITS_READY && performance.now() - t0 < 8000) return setTimeout(go, 100); introSay(); }; setTimeout(go, 600); }
-  function introSay() { setTimeout(() => say('Rob', VOICES.rob, S.player.job.co ? `Welcome home, roomie! Your room is the big one at the back, past the kitchen. Big first day at ${empName()} tomorrow, huh?` : 'Welcome home, roomie! Your room is the big one at the back, past the kitchen. No job yet? Me neither. The Jobs app on your phone, that is where it starts.', [S.player.job.co ? { text: 'Nine o clock sharp. Wish me luck.', effects: { rel: { rob: 3 } }, reply: 'You will smash it. Get an early night tonight, I will keep the music down. Probably.' } : { text: 'Job hunting starts tomorrow.', effects: { rel: { rob: 3 } }, reply: 'That is the spirit. I will start the day after.' }], robLook(), 'happy'), 0); }
+  function introSay() { const hp = S.re && S.re.home && propById(S.re.home), roomL = !hp || hp.share ? 'Your room is the big one at the back, past the kitchen.' : 'Your room is the one with the double bed. I already put my stuff in the other one.'; if (!robHome()) return; setTimeout(() => say('Rob', VOICES.rob, S.player.job.co ? `Welcome home, roomie! ${roomL} Big first day at ${empName()} tomorrow, huh?` : `Welcome home, roomie! ${roomL} No job yet? Me neither. The Jobs app on your phone, that is where it starts.`, [S.player.job.co ? { text: 'Nine o clock sharp. Wish me luck.', effects: { rel: { rob: 3 } }, reply: 'You will smash it. Get an early night tonight, I will keep the music down. Probably.' } : { text: 'Job hunting starts tomorrow.', effects: { rel: { rob: 3 } }, reply: 'That is the spirit. I will start the day after.' }], robLook(), 'happy'), 0); }
 
   // ---------------- start ----------------
   const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, colBed, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
+  G.RE = { reg, listings, valueOf, rentFull, snap, propById, commute, reEnsure, applyHome, leaseFor, sharers, gradPicks, planSVG, reDay, ixAt, reTick, gradHouses, gradMove: async () => moveToShareHouse(await gradHouses()), pass: m => { const t0 = S.time; CR.passMinutes(S, m); dailyThings(t0, S.time); }, get RF() { return RF; } };
   setTimeout(showTitle, 0);
   return G;
 })();
