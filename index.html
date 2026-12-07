@@ -108,6 +108,12 @@ kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid rgba(
 .crf{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:5px;background:rgba(255,255,255,.05);border-left:3px solid #6b7078;border-radius:6px}.crf.good{border-left-color:#4f9e5a}.crf.bad{border-left-color:#c4523a}.crf b{font-size:13px;display:block}.crf span{font-size:12px;color:#a8afb8}.crf em{font-style:normal;font-size:10px;color:#9aa1aa;white-space:nowrap}
 .crsp{width:100%;height:70px;background:rgba(255,255,255,.04);border-radius:6px}
 .gigf{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.gigf button{border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer}.gigf button.on{background:#2f8f6f;border-color:#2f8f6f;color:#fff}.gigf i{font-style:normal;opacity:.6}.phbtn.ghost{background:transparent;border:1px solid rgba(255,255,255,.25)}.recard.picked{outline:3px solid #2f8f6f}
+.bkch{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.bkch span{font-size:11px;opacity:.6;width:64px}.bkch button{border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer}.bkch button.on{background:#2f8f6f;border-color:#2f8f6f;color:#fff}.bknw b.neg{color:#e58c7a}
+.rechips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.sr{background:#f4f2ee;color:#22252a;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5);max-height:90vh;overflow:auto}.sr.prestige{background:#141518;color:#ece9e2}.srh{padding:14px 16px;border-bottom:3px solid #c9a23a}.srh b{font-size:20px;display:block}.srh span{font-size:12px;opacity:.7}
+.srgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px 16px}.srcar{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:9px;background:rgba(127,127,127,.1);border:2px solid transparent}.srcar.on{border-color:#c9a23a}.srcar svg{width:100%;height:56px}.srcar b{font-size:13px}.srcar span{font-size:11px;opacity:.65}.srcar em{font-style:normal;font-weight:800;font-size:15px}
+.srdeal{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:4px 16px 12px}.srdeal h4{margin:6px 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#c9a23a}.sr .rerow{border-bottom-color:rgba(127,127,127,.18)}.sr .rerow span{color:inherit;opacity:.7}.srch{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.srch button{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}.srch button.on{background:#c9a23a;border-color:#c9a23a;color:#1b1b1b}.sr .ttbtns button{background:#c9a23a;color:#1b1b1b}.sr .ttbtns button[data-x]{background:#5a626c;color:#fff}
+@media (max-width:640px){.srdeal{grid-template-columns:1fr}}
 .panel.tt{background:transparent;border:0;padding:0;width:min(780px,100%);gap:0}
 .ttbus{background:#f6f4ee;color:#1d2228;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
 .ttbar{display:flex;align-items:center;gap:14px;background:#2c689e;color:#fff;padding:12px 16px}.ttbar b{font-size:20px;display:block}.ttbar small{font-size:13px;opacity:.9}
@@ -1889,7 +1895,7 @@ if (!window.GAME_BUILD) { const ng = buildings.find(b => b.crown === 'NORTHGATE'
   const homes = buildings.filter(b => b.house && b.kind === 'house' && b.lot).sort((a, b) => Math.hypot(a.F.ox - 2000, a.F.oy - 560) - Math.hypot(b.F.ox - 2000, b.F.oy - 560));
   if (homes[0]) { doorFor(homes[0].lot, { to: 'house', name: 'Share house, 41 Ashby Street', sign: '41' }); homes[0].isHome = true; } }
 {   for (const v of C.VENUES || []) { const id = lotAt(v.x, v.y); if (id && !DOORAT.has(id)) doorFor(id, { name: VENUE_NAME(v.use), venue: v.use }); }
-  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y); if (id && !DOORAT.has(id)) doorFor(id, { name: d.name, dealer: d.tier }); }
+  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y) || (C.lots.find(l => (LOTB.get(l.id) || []).some(b => b.name === d.name)) || {}).id; if (id && !DOORAT.has(id)) doorFor(id, { name: d.name, dealer: d.tier }); }
   gridSolids(); }
 // ================= simulation =================
 let simT = 0;               // real seconds since start, drives lights
@@ -1907,6 +1913,8 @@ const CARTYPES = {
   bus: { L: 12, W: 2.55, hb: 1.1, hc: 3.1, cab: [.0, 1] },
   police: { L: 4.9, W: 1.88, hb: .8, hc: 1.46, cab: [.3, .78] },
   limo: { L: 7.6, W: 1.96, hb: .8, hc: 1.42, cab: [.2, .84] },
+  sport: { L: 4.45, W: 1.95, hb: .6, hc: 1.16, cab: [.36, .7] },
+  pickup: { L: 5.4, W: 2.0, hb: 1.0, hc: 1.86, cab: [.4, .78] },
 };
 const CARCOL = [[38, 40, 44], [28, 29, 31], [150, 152, 154], [104, 108, 112], [196, 196, 192], [44, 52, 70], [86, 30, 32], [60, 64, 58], [120, 112, 100], [214, 212, 206], [40, 52, 72]];
 const LIMIT = { local: 40, mid: 50, ind: 50, art: 60, major: 60 }; // km/h
@@ -7675,7 +7683,7 @@ window.GAME = (() => {
   for (const v of C.VENUES || []) { const vk = VKIND[v.use], id = lotAt(v.x, v.y); if (!id || DOORAT.get(id) && DOORAT.get(id).k) continue; const h = hash(Math.round(v.x) + ',' + Math.round(v.y));
     if (vk) { const nm = NAMEP[vk][h % NAMEP[vk].length]; doorFor(id, { k: 'venue', vk, use: v.use, name: nm, sub: SUBS[vk], sign: '' }); const b = LOTB.get(id)[0]; for (const s in b.shop) if (!b.shop[s].lobby) b.shop[s].name = nm.toUpperCase(); }
     else doorFor(id, { k: 'shop', name: VENUE_NAME(v.use), sub: 'Opens in a later build' }); }
-  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y); if (id) doorFor(id, { k: 'dealer', name: d.name, sub: d.tier === 'budget' ? 'Used cars, pickups and vans' : 'Prestige and supercars' }); }
+  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y) || (C.lots.find(l => (LOTB.get(l.id) || []).some(b => b.name === d.name)) || {}).id; if (id) doorFor(id, { k: 'dealer', name: d.name, sub: d.tier === 'budget' ? 'Used cars, pickups and vans' : 'Prestige and supercars' }); }
   gridSolids();
   const doorNear = (x, y, r = 1.8) => { let best = null, bd = r; for (const d of DOORS) { const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = d; } } return best; };
 
@@ -7975,7 +7983,7 @@ window.GAME = (() => {
   function runClock(dt) { carry += dt / SEC_PER_MIN; const m = Math.floor(carry); if (m < 1) return; carry -= m; const before = S.time; CR.passMinutes(S, m); dailyThings(before, S.time); }
   // things that happen when a day turns over: rent on Sunday night, the day's weather
   function dailyThings(t0, t1) { const d0 = Math.floor(t0 / 1440), d1 = Math.floor(t1 / 1440);
-    for (let d = d0 + 1; d <= d1; d++) { const p = CR.parts(d * 1440); hrDay(d); reDayTurn(d); if (S.mode !== 'main') continue; if (p.d === 1) { const bills = [['Power, your half', 4800], ['Internet, your half', 3500], ['Phone plan', 4500], ['Car insurance', 11800]]; for (const [w, c] of bills) { S.player.bank -= c; txn(w, -c); } CR.note(S, 'Monthly bills paid: ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.'); toast('Monthly bills: power, internet, phone and car insurance, ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.', 4); }
+    for (let d = d0 + 1; d <= d1; d++) { const p = CR.parts(d * 1440); hrDay(d); reDayTurn(d); if (S.mode !== 'main') continue; if (p.d === 1) { const hp = S.re && S.re.home && propById(S.re.home), n = S.re && S.re.lease ? (S.re.lease.own ? (S.re.rob ? 2 : 1) : S.re.lease.n || 1) : 2, sh = n === 1 ? '' : n === 2 ? ', your half' : ', your third', pw = hp ? Math.round((4000 + hp.area * 45) / 100) * 100 : 9600, bills = [['Power' + sh, Math.round(pw / n)], ['Internet' + sh, Math.round(7000 / n)], ['Phone plan', 4500], ['Car insurance', Math.max(9000, Math.round(carValue(myCar()) * .045 / 12 / 100) * 100)]]; for (const [w, c] of bills) { S.player.bank -= c; txn(w, -c); } CR.note(S, 'Monthly bills paid: ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.'); toast('Monthly bills: power, internet, phone and car insurance, ' + money(bills.reduce((a, b) => a + b[1], 0)) + '.', 4); }
       if (p.dow === 1 && (S.km || 0) > .5) { const f = Math.round(S.km * 9); S.km = 0; S.player.bank -= f; txn('Gas for the week', -f); }
     }
     if (d1 > d0) skyForDay(); reTick(); }
@@ -7985,7 +7993,7 @@ window.GAME = (() => {
   function skyForDay() { const p = CR.parts(S.time), s = SEASON(p.mo); if (season !== s) setSeason(s); { const ev = eventFor(p); if (event !== ev) setEvent(ev); }
     const r = (hash('wx' + Math.floor(S.time / 1440)) % 100) / 100, wx = s === 'winter' ? (r < .55 ? 'clear' : r < .8 ? 'snow' : r < .92 ? 'rain' : 'fog') : s === 'summer' ? (r < .82 ? 'clear' : r < .95 ? 'rain' : 'fog') : (r < .66 ? 'clear' : r < .88 ? 'rain' : 'fog');
     if (weather !== wx) { weather = wx; seedWeather(); for (const q of PEDS) q.umbC = undefined; } }
-  const spend = (c, what) => { if (what) txn(what, -c); if (S.player.cash >= c) { S.player.cash -= c; return true; } if (S.player.cash + S.player.bank >= c) { S.player.bank -= c - S.player.cash; S.player.cash = 0; return true; } if (what) S.tx.shift(); return false; };
+  const spend = (c, what, nc) => { if (!nc && S.fin && S.fin.card && cardSpend(c, what)) return true; if (what) txn(what, -c); if (S.player.cash >= c) { S.player.cash -= c; return true; } if (S.player.cash + S.player.bank >= c) { S.player.bank -= c - S.player.cash; S.player.cash = 0; return true; } if (what) S.tx.shift(); return false; };
   const need = (kq, v) => { const N = S.player.needs; N[kq] = clampv(N[kq] + v, 0, 100); };
   const gHour = () => { const p = CR.parts(S.time); return p.h + p.mi / 60; };
   const isWeekday = () => { const d = CR.parts(S.time).dow; return d >= 1 && d <= 5; };
@@ -8368,7 +8376,7 @@ window.GAME = (() => {
       takeout: [{ t: 'Something quick', s: '$12, fills a hole', fn: buy(1200, 15, [{ need: { hunger: -40 } }], 'Greasy and perfect.') }, { t: 'Meals to take home', s: '$45, four meals in the fridge', fn: () => { if (!spend(4500)) return toast('You cannot afford that.'); S.items.meals = (S.items.meals || 0) + 4; toast('Four meals for the fridge.'); drawMenuAgain(); } }],
       club: [{ t: 'Pay entry and dance', s: '$25, two hours, big mood, tiring', fn: buy(2500, 120, [{ need: { mood: 16 } }, { need: { energy: -18 } }], 'Your ears are ringing.') }, { t: 'Talk to someone', s: 'Shout over the music', fn: () => stranger(sp) }] }[vk];
     menu(sp.name, sp.sub, O); music.venue(vk); }
-  const dealer = sp => menu(sp.name, sp.sub, [{ t: 'Browse the showroom', s: 'Buying cars comes in a later build', off: true }]);
+  const dealer = sp => { CF.i = 0; showroom(sp); };
 
   // ---------------- the metro and the buses ----------------
   // Fares are flat: $2.90 a metro trip, changes included, and $2.50 a bus ride. A trip takes the walk down, the wait for the next
@@ -8533,8 +8541,8 @@ window.GAME = (() => {
   const propById = id => reg().byId.get(id);
   // ---------- the market: a city index, a mood for each district, and a rent index that follows values a year behind ----------
   const RE_E0 = Math.floor(CR.fromParts(2010, 1, 1, 0, 0) / 1440);
-  function reEnsure() { if (!S) return null; if (S.re && S.re.v === 1) return S.re;
-    const d = dayNow(), ph = (hash((S.player.name || 'x') + 'ph') % 628) / 100, R = S.re = { v: 1, ix: 1, rix: 1, dix: {}, sh: [], ph, hist: [], lease: null, home: null, apps: [], rob: true, last: d, pin: null, cr: null };
+  function reEnsure() { if (!S) return null; if (S.re && S.re.v === 1) { const R0 = S.re; R0.own = R0.own || []; R0.offers = R0.offers || []; R0.selling = R0.selling || {}; R0.sold = R0.sold || {}; return R0; }
+    const d = dayNow(), ph = (hash((S.player.name || 'x') + 'ph') % 628) / 100, R = S.re = { v: 1, own: [], offers: [], selling: {}, sold: {}, ix: 1, rix: 1, dix: {}, sh: [], ph, hist: [], lease: null, home: null, apps: [], rob: true, last: d, pin: null, cr: null };
     // fifteen years of history, run through the same model without the news, then scaled so today is 1
     const r = rngFor(hash('rehist' + ph)); let ix = 1; const H = []; for (let m = -180; m <= 0; m++) { const dd = d + Math.round(m * 30.44), yr = dd / 365; ix *= Math.exp((.03 + .04 * Math.sin(TAU * yr / 8.5 + ph)) / 12 + gauss(r) * .006); H.push([dd, ix]); }
     const k = H[H.length - 1][1]; R.hist = H.map(([dd, v]) => [dd, +(v / k).toFixed(4)]); R.rix = R.hist[Math.max(0, R.hist.length - 13)][1] * .5 + .5;
@@ -8592,7 +8600,8 @@ window.GAME = (() => {
     return T.W = W; }
   let LST = null;
   function listings() { const d = dayNow(); if (LST && LST.d === d) return LST; const R = reEnsure(), rent = [], sale = [], mine = R.lease && R.lease.pid, applied = new Set(R.apps.filter(a => a.status !== 'declined').map(a => a.pid));
-    for (const p of reg().props) { if (p.id === mine || p.id === R.home) continue; const T = tenureAt(p, d); if (!T) continue;
+    const owned = new Set(R.own.map(o => o.pid)), buying = new Set(R.offers.filter(o => o.status === 'contract' || o.status === 'closed').map(o => o.pid));
+    for (const p of reg().props) { if (p.id === mine || p.id === R.home || owned.has(p.id) || buying.has(p.id) || (R.sold[p.id] && d - R.sold[p.id] < 730)) continue; const T = tenureAt(p, d); if (!T) continue;
       if (d >= T.e - T.dom) { sale.push({ p, ask: Math.round(valueOf(p) * T.prem / 500000) * 500000, since: T.e - T.dom, until: T.e }); continue; }
       if (!T.inv) continue; const w = rentWin(p, T).find(w => w.from <= d && d < w.until); if (!w) continue;
       if (applied.has(p.id)) continue; rent.push({ p, rent: Math.round(rentFull(p) * (.97 + (T.seed % 70) / 1000) / 500) * 500, since: w.from, avail: Math.max(w.avail, d + 1), until: w.until }); }
@@ -8678,11 +8687,12 @@ window.GAME = (() => {
   const CRB = [[800, 'Exceptional', '#2f8f6f'], [740, 'Very good', '#4f9e5a'], [670, 'Good', '#8aa53c'], [580, 'Fair', '#d29a2e'], [300, 'Poor', '#c4523a']];
   const crBand = s => CRB.find(b => s >= b[0]);
   function crUpdate(d) { const C = S.re.cr, ageY = (d - C.since) / 365, late = C.late.filter(x => d - x < 730).length, owed = (S.player.debts || []).some(x => x.cents > 0);
-    const target = 620 + Math.min(70, ageY * 14) + Math.min(45, C.onTime * 2.5) - late * 55 - (S.player.bank < 0 ? 40 : 0) - (owed ? 15 : 0);
+    const F = S.fin, K = F && F.card, util = K && K.limit ? K.bal / K.limit : null, kinds = new Set([...(F ? F.loans.map(l => l.kind === 'mortgage' || l.kind === 'car' || l.kind === 'personal' ? 'inst' : 'x') : []), ...(K ? ['card'] : [])]);
+    const target = 620 + Math.min(70, ageY * 14) + Math.min(55, C.onTime * 2) - late * 55 - (S.player.bank < 0 ? 40 : 0) - (owed ? 15 : 0) - (util == null ? 0 : util > .3 ? (util - .3) * 140 : util < .1 ? -8 : 0) - (F ? inq12() * 6 : 0) + (kinds.size >= 2 ? 10 : 0);
     C.sc = Math.round(clampv(C.sc + (target - C.sc) * .35, 300, 850)); C.hist.push([d, C.sc]); if (C.hist.length > 60) C.hist.shift(); }
   // ---------- rent: monthly, on the first, for your share. A lease that ends with nothing lined up rolls over for another year ----------
   function rentDay(d) { const R = S.re; if (!R || S.mode === 'college') return;
-    for (const L of [R.lease, R.next]) { if (!L || !L.signed || L.start >= d || d >= L.end) continue; const p = propById(L.pid); S.player.bank -= L.rent; txn(`Rent, ${p ? p.addr : 'home'}`, -L.rent);
+    for (const L of [R.lease, R.next]) { if (!L || !L.signed || L.own || L.start >= d || d >= L.end) continue; const p = propById(L.pid); S.player.bank -= L.rent; txn(`Rent, ${p ? p.addr : 'home'}`, -L.rent);
       if (S.player.bank < 0) { const fee = Math.round(L.rent * .05); S.player.bank -= fee; txn('Late rent fee', -fee); R.cr.late.push(d); toast(`Rent of ${money(L.rent)} bounced. A ${money(fee)} late fee, and it goes on your credit record.`, 6); }
       else { R.cr.onTime++; CR.note(S, `Rent paid: ${money(L.rent)}.`); toast(`Rent of ${money(L.rent)} paid from your bank account.`, 3.5); } }
     crUpdate(d); }
@@ -8700,7 +8710,7 @@ window.GAME = (() => {
     if (inc >= share * 3) return [true, `Your income covers the rent three times over.`];
     if (savings() >= share * 12) return [true, `Your income is short of three times the rent, but your savings cover a year of it.`];
     return [false, `The rule is income of three times the rent, ${money(share * 3)} a month before tax for your share. ${inc ? `You earn ${money(Math.round(inc))}.` : 'You have no income yet.'}`]; }
-  function reTick() { const R = S && S.re; if (!R) return; for (const a of R.apps) if (a.status === 'pending' && S.time >= a.decide) { const [ok, why] = decide(a), p = propById(a.pid);
+  function reTick() { const R = S && S.re; if (!R) return; if (R.offers) offerTick(); for (const a of R.apps) if (a.status === 'pending' && S.time >= a.decide) { const [ok, why] = decide(a), p = propById(a.pid);
       a.status = ok ? 'approved' : 'declined'; a.why = why; a.until = S.time + 3 * 1440; LST = null;
       mail(ok ? `Approved: ${p.addr}` : `Application declined: ${p.addr}`, ok ? `Good news. Your application for ${p.addr} has been approved. ${why} Sign the lease on Keyhole within three days to secure it.` : `Thank you for applying for ${p.addr}. Unfortunately the landlord has chosen not to proceed. ${why}`);
       toast(ok ? `Keyhole: approved for ${p.addr}. Sign within three days.` : `Keyhole: your application for ${p.addr} was declined.`, 5); }
@@ -8711,7 +8721,7 @@ window.GAME = (() => {
     const L = R.lease, brk = L && L.end > start ? Math.round(L.rent * 2) : 0; return { p, share, start, dep: share, first: pr, brk, total: share + pr + brk }; }
   function signLease(a) { const R = S.re, c = signCosts(a); if (R.next) return toast('You already have a new lease lined up.', 3);
     if (savings() < c.total) return toast(`You need ${money(c.total)} to sign. You have ${money(savings())}.`, 4);
-    spend(c.dep, `Security deposit, ${c.p.addr}`); spend(c.first, `First rent, ${c.p.addr}`); if (c.brk) { spend(c.brk, `Lease break fee, ${propById(R.lease.pid).addr}`); R.lease.end = c.start; }
+    spend(c.dep, `Security deposit, ${c.p.addr}`, true); spend(c.first, `First rent, ${c.p.addr}`, true); if (c.brk) { spend(c.brk, `Lease break fee, ${propById(R.lease.pid).addr}`, true); R.lease.end = c.start; }
     const L = leaseFor(c.p, c.start, true); L.full = a.rent; L.rent = c.share; L.dep = c.dep; R.next = L; a.status = 'signed'; LST = null;
     const rob = robFits(c.p); toast(`Lease signed. ${c.p.addr} is yours from ${CR.fmtDate(c.start * 1440)}.`, 4);
     if (robHome() || R.lease) setTimeout(() => { S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: false, text: rob ? `New place?! I am in. ${c.p.beds > 1 ? 'Dibs on the second bedroom.' : 'Couch, bunk, I do not care.'} I will pack my stuff.` : 'No room for me at the new place? All good. My cousin has a spare room. You owe me a housewarming though.' }); phoneBadge(); }, 4000); }
@@ -8726,7 +8736,8 @@ window.GAME = (() => {
       R.lease = L; R.next = null; R.home = p.id; R.rob = L.rob; LST = null; CMC.clear(); applyHome(); startAtHome(); if (diy) need('energy', -25); need('mood', 8);
       CR.note(S, `Moved to ${p.addr}${L.rob ? ' with Rob' : ''}.`); }, 1500).then(() => toast(`Welcome home. ${p.addr}.${L.rob ? ' Rob is unpacking.' : ''}`, 4)); }
   // the day turns: rent, lease renewals and the market
-  function reDayTurn(d) { if (!S.re) return; reDay(d); if (CR.parts(d * 1440 + 60).d === 1) rentDay(d); leaseRoll(d);
+  function reDayTurn(d) { if (!S.re) return; reEnsure(); reDay(d); cardDay(d); if (CR.parts(d * 1440 + 60).d === 1) { payLoans(d); ownDay(d); rentDay(d); } leaseRoll(d); sellDay(d);
+    for (const o of S.re.offers) if (o.status === 'contract' && d >= o.close) closeBuy(o);
     const R = S.re; if (R.next && d === R.next.start) toast(`Your lease at ${propById(R.next.pid).addr} starts today. Open Keyhole to move in.`, 5); }
   // ---------- Keyhole: the real estate site, on the phone and the laptop ----------
   const RF = { tab: 'rent', beds: 'any', max: 0, dist: 'any', sort: 'new', n: 12, ph: 'front' };
@@ -8759,7 +8770,8 @@ window.GAME = (() => {
     const n = sharers(p), rent = rl ? rl.rent : rentFull(p), share = Math.round(rent / n / 100) * 100, app = R.apps.find(a => a.pid === id && a.status !== 'lapsed');
     const facts = [['Type', `${RETN[p.type]}, ${RETIERN[p.tier].toLowerCase()} finish`], ['Bedrooms', p.beds || 'Studio'], ['Bathrooms', p.baths], ['Floor area', `${sqft(p.area).toLocaleString('en-US')} sq ft (${p.area} m²)`], ...(p.fl ? [['Building', `${p.bld.name}, ${p.bld.floors} floors`], ['Floor', ORD(p.fl)]] : []), ['Area', DNAME[p.d]]];
     let act = '';
-    if (S.mode === 'college' && (R.short || []).includes(id)) act = gradBox(p);
+    if (R.own.some(o => o.pid === id)) act = ownBox(p);
+    else if (S.mode === 'college' && (R.short || []).includes(id)) act = gradBox(p);
     else if (mineNow) act = `<div class="rebox ok"><b>You live here.</b>${R.lease ? ` Your lease runs to ${CR.fmtDate(R.lease.end * 1440)}.` : ''}</div>`;
     else if (nextL) act = `<div class="rebox ok"><b>Your new home from ${CR.fmtDate(R.next.start * 1440)}.</b> ${dayNow() >= R.next.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : ''}</div>`;
     else if (rl) { const sc = app && app.status === 'approved' ? signCosts(app) : null;
@@ -8769,8 +8781,7 @@ window.GAME = (() => {
         ${S.mode === 'college' ? '<p class="restat">You can apply once you graduate.</p>' : !app ? `<button class="rebtn" data-act="reapp:${id}">Apply now</button>` : app.status === 'pending' ? `<p class="restat">Application sent ${CR.fmtTime(app.at)}. The agent replies by tomorrow.</p>` : app.status === 'declined' ? `<p class="restat bad">Declined. ${esc(app.why)}</p>` : app.status === 'approved' ? `<p class="restat good">Approved. Sign by ${CR.fmtDate(app.until)}.</p>
           <div class="rerow"><span>Deposit</span><b>${kmoney(sc.dep)}</b></div><div class="rerow"><span>Rent to the end of the first month</span><b>${kmoney(sc.first)}</b></div>${sc.brk ? `<div class="rerow"><span>Fee to break your current lease</span><b>${kmoney(sc.brk)}</b></div>` : ''}<div class="rerow tot"><span>Due now</span><b>${kmoney(sc.total)}</b></div>
           <button class="rebtn" data-act="resign:${app.id}">Sign the lease</button>` : ''}</div>`; }
-    else if (sl) act = `<div class="rebox"><div class="rerow"><span>Asking price</span><b>${kmoney(sl.ask)}</b></div><div class="rerow"><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div><div class="rerow"><span>Rent estimate</span><b>${kmoney(rentFull(p))}/mo</b></div><div class="rerow"><span>On the market</span><b>${dayNow() - sl.since} days</b></div>
-      <p class="refine">Home loans arrive in a later update. For now you can browse, compare and watch prices move.</p></div>`;
+    else if (sl || R.offers.some(o => o.pid === id && o.status === 'contract')) act = buyBox(p, sl);
     else act = `<div class="rebox"><b>Off the market.</b> Keyhole estimate ${kmoney(valueOf(p))}, or about ${kmoney(rentFull(p))} a month to rent.</div>`;
     const html = `<div class="re redet">${gal}<div class="rehd"><b class="repr">${S.mode === 'college' && (R.short || []).includes(id) ? kmoney(Math.round(rentFull(p) / sharers(p, true) / 100) * 100) + '<small>/mo your share</small>' : rl ? kmoney(rent) + '<small>/mo</small>' : sl ? kmoney(sl.ask) : kmoney(valueOf(p))}</b><span class="refa">${p.beds ? `<b>${p.beds}</b> bd` : '<b>Studio</b>'} · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]}${rl ? ' · For rent' : sl ? ' · For sale' : ''}</span></div>
       <p class="reblurb">${esc(blurb(p))}</p>${act}
@@ -8783,9 +8794,9 @@ window.GAME = (() => {
     const apps = R.apps.filter(a => a.status !== 'signed').sort((a, b) => b.at - a.at);
     const html = `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${p ? `<button class="recard wide" data-go="homes:p.${p.id}">${photo(p, 'front')}<div class="recb"><span class="resu">Where you live</span><b class="repr">${esc(p.addr)}</b><span class="refa">${p.beds ? `${p.beds} bd` : 'Studio'} · ${p.baths} ba · ${sqft(p.area).toLocaleString('en-US')} sq ft · ${DNAME[p.d]}</span>
-        ${L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? (R.gradPick ? `You live in the residence hall until graduation, then ${esc(propById(R.gradPick).addr)} with Rob from 5 July.` : gradOpen() ? 'You live in the residence hall until graduation. Rob’s shortlist for July is on the Rent tab.' : 'You live in the residence hall until graduation. Keyhole is where you will find your first place.') : 'No home on record.'}</p>`}
-      ${N ? `<div class="rebox ok"><b>Moving to ${esc(np.addr)}</b><p>Lease from ${CR.fmtDate(N.start * 1440)}, your share ${kmoney(N.rent)} a month${N.rob ? ', Rob is coming' : ''}.</p>${dayNow() >= N.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : `<p class="refine">You can move in from ${CR.fmtDate(N.start * 1440)}. Until then rent on both places is yours.</p>`}</div>` : ''}
-      <h4>Applications</h4>${apps.length ? apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('') : '<p class="phnote">None yet. Find a place on the Rent tab and apply.</p>'}
+        ${L && L.own ? '<span class="read">You own this home</span>' : L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? (R.gradPick ? `You live in the residence hall until graduation, then ${esc(propById(R.gradPick).addr)} with Rob from 5 July.` : gradOpen() ? 'You live in the residence hall until graduation. Rob’s shortlist for July is on the Rent tab.' : 'You live in the residence hall until graduation. Keyhole is where you will find your first place.') : 'No home on record.'}</p>`}
+      ${N ? `<div class="rebox ok"><b>Moving to ${esc(np.addr)}</b><p>${N.own ? 'Your own home' : 'Lease'} from ${CR.fmtDate(N.start * 1440)}, your share ${kmoney(N.rent)} a month${N.rob ? ', Rob is coming' : ''}.</p>${dayNow() >= N.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : `<p class="refine">You can move in from ${CR.fmtDate(N.start * 1440)}. Until then rent on both places is yours.</p>`}</div>` : ''}
+      ${ownSection()}<h4>Applications</h4>${apps.length ? apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('') : '<p class="phnote">None yet. Find a place on the Rent tab and apply.</p>'}
       <h4>Your credit</h4><button class="rerowb" data-go="credit"><b style="color:${b[2]}">${C.sc} · ${b[1]}</b><span>Open the Credit app</span></button></div>`;
     return { title: 'Keyhole', html }; }
   // college: from week 11 Rob's shortlist of share houses sits at the top of the Rent tab, and picking one is how you learn the app
@@ -8810,8 +8821,11 @@ window.GAME = (() => {
     const na = ang(C.sc), needle = `<circle cx="${100 + 80 * Math.cos(na)}" cy="${100 - 80 * Math.sin(na)}" r="9" fill="#fff" stroke="#22252a" stroke-width="3"/>`;
     const H = C.hist.slice(-36), lo = Math.min(...H.map(h => h[1])) - 10, hi = Math.max(...H.map(h => h[1])) + 10, sp = H.length > 1 ? `<svg class="crsp" viewBox="0 0 300 70"><polyline fill="none" stroke="#6c5fc7" stroke-width="2.5" points="${H.map((h, i) => `${(i / (H.length - 1) * 296 + 2).toFixed(1)},${(66 - (h[1] - lo) / (hi - lo || 1) * 62).toFixed(1)}`).join(' ')}"/></svg>` : '<p class="phnote">Your history builds month by month.</p>';
     const F = [['Payment history', late ? `${late} late payment${late > 1 ? 's' : ''} in two years` : C.onTime ? `${C.onTime} on-time rent payment${C.onTime > 1 ? 's' : ''}, none late` : 'No payments reported yet', late ? 'bad' : C.onTime ? 'good' : '', 'Very high'],
-      ['Credit card use', 'No credit cards yet. They arrive with banking and loans.', '', 'High'], ['Age of credit', `${Math.floor(ageM / 12)} yr ${ageM % 12} mo, from your student account`, ageM > 48 ? 'good' : '', 'Medium'],
-      ['Accounts', '1 open, a student account', '', 'Low'], ['Hard inquiries', 'None. Rental checks are soft pulls and do not count.', 'good', 'Low']];
+      ...(() => { const F = FINS(), K = F.card, u = K && K.limit ? K.bal / K.limit : null, iq = F.inq.filter(q => d - q[0] < 365); return [
+        ['Credit card use', K ? `${Math.round(u * 100)}% of your ${money(K.limit)} limit. Under 30% is good, under 10% is best.` : 'No credit card. The Bank app has one, and paying it in full each month builds your score.', K ? (u > .3 ? 'bad' : 'good') : '', 'High'],
+        ['Age of credit', `${Math.floor(ageM / 12)} yr ${ageM % 12} mo, from your student account`, ageM > 48 ? 'good' : '', 'Medium'],
+        ['Accounts', `${1 + (K ? 1 : 0) + F.loans.length} open: student account${K ? ', a card' : ''}${F.loans.length ? ', ' + F.loans.map(l => l.name.toLowerCase()).join(', ') : ''}. A mix of cards and loans helps a little.`, K && F.loans.length ? 'good' : '', 'Low'],
+        ['Hard inquiries', iq.length ? `${iq.length} in the last year: ${iq.map(q => q[1].toLowerCase()).join(', ')}` : 'None in the last year. Rental checks are soft pulls and do not count.', iq.length > 2 ? 'bad' : 'good', 'Low']]; })()];
     const html = `<div class="cr"><div class="crg"><svg viewBox="0 0 200 118">${segs}${needle}<text x="100" y="92" text-anchor="middle" font-family="Arial" font-size="38" font-weight="800" fill="#f3f4f6">${C.sc}</text><text x="100" y="112" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="${b[2]}">${b[1]}</text><text x="20" y="116" font-size="9" fill="#9aa1aa" font-family="Arial">300</text><text x="180" y="116" text-anchor="end" font-size="9" fill="#9aa1aa" font-family="Arial">850</text></svg>
       <p>Updated ${CR.fmtDate(C.hist[C.hist.length - 1][0] * 1440)}. Scores update on the first of each month.</p></div>
       <h4>What moves your score</h4>${F.map(([a, b2, c, w]) => `<div class="crf ${c}"><div><b>${a}</b><span>${b2}</span></div><em>${w} impact</em></div>`).join('')}
@@ -8838,6 +8852,228 @@ window.GAME = (() => {
     const home = HOME && propById(HOME.id), pool = P.filter(p => ok(p) && p !== home).sort(() => r() - .5);
     const a = pool.find(p => p.d === 'outer' && p.tier === 'budget'), b = pool.find(p => p !== a && p.d === 'inner' && p.beds === 2), c = pool.find(p => p !== a && p !== b && p.kind === 'terrace');
     return [home, a, b, c].filter(Boolean); }
+  // ================= money you owe and homes you own =================
+  // A credit card with a monthly statement, personal and car loans paid on the first, home loans with a down payment, PMI and
+  // closing costs, the broker's margin loan in the same picture, and homes you buy with offers and sell with listings.
+  // Lenders follow US practice: a hard inquiry for each application, a debt-to-income test, rates priced off the cash rate and
+  // your credit score.
+  const FINS = () => { if (!S.fin) S.fin = { card: null, loans: [], inq: [], n: 0 }; return S.fin; };
+  const amort = (L, apr, n) => { const r = apr / 1200; return r ? L * r / (1 - Math.pow(1 + r, -n)) : L / n; };
+  const pctR = v => (Math.round(v * 100) / 100).toFixed(2) + '%';
+  const scoreNow = () => (reEnsure() && S.re.cr.sc) || 650;
+  const cashRate = () => S.mkt ? S.mkt.rate : 4.25;
+  const scoreAdj = sc => sc >= 760 ? -.25 : sc >= 700 ? 0 : sc >= 660 ? .35 : sc >= 620 ? .9 : 9;
+  const mortRate = (term, sc = scoreNow()) => Math.round((cashRate() + (term === 15 ? 1.65 : 2.3) + scoreAdj(sc)) * 8) / 8;
+  const incomeMo = () => incomeYr() * 100 / 12;
+  const hardPull = what => { const F = FINS(); F.inq.push([dayNow(), what]); F.inq = F.inq.filter(q => dayNow() - q[0] < 730); };
+  const inq12 = () => FINS().inq.filter(q => dayNow() - q[0] < 365).length;
+  // what lenders count as your monthly debts: loan payments, 3% of any card balance
+  const debtsMo = (skip) => { const F = FINS(); return F.loans.filter(l => l !== skip).reduce((s, l) => s + l.pay, 0) + (F.card ? Math.max(F.card.bal > 0 ? 2500 : 0, Math.round(F.card.bal * .03)) : 0); };
+  const carryOf = p => { const v = valueOf(p), tax = Math.round(v * .011 / 12), ins = Math.round(v * ({ house: .0045, terrace: .0035, mansion: .005 }[p.type] || .0012) / 12), hoa = p.bld ? Math.round(sqft(p.area) * ({ budget: .3, mid: .45, upscale: .6, lux: .9 }[p.tier]) * 100) : 0; return { tax, ins, hoa, all: tax + ins + hoa }; };
+  // ---------- the credit card: a statement on the first, due on the 25th, interest only if you carry a balance ----------
+  function cardOffer() { const sc = scoreNow(), inc = incomeYr(); if (sc < 600) return null; const base = S.mode === 'college' ? 50000 : Math.max(100000, Math.min(2500000, Math.round(inc * .12 / 5) * 500)), mult = sc >= 740 ? 1.3 : sc >= 680 ? 1 : .6;
+    return { limit: Math.round(base * mult / 10000) * 10000 || 50000, apr: sc >= 760 ? 19.99 : sc >= 700 ? 22.99 : sc >= 660 ? 25.99 : 28.99 }; }
+  function openCard() { const F = FINS(); if (F.card) return; const o = cardOffer(); hardPull('Credit card application'); if (!o) { mail('Your credit card application', `We are unable to offer you a card at this time. Your credit score of ${scoreNow()} is below our minimum of 600.`); return toast('Card application declined.', 3); }
+    F.card = { limit: o.limit, apr: o.apr, bal: 0, stmt: 0, minDue: 0, paid: 0, due: null, use: true, auto: 'full', opened: dayNow(), missed: 0 }; mail('Welcome to your Harbor Bank card', `Your card is ready to use, with a limit of ${money(o.limit)} at ${o.apr}% APR. Purchases go on the card while it is switched on in the Bank app. Your statement comes on the first, and paying it in full by the 25th means no interest.`);
+    toast(`Approved. Card limit ${money(o.limit)}.`, 4); }
+  const cardAvail = () => { const c = FINS().card; return c ? c.limit - c.bal : 0; };
+  // purchases go on the card when it is switched on and has room
+  function cardSpend(c, what) { const K = S.fin && S.fin.card; if (!K || !K.use || K.limit - K.bal < c || c <= 0) return false; K.bal += c; if (what) { txn(what + ' (card)', -c); S.tx[0].card = true; } return true; }
+  function cardPay(amt, why) { const K = FINS().card; if (!K) return 0; amt = Math.min(amt, K.bal, Math.max(0, S.player.bank)); if (amt <= 0) return 0; S.player.bank -= amt; K.bal -= amt; K.paid += amt; txn(why || 'Credit card payment', -amt); return amt; }
+  function cardDay(d) { const K = S.fin && S.fin.card; if (!K) return; const p = CR.parts(d * 1440 + 60);
+    if (p.d === 1) { if (K.stmt > 0 && K.paid < K.stmt) { const carry = K.stmt - K.paid, int = Math.round(carry * K.apr / 1200); if (int > 0) { K.bal += int; txn('Card interest', 0); S.tx[0].text = `Card interest, ${money(int)}`; } }
+      K.stmt = K.bal; K.paid = 0; K.minDue = K.stmt ? Math.min(K.stmt, Math.max(2500, Math.round(K.stmt * .02))) : 0; K.due = d + 24; if (K.stmt) mail('Your card statement', `Statement balance ${money(K.stmt)}. Minimum payment ${money(K.minDue)}, due on the 25th. Pay the full balance to avoid interest.`); }
+    if (K.due === d && K.stmt) { const want = K.auto === 'full' ? K.stmt - K.paid : K.auto === 'min' ? K.minDue - K.paid : 0; if (want > 0) cardPay(want, 'Card autopay');
+      if (K.paid >= K.minDue) { K.missed = 0; S.re.cr.onTime++; } else { K.missed++; K.bal += 3000; txn('Card late fee', 0); S.tx[0].text = 'Card late fee, $30.00'; if (K.missed >= 2) S.re.cr.late.push(d); toast(`You missed your card payment. A $30 late fee${K.missed >= 2 ? ', and a late mark on your credit' : ''}.`, 5); } } }
+  // ---------- loans: personal, car and home. Paid on the first, interest then principal ----------
+  function addLoan(o) { const F = FINS(); const L = Object.assign({ id: ++F.n, start: dayNow(), late: 0, paidN: 0 }, o); L.pay = Math.round(amort(L.bal, L.rate, L.term)); L.left = L.term; F.loans.push(L); return L; }
+  function payLoans(d) { const F = S.fin; if (!F) return; for (const L of F.loans.slice()) { if (L.start >= d - 10) continue; const int = Math.round(L.bal * L.rate / 1200), pmi = L.pmi && L.bal > L.v0 * .8 ? Math.round(L.bal * L.pmi / 1200) : 0, due = Math.min(L.pay, L.bal + int) + pmi;
+      S.player.bank -= due; L.bal = Math.max(0, L.bal + int - (due - pmi)); L.left--; L.paidN++; txn(`${L.name} payment`, -due);
+      if (S.player.bank < 0) { L.late++; S.re.cr.late.push(d); const fee = Math.round(due * .05); S.player.bank -= fee; txn(`${L.name} late fee`, -fee); toast(`Your ${L.name.toLowerCase()} payment bounced. A late fee and a late mark on your credit.`, 6); } else S.re.cr.onTime++;
+      if (L.bal <= 0) { F.loans.splice(F.loans.indexOf(L), 1); mail(`${L.name} paid off`, `Your ${L.name.toLowerCase()} is paid in full. Congratulations.`); } } }
+  function payExtra(L, amt) { amt = Math.min(amt, L.bal, Math.max(0, S.player.bank)); if (amt <= 0) return toast('Not enough in your bank account.', 3); S.player.bank -= amt; L.bal -= amt; txn(`Extra payment, ${L.name}`, -amt); if (L.bal <= 0) { FINS().loans.splice(FINS().loans.indexOf(L), 1); toast(`${L.name} paid off.`, 3); } else { L.pay = Math.round(amort(L.bal, L.rate, Math.max(1, L.left))); toast(`Paid ${money(amt)} off your ${L.name.toLowerCase()}.`, 3); } }
+  const persRate = sc => sc >= 760 ? 9.49 : sc >= 700 ? 12.49 : sc >= 660 ? 16.99 : sc >= 620 ? 22.99 : null;
+  function personalLoan(amt, term) { const sc = scoreNow(), r = persRate(sc); hardPull('Personal loan application'); const pay = Math.round(amort(amt, r || 30, term)), inc = incomeMo();
+    if (!r) return [false, `A score of 620 or better is needed. Yours is ${sc}.`]; if (!inc) return [false, 'We need to see a regular income.'];
+    if ((debtsMo() + pay + (S.re.lease ? S.re.lease.rent : 0)) / inc > .43) return [false, `Your debts and rent would be more than 43% of your income.`];
+    addLoan({ kind: 'personal', name: 'Personal loan', bal: amt, rate: r, term }); S.player.bank += amt; txn('Personal loan funds', amt); return [true, `Approved at ${r}% for ${term / 12} years, ${money(pay)} a month.`]; }
+  // ---------- home loans: what you can borrow, and what it costs each month ----------
+  function homeCost(p, price, down, term, sc = scoreNow()) { const loan = Math.round(price * (1 - down)), rate = mortRate(term, sc), pi = down >= 1 ? 0 : Math.round(amort(loan, rate, term * 12)), pmi = down < .2 && down < 1 ? Math.round(loan * .006 / 12) : 0, cy = carryOf(p);
+    return { loan, rate, pi, pmi, ...cy, month: pi + pmi + cy.all, close: Math.round(price * .025), cashNeed: Math.round(price * Math.min(1, down)) + Math.round(price * .025) }; }
+  function homeCheck(p, price, down, term) { const sc = scoreNow(), C = homeCost(p, price, down, term, sc), inc = incomeMo(), cash = S.player.bank + S.player.cash;
+    if (cash < C.cashNeed) return [false, `You need ${kmoney(C.cashNeed)} at closing, the down payment plus about 2.5% in closing costs. You have ${kmoney(cash)}.`, C];
+    if (down >= 1) return [true, 'Cash purchase. No loan needed.', C];
+    if (sc < 620) return [false, `Lenders want a credit score of 620 or better. Yours is ${sc}.`, C];
+    if (!inc) return [false, 'Lenders need to see a regular income.', C];
+    const front = C.month / inc, back = (C.month + debtsMo()) / inc;
+    if (front > .31) return [false, `The home would cost ${Math.round(front * 100)}% of your income each month. Lenders stop at 31%.`, C];
+    if (back > .43) return [false, `With your other debts, payments would be ${Math.round(back * 100)}% of your income. Lenders stop at 43%.`, C];
+    return [true, `Pre-qualified at ${pctR(C.rate)} for ${term} years.`, C]; }
+  function maxPrice(down, term) { const P0 = { type: 'apartment', tier: 'mid', area: 80, bld: null }; let lo = 0, hi = 500000000; const cash = S.player.bank + S.player.cash, sc = scoreNow(), inc = incomeMo();
+    if (sc < 620 || !inc) return 0;
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2, loan = mid * (1 - down), pi = amort(loan, mortRate(term, sc), term * 12), carry = mid * (.011 + .003) / 12, pmi = down < .2 ? loan * .006 / 12 : 0, m = pi + carry + pmi;
+      const ok = m / inc <= .31 && (m + debtsMo()) / inc <= .43 && cash >= mid * down + mid * .025; if (ok) lo = mid; else hi = mid; } void P0; return Math.floor(lo / 500000) * 500000; }
+  // ---------- buying: an offer, the seller's answer the next day, then 30 days to closing ----------
+  const HOF = { amt: 0, down: .2, term: 30, pid: null };
+  function makeOffer(pid) { const R = S.re, L = listings().sale.find(x => x.p.id === pid), p = propById(pid); if (!L) return toast('That home is no longer for sale.', 3);
+    if (R.offers.some(o => o.status === 'pending' || o.status === 'contract')) return toast('You already have an offer or a purchase under way.', 3);
+    const [ok, why] = homeCheck(p, HOF.amt, HOF.down, HOF.term); if (!ok) return toast(why, 5); if (HOF.down < 1) hardPull('Mortgage application');
+    R.offers.push({ id: (R.offN = (R.offN || 0) + 1), pid, amt: HOF.amt, ask: L.ask, down: HOF.down, term: HOF.term, at: S.time, decide: S.time + 16 * 60 + Math.floor(Math.random() * 240), round: (R.offers.filter(o => o.pid === pid).length) + 1, status: 'pending', since: L.since });
+    toast('Offer sent. The agent will come back to you tomorrow.', 4); }
+  function offerTick() { const R = S.re; for (const o of R.offers) { if (o.status === 'pending' && S.time >= o.decide) { const p = propById(o.pid), dom = dayNow() - o.since, heat = clampv((R.hist.length > 13 ? R.ix / R.hist[R.hist.length - 13][1] - 1 : 0) * 2, -.05, .1);
+        const reserve = Math.round(o.ask * clampv(.975 - dom / 365 * .12 - heat * -.3, .86, 1.0)), r = rngFor(hash(o.pid + o.id));
+        if (o.amt >= o.ask || (o.amt >= reserve && r() < .85)) { o.status = 'accepted'; o.until = S.time + 2 * 1440; mail(`Offer accepted: ${p.addr}`, `The seller has accepted your offer of ${kmoney(o.amt)}. Confirm on Keyhole within two days to go under contract. A 1% earnest deposit is due when you confirm, and it counts toward your down payment.`); toast(`Keyhole: your offer on ${p.addr} was accepted.`, 5); }
+        else if (o.amt >= reserve * .93 && o.round < 3) { o.status = 'counter'; o.counter = Math.max(reserve, Math.round((o.amt + o.ask) / 2 / 500000) * 500000); o.until = S.time + 2 * 1440; mail(`Counteroffer: ${p.addr}`, `The seller came back at ${kmoney(o.counter)}. Accept it or make a new offer on Keyhole within two days.`); toast(`Keyhole: the seller countered at ${kmoney(o.counter)}.`, 5); }
+        else { o.status = 'rejected'; mail(`Offer declined: ${p.addr}`, `The seller has declined your offer of ${kmoney(o.amt)}. ${dom < 20 ? 'It is a new listing and they are holding out for close to the asking price.' : 'They want more.'}`); toast(`Keyhole: your offer on ${p.addr} was declined.`, 5); } }
+      if ((o.status === 'accepted' || o.status === 'counter') && S.time > o.until) o.status = 'lapsed'; } }
+  function goContract(o) { const p = propById(o.pid), price = o.status === 'counter' ? o.counter : o.amt; const [ok, why] = homeCheck(p, price, o.down, o.term); if (!ok) return toast(why, 5);
+    const ern = Math.round(price * .01); if (!spend(ern, `Earnest deposit, ${p.addr}`, true)) return toast('You cannot cover the 1% earnest deposit.', 3);
+    Object.assign(o, { status: 'contract', price, ern, close: dayNow() + 30 }); LST = null; mail(`Under contract: ${p.addr}`, `You are under contract at ${kmoney(price)}. Closing is on ${CR.fmtDate(o.close * 1440)}. Have ${kmoney(homeCost(p, price, o.down, o.term).cashNeed - ern)} in your bank account by then.`); toast(`Under contract. Closing ${CR.fmtDate(o.close * 1440)}.`, 4); }
+  function closeBuy(o) { const R = S.re, p = propById(o.pid), C = homeCost(p, o.price, o.down, o.term), due = C.cashNeed - o.ern;
+    if (S.player.bank < due || (o.down < 1 && (scoreNow() < 620))) { o.status = 'failed'; mail(`Closing fell through: ${p.addr}`, `${S.player.bank < due ? `You did not have the ${kmoney(due)} needed at closing.` : 'Your loan approval lapsed.'} The seller keeps your earnest deposit of ${kmoney(o.ern)}.`); return toast(`Closing on ${p.addr} fell through. You lose the earnest deposit.`, 6); }
+    S.player.bank -= due; txn(`Closing, ${p.addr}`, -due); let loan = null;
+    if (o.down < 1) loan = addLoan({ kind: 'mortgage', name: 'Home loan', bal: C.loan, rate: C.rate, term: o.term * 12, pid: p.id, v0: o.price, pmi: o.down < .2 ? .6 : 0 });
+    R.own.push({ pid: p.id, price: o.price, at: dayNow(), loan: loan && loan.id }); o.status = 'closed'; LST = null;
+    mail(`You own ${p.addr}`, `Congratulations. The keys are yours. ${loan ? `Your home loan is ${kmoney(C.loan)} at ${pctR(C.rate)} for ${o.term} years, ${money(C.pi + C.pmi)} a month${C.pmi ? ' including PMI until you reach 20% equity' : ''}.` : ''} Property tax, insurance${C.hoa ? ' and HOA fees' : ''} come out on the first. Move in from Keyhole whenever you are ready.`);
+    toast(`You own ${p.addr}. Move in from Keyhole when you are ready.`, 6); }
+  // ---------- owning: tax, insurance, HOA and the odd repair, on the first ----------
+  const REPAIRS = [['The water heater died', 140000], ['A leak under the kitchen sink', 45000], ['The air conditioner needs a new compressor', 220000], ['Storm damage to the roof', 380000], ['The dishwasher gave up', 70000], ['A cracked window', 32000], ['The garage door opener', 52000], ['Termite treatment', 160000]];
+  function ownDay(d) { const R = S.re; for (const o of R.own) { const p = propById(o.pid), c = carryOf(p);
+      S.player.bank -= c.all; txn(`${p.bld ? 'Tax, insurance and HOA' : 'Property tax and insurance'}, ${p.addr}`, -c.all);
+      const r = rngFor(hash(p.id + 'rep' + d)); if (r() < (p.bld ? .025 : .07)) { const [what, base] = REPAIRS[Math.floor(r() * (p.bld ? 3 : REPAIRS.length))], cost = Math.round(base * ({ budget: .8, mid: 1, upscale: 1.3, lux: 1.8 }[p.tier]) / 100) * 100;
+        S.player.bank -= cost; txn(`Repair, ${what.toLowerCase()}`, -cost); mail(`Repair at ${p.addr}`, `${what}. The bill was ${money(cost)}, paid from your bank account.`); toast(`${what} at ${p.addr}. ${money(cost)}.`, 5); } } }
+  // moving into a home you own
+  function moveOwn(pid) { const R = S.re, p = propById(pid); if (R.home === pid) return; if (R.next && !R.next.own) return toast('You already have a new lease lined up.', 3);
+    const L = R.lease; if (L && !L.own && L.end > dayNow() + 30 && !L.brk) { const fee = L.rent * 2; if (S.player.bank < fee) return toast(`Breaking your lease costs ${money(fee)}, two months of your rent.`, 4); S.player.bank -= fee; txn(`Lease break fee, ${propById(L.pid).addr}`, -fee); L.brk = true; }
+    R.next = { pid, start: dayNow(), end: 99999, full: 0, rent: 0, dep: 0, rob: robFits(p), n: 1, signed: true, own: true }; return moveMenu(); }
+  // ---------- selling: list it, buyers make offers, 30 days to closing, the agent takes 5.5% ----------
+  function listHome(pid, ask) { const R = S.re; R.selling[pid] = { ask, since: dayNow(), bids: [] }; toast(`Listed at ${kmoney(ask)}. Offers come through Keyhole.`, 4); }
+  function sellDay(d) { const R = S.re; for (const [pid, Sx] of Object.entries(R.selling)) { const p = propById(pid); if (Sx.contract) { if (d >= Sx.contract.close) closeSale(pid); continue; }
+      Sx.bids = Sx.bids.filter(b => S.time < b.until); const v = valueOf(p), ratio = Sx.ask / v, r = rngFor(hash(pid + 'bid' + d)), pr = clampv(.14 - (ratio - .97) * 1.1, .01, .25);
+      if (r() < pr) { const amt = Math.round(Math.min(Sx.ask, v * (.93 + r() * .09)) / 100000) * 100000; Sx.bids.push({ amt, at: S.time, until: S.time + 3 * 1440, id: Math.floor(r() * 1e6) });
+        mail(`Offer on ${p.addr}`, `A buyer has offered ${kmoney(amt)} for ${p.addr}. It is open for three days. Accept or decline on Keyhole.`); toast(`Keyhole: an offer of ${kmoney(amt)} on ${p.addr}.`, 5); } } }
+  function acceptBid(pid, bid) { const R = S.re, Sx = R.selling[pid], p = propById(pid), b = Sx && Sx.bids.find(q => q.id === +bid); if (!b) return;
+    if (R.home === pid && !R.next && !R.own.some(o => o.pid !== pid)) return toast('You live here. Line up somewhere else to live before you accept, a rental or another home.', 5);
+    Sx.contract = { amt: b.amt, close: dayNow() + 30 }; Sx.bids = []; toast(`Under contract at ${kmoney(b.amt)}. Closing ${CR.fmtDate(Sx.contract.close * 1440)}.`, 4); }
+  function closeSale(pid) { const R = S.re, Sx = R.selling[pid], p = propById(pid), amt = Sx.contract.amt, fees = Math.round(amt * .055) + Math.round(amt * .01), O = R.own.find(o => o.pid === pid), L = O && O.loan && FINS().loans.find(l => l.id === O.loan), payoff = L ? L.bal : 0, net = amt - fees - payoff;
+    if (R.home === pid) { Sx.contract.close = dayNow() + 7; return toast(`Closing on ${p.addr} is pushed back a week. Move out first, from Keyhole’s Your home tab.`, 6); }
+    if (L) FINS().loans.splice(FINS().loans.indexOf(L), 1); R.own = R.own.filter(o => o.pid !== pid); delete R.selling[pid]; R.sold[pid] = dayNow(); LST = null;
+    S.player.bank += net; txn(`Sale of ${p.addr}, after fees${payoff ? ' and the loan payoff' : ''}`, net);
+    mail(`Sold: ${p.addr}`, `Sold for ${kmoney(amt)}. Agent and closing fees came to ${kmoney(fees)}${payoff ? `, and ${kmoney(payoff)} paid off your home loan` : ''}. ${money(net)} has gone into your bank account. You bought it for ${kmoney(O ? O.price : 0)}.`); toast(`Sold ${p.addr}. ${money(net)} to your account.`, 6); }
+  // ---------- refinancing: a new 30-year loan at today's rate, 2% of the balance in costs ----------
+  function refiOffer(L) { const r = mortRate(30); return L.kind === 'mortgage' && r <= L.rate - .5 && scoreNow() >= 620 ? r : null; }
+  function refinance(L) { const r = refiOffer(L); if (!r) return; const cost = Math.round(L.bal * .02); if (S.player.bank < cost) return toast(`Refinancing costs ${money(cost)} up front.`, 3); hardPull('Mortgage refinance');
+    S.player.bank -= cost; txn('Refinance costs', -cost); L.rate = r; L.term = 360; L.left = 360; L.pay = Math.round(amort(L.bal, r, 360)); toast(`Refinanced at ${pctR(r)}. New payment ${money(L.pay)} a month.`, 4); }
+  // ---------- cars: the two dealers, cash or finance, your old car as a trade-in ----------
+  const CARLINE = { budget: [['Aster Compact', 'sedan', [9500, 15500]], ['Halden Sedan', 'sedan', [11000, 19000]], ['Kestrel Ridge', 'suv', [14500, 24500]], ['Norda Haul', 'pickup', [16500, 28500]], ['Brio Cargo', 'van', [12500, 21000]], ['Aster Hatch', 'sedan', [8000, 12500]]],
+    prestige: [['Vanta S8', 'sedan', [96000, 118000]], ['Orion X7', 'suv', [84000, 112000]], ['Halcyon Coupe', 'sport', [62000, 78000]], ['Vanta GT', 'sport', [158000, 185000]], ['Vanta Spyder', 'sport', [265000, 320000]], ['Meridian Royale', 'limo', [210000, 260000]], ['Orion Range', 'suv', [128000, 150000]]] };
+  function carStock(tier) { const wk = Math.floor((dayNow() + 3) / 7), r = rngFor(hash(tier + 'cars' + wk)); return CARLINE[tier].map(([name, type, [lo, hi]]) => { const used = tier === 'budget', yr = used ? 2014 + Math.floor(r() * 9) : 2026, mi = used ? (2026 - yr) * (9000 + Math.floor(r() * 6000)) : 10;
+      return { name, type, yr, mi, used, price: Math.round((lo + r() * (hi - lo)) / 100) * 10000, col: CARCOL[Math.floor(r() * CARCOL.length)] }; }); }
+  const myCar = () => { const P = S.player; if (!P.carRec) P.carRec = { name: P.car || 'Dobbin', model: 'Halden Sedan', type: 'sedan', col: [96, 30, 34], price: 1100000, at: dayNow() - 3650, used: true }; return P.carRec; };
+  const carValue = c => Math.round(c.price * (c.used ? 1 : .88) * Math.pow(.86, Math.max(0, dayNow() - c.at) / 365) / 10000) * 10000;
+  function applyCar() { if (!S || !S.player) return; const c = myCar(); if (!CARTYPES[c.type]) return; PCAR.type = c.type; PCAR.T = CARTYPES[c.type]; PCAR.col = c.col; }
+  const carRate = (used, sc = scoreNow()) => sc < 580 ? null : Math.round(((used ? 2.6 : 1.4) + cashRate() + (sc >= 740 ? 0 : sc >= 680 ? 1.5 : sc >= 620 ? 4 : 8)) * 100) / 100;
+  const CF = { i: 0, down: .1, term: 60, fin: true };
+  function showroom(sp) { const tier = sp.dealer || (sp.sub && /Prestige/.test(sp.sub) ? 'prestige' : 'budget'), stock = carStock(tier), mine = myCar(), trade = carValue(mine), oldLoan = FINS().loans.find(l => l.kind === 'car'), net = trade - (oldLoan ? oldLoan.bal : 0);
+    const c = stock[Math.min(CF.i, stock.length - 1)], due = c.price - net, sc = scoreNow(), rate = carRate(c.used, sc), dn = Math.max(0, Math.round(c.price * CF.down)), loan = Math.max(0, due - dn), pay = CF.fin && loan > 0 && rate ? Math.round(amort(loan, rate, CF.term)) : 0;
+    const cashNeed = CF.fin ? Math.max(0, Math.min(due, dn)) : Math.max(0, due);
+    const svg = (t, col) => { const T = CARTYPES[t], L = T.L * 26, Hc = T.hc * 26, hb = T.hb * 26, [a0, a1] = T.cab, x0 = 10, base = 70; return `<svg viewBox="0 0 ${L + 20} 84"><rect x="${x0}" y="${base - hb - 10}" width="${L}" height="${hb + 2}" rx="8" fill="rgb(${col})"/><path d="M${x0 + L * a0} ${base - hb - 8}L${x0 + L * a0 + 12} ${base - Hc}H${x0 + L * a1 - 12}L${x0 + L * a1} ${base - hb - 8}Z" fill="rgb(${col.map(v => Math.round(v * .8))})"/><path d="M${x0 + L * a0 + 8} ${base - hb - 10}L${x0 + L * a0 + 16} ${base - Hc + 5}H${x0 + L * a1 - 16}L${x0 + L * a1 - 8} ${base - hb - 10}Z" fill="#9fc3d6" opacity=".85"/><circle cx="${x0 + L * .2}" cy="${base - 8}" r="11" fill="#1d1f22"/><circle cx="${x0 + L * .8}" cy="${base - 8}" r="11" fill="#1d1f22"/><circle cx="${x0 + L * .2}" cy="${base - 8}" r="5" fill="#9aa"/><circle cx="${x0 + L * .8}" cy="${base - 8}" r="5" fill="#9aa"/></svg>`; };
+    const html = `<div class="sr ${tier}"><div class="srh"><b>${esc(sp.name)}</b><span>${tier === 'budget' ? 'Quality used cars, pickups and vans' : 'New prestige and performance'}</span></div>
+      <div class="srgrid">${stock.map((q, i) => `<button class="srcar${i === CF.i ? ' on' : ''}" data-i="${i}">${svg(q.type, q.col)}<b>${esc(q.name)}</b><span>${q.used ? `${q.yr} · ${q.mi.toLocaleString('en-US')} mi` : 'New'}</span><em>${kmoney(q.price)}</em></button>`).join('')}</div>
+      <div class="srdeal"><div><h4>${esc(c.name)}${c.used ? `, ${c.yr}` : ''}</h4><div class="rerow"><span>Price</span><b>${kmoney(c.price)}</b></div><div class="rerow"><span>Trade-in, your ${esc(mine.model)}</span><b>−${kmoney(trade)}</b></div>${oldLoan ? `<div class="rerow"><span>Payoff of your car loan</span><b>+${kmoney(oldLoan.bal)}</b></div>` : ''}<div class="rerow tot"><span>To pay</span><b>${kmoney(Math.max(0, due))}</b></div></div>
+        <div><h4>How to pay</h4><div class="srch">${[['cash', 'Cash'], ['fin', 'Finance']].map(([k, n]) => `<button data-fin="${k}" class="${(k === 'fin') === CF.fin ? 'on' : ''}">${n}</button>`).join('')}</div>
+          ${CF.fin ? (rate ? `<div class="srch">${[0, .1, .2].map(v => `<button data-down="${v}" class="${CF.down === v ? 'on' : ''}">${v ? v * 100 + '% down' : 'No deposit'}</button>`).join('')}</div><div class="srch">${[36, 48, 60, 72].map(v => `<button data-term="${v}" class="${CF.term === v ? 'on' : ''}">${v} mo</button>`).join('')}</div>
+            <div class="rerow"><span>Loan at ${rate}% APR</span><b>${kmoney(loan)}</b></div><div class="rerow tot"><span>Monthly</span><b>${money(pay)}</b></div>` : `<p class="refine">Financing needs a credit score of 580 or better. Yours is ${sc}.</p>`) : ''}
+          <div class="rerow"><span>Due today</span><b>${kmoney(cashNeed)}</b></div></div></div>
+      <div class="ttbtns"><button id="srBuy">${due <= 0 ? 'Swap, and take the difference' : 'Buy it'}</button><button data-x>Leave <small>Esc</small></button></div></div>`;
+    ttOpen(html, P2 => { for (const b of P2.querySelectorAll('[data-i]')) b.onclick = () => { CF.i = +b.dataset.i; showroom(sp); };
+      for (const b of P2.querySelectorAll('[data-fin]')) b.onclick = () => { CF.fin = b.dataset.fin === 'fin'; showroom(sp); }; for (const b of P2.querySelectorAll('[data-down]')) b.onclick = () => { CF.down = +b.dataset.down; showroom(sp); }; for (const b of P2.querySelectorAll('[data-term]')) b.onclick = () => { CF.term = +b.dataset.term; showroom(sp); };
+      P2.querySelector('#srBuy').onclick = () => buyCar(sp, c, { due, cashNeed, loan: CF.fin && rate ? loan : 0, rate, oldLoan, trade }); }); }
+  function buyCar(sp, c, o) { const P = S.player;
+    if (o.loan > 0) { const inc = incomeMo(), pay = Math.round(amort(o.loan, o.rate, CF.term)); hardPull('Car loan application'); if (!inc || (debtsMo(o.oldLoan) + pay + (S.re.lease ? S.re.lease.rent : 0)) / inc > .45) return toast('The lender declined the loan. Your debts and rent would be too much of your income.', 5); }
+    if (o.cashNeed > 0 && !spend(o.cashNeed, `${c.name}${o.loan ? ', deposit' : ''}`, true)) return toast(`You need ${kmoney(o.cashNeed)} today.`, 3);
+    if (o.due < 0) { P.bank += -o.due; txn('Trade-in difference', -o.due); }
+    if (o.oldLoan) FINS().loans.splice(FINS().loans.indexOf(o.oldLoan), 1);
+    if (o.loan > 0) addLoan({ kind: 'car', name: 'Car loan', bal: o.loan, rate: o.rate, term: CF.term });
+    P.carRec = { name: c.name, model: c.name, type: c.type, col: c.col, price: c.price, at: dayNow(), used: c.used }; P.car = c.name; applyCar(); closeMenu();
+    toast(`The ${c.name} is yours. It is parked out front.`, 5); const pk = kerbPark(sp.x, sp.y); Object.assign(PCAR, pk, { speed: 0 }); }
+  // ---------- net worth: what you have less what you owe ----------
+  function netWorth() { const P = S.player, F = FINS(), A = S.acct || { loan: 0 }; let port = 0; try { if (S.port && S.mkt) for (const [k, h] of Object.entries(S.port)) port += h.q * S.mkt.px[k]; } catch (e) { }
+    const homes = (S.re ? S.re.own : []).reduce((s, o) => s + valueOf(propById(o.pid)), 0), car = carValue(myCar()), debt = F.loans.reduce((s, l) => s + l.bal, 0) + (F.card ? F.card.bal : 0) + (A.loan || 0) + (P.debts || []).reduce((s, d) => s + d.cents, 0);
+    return { cash: P.bank + P.cash, port: Math.round(port), homes, car, debt, net: P.bank + P.cash + Math.round(port) + homes + car - debt }; }
+  // ---------- the Bank app: what you have, what you owe, and what you can borrow ----------
+  const BF = { amt: 1000000, term: 36 };
+  function bankView() { const P0 = S.player, F = FINS(), K = F.card, A = S.acct || { loan: 0 }, N = netWorth(), sc = scoreNow(), row = (a, b, c = '') => `<p><span>${a}</span><b class="${c}">${b}</b></p>`;
+    let h = `<div class="phbal"><span>Net worth</span><b>${money(N.net)}</b><span>Checking</span><b>${money(P0.bank)}</b><span>Cash in your wallet</span><b>${money(P0.cash)}</b></div>`;
+    h += `<div class="phtx bknw">${row('Cash and checking', money(N.cash))}${N.port ? row('Investments', money(N.port)) : ''}${N.homes ? row('Homes', money(N.homes)) : ''}${row(`Car, ${esc(myCar().model)}`, money(N.car))}${N.debt ? row('Everything you owe', '−' + money(N.debt), 'neg') : ''}</div>`;
+    // the card
+    h += '<p class="phsec">Credit card</p>';
+    if (K) { const util = K.limit ? K.bal / K.limit : 0, owe = K.stmt - K.paid;
+      h += `<div class="phrow" style="cursor:default"><b>Harbor Bank card <span style="float:right">${money(K.bal)}</span></b><span>Limit ${money(K.limit)} · ${K.apr}% APR · ${Math.round(util * 100)}% used${util > .3 ? ', over 30% hurts your score' : ''}</span>
+        <span>${K.stmt ? (owe > 0 ? `Statement ${money(K.stmt)}, ${money(Math.max(0, owe))} left to pay by ${CR.fmtDate(K.due * 1440)}. Minimum ${money(Math.max(0, K.minDue - K.paid))}.` : 'Statement paid. No interest this month.') : 'No statement balance.'}</span>
+        <div class="bkch"><span>Autopay</span>${[['full', 'Full statement'], ['min', 'Minimum'], ['off', 'Off']].map(([k, n]) => `<button class="${K.auto === k ? 'on' : ''}" data-act="bkauto:${k}">${n}</button>`).join('')}</div>
+        <div class="bkch"><span>Purchases</span>${[['1', 'On the card'], ['0', 'From checking']].map(([k, n]) => `<button class="${(K.use ? '1' : '0') === k ? 'on' : ''}" data-act="bkuse:${k}">${n}</button>`).join('')}</div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${owe > 0 ? `<button class="phbtn" data-act="bkpay:stmt">Pay statement</button>` : ''}${K.bal > 0 ? `<button class="phbtn ghost" data-act="bkpay:full">Pay all ${money(K.bal)}</button>` : ''}</div></div>`; }
+    else { const o = cardOffer(); h += `<div class="phrow" style="cursor:default"><b>Harbor Bank card</b><span style="white-space:normal">${o ? `With your score of ${sc} you would likely get a limit around ${money(o.limit)} at ${o.apr}% APR. Pay the statement in full each month and it costs nothing, and it builds your credit.` : `Cards need a credit score of 600. Yours is ${sc}.`}</span><span>Applying is a hard inquiry on your credit.</span>${o ? '<button class="phbtn" data-act="bkcard:1">Apply</button>' : ''}</div>`; }
+    // loans
+    const loans = F.loans, other = (P0.debts || []).filter(d => d.cents > 0);
+    if (loans.length || A.loan > 0 || other.length) { h += '<p class="phsec">Loans</p>';
+      for (const L of loans) { const rf = refiOffer(L), p = L.pid && propById(L.pid);
+        h += `<div class="phrow" style="cursor:default"><b>${esc(L.name)} <span style="float:right">${money(L.bal)}</span></b><span>${p ? esc(p.addr) + ' · ' : ''}${pctR(L.rate)} · ${money(L.pay)} a month · ${Math.floor(L.left / 12)} yr ${L.left % 12} mo left${L.pmi && L.bal > L.v0 * .8 ? ' · PMI until 20% equity' : ''}</span>
+          ${rf ? `<span style="color:#7fd1ae">Rates have fallen. Refinance to ${pctR(rf)} for about ${money(Math.round(L.bal * .02))} in costs.</span>` : ''}
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="phbtn ghost" data-act="bkx:${L.id}.50000">Pay $500 extra</button>${S.player.bank >= L.bal ? `<button class="phbtn ghost" data-act="bkx:${L.id}.${L.bal}">Pay it off</button>` : ''}${rf ? `<button class="phbtn" data-act="bkrefi:${L.id}">Refinance</button>` : ''}</div></div>`; }
+      if (A.loan > 0) h += `<div class="phrow" style="cursor:default"><b>Margin loan <span style="float:right">${money(A.loan)}</span></b><span>Your broker lends against your shares. Interest is charged daily. Sell or deposit to pay it down.</span></div>`;
+      for (const d of other) h += `<div class="phrow" style="cursor:default"><b>${esc(d.name)} <span style="float:right">${money(d.cents)}</span></b><span>${d.rate ? (d.rate * 36500).toFixed(1) + '% a year' : 'No interest'}</span></div>`; }
+    // borrowing
+    const pr = persRate(sc), ppay = Math.round(amort(BF.amt, pr || 30, BF.term));
+    h += `<p class="phsec">Borrow</p><div class="phrow" style="cursor:default"><b>Personal loan</b><div class="bkch">${[200000, 500000, 1000000, 2000000, 3500000].map(v => `<button class="${BF.amt === v ? 'on' : ''}" data-act="bkpa:${v}">${kmoney(v)}</button>`).join('')}</div><div class="bkch">${[24, 36, 60].map(v => `<button class="${BF.term === v ? 'on' : ''}" data-act="bkpt:${v}">${v / 12} yr</button>`).join('')}</div>
+      <span style="white-space:normal">${pr ? `About ${pr}% APR, ${money(ppay)} a month. Lenders want your debts and rent under 43% of your income.` : `Personal loans need a score of 620. Yours is ${sc}.`}</span>${pr ? '<button class="phbtn" data-act="bkpl:1">Apply</button>' : ''}</div>`;
+    const mp = d => maxPrice(d, 30); h += `<div class="phrow" style="cursor:default"><b>Home loan <span style="float:right">${pctR(mortRate(30))} 30 yr · ${pctR(mortRate(15))} 15 yr</span></b><span style="white-space:normal">${sc < 620 ? `Home loans need a score of 620. Yours is ${sc}.` : !incomeMo() ? 'Home loans need a regular income.' : `With your income, debts and savings you could buy up to about ${kmoney(mp(.2))} with 20% down, ${kmoney(mp(.1))} with 10%, or ${kmoney(mp(.05))} with 5%. Under 20% down adds PMI until you reach 20% equity.`}</span><button class="phbtn ghost" data-go="homes">Browse homes on Keyhole</button></div>`;
+    h += `${(S.fines || []).filter(f => !f.paid).map(f => `<div class="phbal" style="border-color:var(--bad)"><span>Parking fine, ${esc(f.why)}</span><b>${money(f.fine)}</b><span>${f.late ? 'Overdue, doubled' : 'Due ' + CR.fmtDate(f.due)}</span><b><button class="phbtn" data-act="fine:${S.fines.indexOf(f)}">Pay</button></b></div>`).join('')}`;
+    h += `<p class="phsec">Recent</p><div class="phtx">${S.tx.slice(0, 18).map(x => `<p><span>${esc(x.text)}<small>${CR.fmtDate(x.t)}${x.card ? ' · card' : ''}</small></span><b class="${x.c > 0 ? 'in' : ''}">${x.c > 0 ? '+' : ''}${money(x.c)}</b></p>`).join('') || '<p><span>No transactions yet</span></p>'}</div>`;
+    return h; }
+  function bankAct(k, arg) { const F = FINS(), K = F.card;
+    if (k === 'bkcard') openCard(); else if (k === 'bkauto' && K) K.auto = arg; else if (k === 'bkuse' && K) K.use = arg === '1';
+    else if (k === 'bkpay' && K) { const amt = arg === 'stmt' ? K.stmt - K.paid : K.bal; const got = cardPay(amt); toast(got ? `Paid ${money(got)} off your card.` : 'Not enough in checking.', 3); }
+    else if (k === 'bkx') { const [id, amt] = arg.split('.'), L = F.loans.find(l => l.id === +id); if (L) payExtra(L, +amt); }
+    else if (k === 'bkrefi') { const L = F.loans.find(l => l.id === +arg); if (L) refinance(L); }
+    else if (k === 'bkpa') BF.amt = +arg; else if (k === 'bkpt') BF.term = +arg;
+    else if (k === 'bkpl') { const [ok, why] = personalLoan(BF.amt, BF.term); toast(ok ? `${why} ${money(BF.amt)} is in your account.` : `Declined. ${why}`, 5); }
+    refreshApps(); }
+  // ---------- Keyhole: buying, owning and selling ----------
+  function buyBox(p, sl) { const R = S.re, mine = R.offers.filter(o => o.pid === p.id), cur = mine.slice().reverse().find(o => ['pending', 'accepted', 'counter', 'contract'].includes(o.status)), last = mine[mine.length - 1];
+    if (cur && cur.status === 'contract') { const C = homeCost(p, cur.price, cur.down, cur.term); return `<div class="rebox ok"><b>Under contract at ${kmoney(cur.price)}</b><p>Closing ${CR.fmtDate(cur.close * 1440)}. Have ${kmoney(C.cashNeed - cur.ern)} in your bank account by then${cur.down < 1 ? `, and keep your credit score at 620 or better` : ''}. Your earnest deposit of ${kmoney(cur.ern)} is held until then.</p></div>`; }
+    if (!sl) return `<div class="rebox"><b>Off the market.</b> Keyhole estimate ${kmoney(valueOf(p))}.</div>`;
+    if (HOF.pid !== p.id) Object.assign(HOF, { pid: p.id, amt: sl.ask });
+    const C = homeCost(p, HOF.amt, HOF.down, HOF.term), [ok, why] = homeCheck(p, HOF.amt, HOF.down, HOF.term);
+    let st = ''; if (cur && cur.status === 'pending') st = `<p class="restat">Offer of ${kmoney(cur.amt)} sent ${CR.fmtTime(cur.at)}. The agent replies tomorrow.</p>`;
+    else if (cur && cur.status === 'accepted') st = `<p class="restat good">Accepted at ${kmoney(cur.amt)}. Confirm by ${CR.fmtDate(cur.until)}.</p><button class="rebtn" data-act="recontract:${cur.id}">Go under contract, ${kmoney(Math.round(cur.amt * .01))} earnest deposit</button>`;
+    else if (cur && cur.status === 'counter') st = `<p class="restat good">The seller countered at ${kmoney(cur.counter)}.</p><button class="rebtn" data-act="recontract:${cur.id}">Accept ${kmoney(cur.counter)}, ${kmoney(Math.round(cur.counter * .01))} earnest deposit</button><p class="refine">Or make a new offer below.</p>`;
+    else if (last && last.status === 'rejected') st = `<p class="restat bad">Your offer of ${kmoney(last.amt)} was declined.</p>`;
+    const steps = [0, .02, .04, .07, .1].map(f => Math.round(sl.ask * (1 - f) / 500000) * 500000);
+    return `<div class="rebox"><div class="rerow"><span>Asking price</span><b>${kmoney(sl.ask)}</b></div><div class="rerow"><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div><div class="rerow"><span>On the market</span><b>${dayNow() - sl.since} days</b></div>${st}
+      ${cur && cur.status !== 'counter' ? '' : `<h4 style="margin:10px 0 4px">Make an offer</h4><div class="rechips">${steps.map((v, i) => chip('reofa:' + v, HOF.amt === v, i ? `${kmoney(v)}` : `${kmoney(v)}, asking`)).join('')}</div>
+      <div class="rechips">${[[1, 'Cash'], [.2, '20% down'], [.1, '10% down'], [.05, '5% down']].map(([v, n]) => chip('reofd:' + v, HOF.down === v, n)).join('')}</div>${HOF.down < 1 ? `<div class="rechips">${[30, 15].map(v => chip('reoft:' + v, HOF.term === v, `${v} years at ${pctR(mortRate(v))}`)).join('')}</div>` : ''}
+      ${HOF.down < 1 ? `<div class="rerow"><span>Loan</span><b>${kmoney(C.loan)}</b></div><div class="rerow"><span>Principal and interest</span><b>${kmoney(C.pi)}</b></div>${C.pmi ? `<div class="rerow"><span>PMI, until 20% equity</span><b>${kmoney(C.pmi)}</b></div>` : ''}` : ''}<div class="rerow"><span>Property tax and insurance</span><b>${kmoney(C.tax + C.ins)}</b></div>${C.hoa ? `<div class="rerow"><span>HOA fees</span><b>${kmoney(C.hoa)}</b></div>` : ''}<div class="rerow tot"><span>Each month</span><b>${kmoney(C.month)}</b></div>
+      <div class="rerow"><span>Cash at closing, with about 2.5% costs</span><b>${kmoney(C.cashNeed)}</b></div><p class="restat ${ok ? 'good' : 'bad'}">${esc(why)}</p>${ok ? `<button class="rebtn" data-act="reoffer:${p.id}">Offer ${kmoney(HOF.amt)}</button>` : ''}
+      <p class="refine">Sellers answer the next day. New listings hold out for close to the asking price, homes that have sat for months take less. An accepted offer needs a 1% earnest deposit, then 30 days to closing.${HOF.down < 1 ? ' The mortgage application is a hard inquiry.' : ''}</p>`}</div>`; }
+  function ownBox(p) { const R = S.re, O = R.own.find(o => o.pid === p.id), L = O.loan && FINS().loans.find(l => l.id === O.loan), v = valueOf(p), eq = v - (L ? L.bal : 0), Sx = R.selling[p.id], c = carryOf(p);
+    let h = `<div class="rebox ok"><b>You own this home.</b><div class="rerow"><span>Bought ${CR.fmtDate(O.at * 1440)}</span><b>${kmoney(O.price)}</b></div><div class="rerow"><span>Keyhole estimate</span><b>${kmoney(v)}</b></div>${L ? `<div class="rerow"><span>Home loan balance</span><b>${kmoney(L.bal)}</b></div>` : ''}<div class="rerow tot"><span>Your equity</span><b>${kmoney(eq)}</b></div>
+      <div class="rerow"><span>Tax, insurance${c.hoa ? ', HOA' : ''} each month</span><b>${kmoney(c.all)}</b></div>${R.home !== p.id ? '<button class="rebtn" data-act="reown:' + p.id + '">Move in</button> ' : ''}`;
+    if (!Sx) { const st = [.97, 1, 1.04, 1.08].map(f => Math.round(v * f / 500000) * 500000); h += `<h4 style="margin:10px 0 4px">Sell it</h4><div class="rechips">${st.map((a, i) => chip(`resell:${p.id}~${a}`, false, `List at ${kmoney(a)}${i === 1 ? ', the estimate' : ''}`)).join('')}</div><p class="refine">Priced at or under the estimate, offers come quickly. Above it, you wait. The agent and closing take about 6.5% of the price.</p>`; }
+    else if (Sx.contract) h += `<p class="restat good">Under contract at ${kmoney(Sx.contract.amt)}, closing ${CR.fmtDate(Sx.contract.close * 1440)}.${R.home === p.id ? ' Move out before then.' : ''}</p>`;
+    else h += `<p class="restat">Listed at ${kmoney(Sx.ask)} for ${dayNow() - Sx.since} days.</p>${Sx.bids.map(b => `<div class="rerow"><span>Offer ${kmoney(b.amt)}, open to ${CR.fmtDate(b.until)}</span><b><button class="rebtn" style="margin:0;padding:5px 10px" data-act="rebid:${p.id}~${b.id}">Accept</button></b></div>`).join('') || '<p class="refine">No offers yet.</p>'}<button class="rebtn ghost" data-act="reunlist:${p.id}">Take it off the market</button>`;
+    return h + '</div>'; }
+  function ownSection() { const R = S.re; if (!R.own.length && !R.offers.some(o => ['pending', 'accepted', 'counter', 'contract'].includes(o.status))) return '';
+    return `<h4>Homes you own</h4>${R.own.map(o => { const p = propById(o.pid), L = o.loan && FINS().loans.find(l => l.id === o.loan), Sx = R.selling[o.pid]; return `<button class="rerowb" data-go="homes:p.${p.id}"><b>${esc(p.addr)}</b><span>${kmoney(valueOf(p) - (L ? L.bal : 0))} equity${Sx ? (Sx.contract ? ' · sold, closing soon' : ` · listed, ${Sx.bids.length} offer${Sx.bids.length === 1 ? '' : 's'}`) : ''}${R.home === p.id ? ' · you live here' : ''}</span></button>`; }).join('') || '<p class="phnote">None yet.</p>'}
+      ${R.offers.filter(o => ['pending', 'accepted', 'counter', 'contract'].includes(o.status)).map(o => { const p = propById(o.pid); return `<button class="rerowb" data-go="homes:p.${p.id}"><b>${esc(p.addr)}</b><span>${{ pending: 'Offer sent', accepted: 'Offer accepted, confirm', counter: 'Counteroffer', contract: 'Under contract, closing ' + CR.fmtDate(o.close * 1440) }[o.status]}</span></button>`; }).join('')}`; }
+  function reAct2(k, arg) { const R = S.re;
+    if (k === 'reofa') HOF.amt = +arg; else if (k === 'reofd') HOF.down = +arg; else if (k === 'reoft') HOF.term = +arg;
+    else if (k === 'reoffer') makeOffer(arg); else if (k === 'recontract') { const o = R.offers.find(q => q.id === +arg); if (o) goContract(o); }
+    else if (k === 'reown') { closePhone(); closeLaptop(); return moveOwn(arg); }
+    else if (k === 'resell') { const [pid, a] = arg.split('~'); listHome(pid, +a); } else if (k === 'reunlist') { delete R.selling[arg]; toast('Taken off the market.', 3); }
+    else if (k === 'rebid') { const [pid, b] = arg.split('~'); acceptBid(pid, b); }
+    refreshApps(); }
   // street carts: cheap food, mostly hot dogs, found as you walk around
   const CARTMENU = { 'HOT DOGS': [['Hot dog', 400, 25, 'A hot dog with mustard and onions.'], ['Two hot dogs and a soda', 950, 45, 'Two dogs and a cold soda.'], ['Soda', 200, 0, 'An ice cold soda.']],
     'PRETZELS': [['Soft pretzel', 350, 18, 'Warm, salty, perfect.'], ['Pretzel and a hot dog', 700, 38, 'The classic street lunch.']],
@@ -8986,7 +9222,7 @@ window.GAME = (() => {
   // ---------------- saving ----------------
   function capture() { const I = INSIDE, room = roomKey(); const dOf = r => (DOOR_OF[r] && DOOR_OF[r]()) || (savedOut && savedOut.door) || player; S.player.location = { x: room ? dOf(room).x : player.x, y: room ? dOf(room).y : player.y, driving: player.driving, car: { x: PCAR.x, y: PCAR.y, ang: PCAR.ang }, inside: room, rx: I ? player.x - I.ox : 0, ry: I ? player.y - I.oy : 0 }; }
   function save(slot) { capture(); try { store.save(slot, S); if (slot !== 'auto') toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
-  function load(s) { S = upgrade(s); LST = null; CMC.clear(); applyHome(); applyOutfit(); if (!S.items) S.items = { meals: 0 }; if (INSIDE) { INSIDE = null; LEAN = 84; savedOut = null; }
+  function load(s) { S = upgrade(s); LST = null; CMC.clear(); applyHome(); applyCar(); applyOutfit(); if (!S.items) S.items = { meals: 0 }; if (INSIDE) { INSIDE = null; LEAN = 84; savedOut = null; }
     player.driving = false; const L = S.player.location;
     if (L) { player.x = L.x; player.y = L.y; PCAR.x = L.car.x; PCAR.y = L.car.y; PCAR.ang = L.car.ang; PCAR.speed = 0; clearParkedNear(PCAR.x, PCAR.y, 7.5); player.driving = !!L.driving && !L.inside; cx = player.x; cy = player.y;
       if (L.inside) { const key = L.inside === 'home' ? 'house' : L.inside, d = DOOR_OF[key] && DOOR_OF[key](); if (d) { player.x = d.x; player.y = d.y; goIn(key === 'office' ? 'lobby' : key, d); if (key === 'office') enterInteriorSwap('office'); player.x = INSIDE.ox + L.rx; player.y = INSIDE.oy + L.ry; cx = player.x; cy = player.y; } } }
@@ -9674,8 +9910,7 @@ window.GAME = (() => {
       else if (arg) { const d = findDest(arg); if (!d) html = '<p class="phnote">That place is not on the list any more.</p>'; else { const e = taxiEst(d.x, d.y);
         html = `<div class="phbal"><span>To</span><b>${esc(d.name)}</b><span>About ${e.km.toFixed(1)} km, ${e.mins} min ride</span><b>${money(e.fare)}</b></div><p class="phnote">Estimate. The meter decides. $3 flag fall, $2.20 a km, 40c a minute${nightNow() ? ', $1 night surcharge' : ''}. Paid from your wallet, then your card.</p><button class="phbtn" data-act="taxiorder:${d.key}">Book a cab</button>`; } }
       else html = '<p class="phnote">Where to? A cab comes to the kerb beside you.</p>' + taxiDests().map(d => `<button class="phrow" data-go="taxi:${d.key}"><b>${esc(d.name)}</b><span>${esc(d.sub)}${d.dist != null ? ' · ' + (d.dist / 1000).toFixed(1) + ' km' : ''}</span></button>`).join(''); }
-    else if (app === 'bank') { title = 'Bank'; const P0 = S.player;
-      html = `<div class="phbal"><span>Checking</span><b>${money(P0.bank)}</b><span>Cash in your wallet</span><b>${money(P0.cash)}</b></div><p class="phnote">Cash comes out at your laptop for now. ATMs come in a later build.</p>${(S.fines || []).filter(f => !f.paid).map((f, i) => `<div class="phbal" style="border-color:var(--bad)"><span>Parking fine, ${esc(f.why)}</span><b>${money(f.fine)}</b><span>${f.late ? 'Overdue, doubled' : 'Due ' + CR.fmtDate(f.due)}</span><b><button class="phbtn" data-act="fine:${S.fines.indexOf(f)}">Pay</button></b></div>`).join('')}<div class="phtx">${S.tx.slice(0, 18).map(x => `<p><span>${esc(x.text)}<small>${CR.fmtDate(x.t)}</small></span><b class="${x.c > 0 ? 'in' : ''}">${x.c > 0 ? '+' : ''}${money(x.c)}</b></p>`).join('') || '<p><span>No transactions yet</span></p>'}</div>`; }
+    else if (app === 'bank') { title = 'Bank'; html = bankView(); }
     else if (app === 'calendar') { title = 'Calendar'; const J = S.player.job, d0 = Math.floor(S.time / 1440), col = isCol();
       // everything on one day: work, interviews, plans you agreed to, college lectures and finals, bills and fines
       const itemsFor = d => { const pp = CR.parts(d * 1440 + 720), items = [];
@@ -9799,8 +10034,9 @@ window.GAME = (() => {
     for (const b of $('phone').querySelectorAll('[data-act]')) b.onclick = () => phoneAct(b.dataset.act); bindForms($('phone')); }
   const ofIn = (k, ph) => `<input class="phin" data-of="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(OF[k])}">`;
   const dayWord = t => { const d = Math.floor(t / 1440) - Math.floor(S.time / 1440); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : CR.fmtDate(t); };
+  const BK_ACTS = new Set(['bkcard', 'bkauto', 'bkuse', 'bkpay', 'bkx', 'bkrefi', 'bkpa', 'bkpt', 'bkpl']), RE2_ACTS = new Set(['reofa', 'reofd', 'reoft', 'reoffer', 'recontract', 'reown', 'resell', 'reunlist', 'rebid']);
   const RE_ACTS = new Set(['retab', 'rebeds', 'remax', 'redist', 'resort', 'remore', 'reph', 'reapp', 'resign', 'remove', 'repin', 'regrad', 'gigf', 'gigmore', 'gpin']);
-  function phoneAct(a) { const [k, arg] = a.split(':'); if (RE_ACTS.has(k)) return reAct(k, arg);
+  function phoneAct(a) { const [k, arg] = a.split(':'); if (RE_ACTS.has(k)) return reAct(k, arg); if (BK_ACTS.has(k)) return bankAct(k, arg); if (RE2_ACTS.has(k)) return reAct2(k, arg);
     if (k === 'back') return back();
     if (k === 'study') { const [sk2, h2] = arg.split('.'); closeLaptop(); closePhone(); return study(sk2, +h2)(); }
     if (k === 'add') { const it = CATALOG.find(c => c.k === arg); if (it && !(it.once && (S.cart[arg] || S.owned[arg]))) S.cart[arg] = (S.cart[arg] || 0) + 1; return refreshApps(); }
@@ -10816,7 +11052,7 @@ window.GAME = (() => {
   function closeTest() { const V = $('testview'); V.hidden = true; V.innerHTML = ''; window.SKIP_RENDER = false; }
   // tests sit beside the page on GitHub; on claude.ai they open as their own artifacts
   function startGame(saved, quick) { titleOpen = false; document.body.classList.remove('titling'); $('title').hidden = true; startSound();
-    if (saved) { load(saved); toast('Welcome back.'); } else { S = upgrade(fresh(!quick)); LST = null; CMC.clear(); applyHome(); charCreate(() => { applyOutfit(); if (quick) { startAtHome(); skyForDay(); drawHud(); intro(); return; } startCollege(); startAtDorm(); skyForDay(); drawHud(); collegeIntro(); }); } phoneBadge(); }
+    if (saved) { load(saved); toast('Welcome back.'); } else { S = upgrade(fresh(!quick)); LST = null; CMC.clear(); applyHome(); applyCar(); charCreate(() => { applyOutfit(); if (quick) { startAtHome(); skyForDay(); drawHud(); intro(); return; } startCollege(); startAtDorm(); skyForDay(); drawHud(); collegeIntro(); }); } phoneBadge(); }
 
   // ---------------- using things ----------------
   let doorNow = null, pedNow = null, cartNow = null, benchNow = null, paperNow = null;
@@ -10916,7 +11152,7 @@ window.GAME = (() => {
 
   // ---------------- start ----------------
   const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, colBed, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
-  G.RE = { reg, listings, valueOf, rentFull, snap, propById, commute, reEnsure, applyHome, leaseFor, sharers, gradPicks, planSVG, reDay, ixAt, reTick, gradList, gigOpenings, ceremony: () => ceremony(), tutTick: () => tutTick(), get GF() { return GF; }, pass: m => { const t0 = S.time; CR.passMinutes(S, m); dailyThings(t0, S.time); }, get RF() { return RF; } };
+  G.RE = { reg, listings, valueOf, rentFull, snap, propById, commute, reEnsure, applyHome, leaseFor, sharers, gradPicks, planSVG, reDay, ixAt, reTick, gradList, FINS, openCard, sellDay, reDayTurn, personalLoan, maxPrice, homeCheck, makeOffer, HOF, goContract, netWorth, showroom, carStock, listHome, acceptBid, scoreNow, gigOpenings, ceremony: () => ceremony(), tutTick: () => tutTick(), get GF() { return GF; }, pass: m => { const t0 = S.time; CR.passMinutes(S, m); dailyThings(t0, S.time); }, get RF() { return RF; } };
   setTimeout(showTitle, 0);
   return G;
 })();

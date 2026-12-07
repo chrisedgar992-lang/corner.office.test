@@ -1664,7 +1664,7 @@ if (!window.GAME_BUILD) { const ng = buildings.find(b => b.crown === 'NORTHGATE'
   const homes = buildings.filter(b => b.house && b.kind === 'house' && b.lot).sort((a, b) => Math.hypot(a.F.ox - 2000, a.F.oy - 560) - Math.hypot(b.F.ox - 2000, b.F.oy - 560));
   if (homes[0]) { doorFor(homes[0].lot, { to: 'house', name: 'Share house, 41 Ashby Street', sign: '41' }); homes[0].isHome = true; } }
 {   for (const v of C.VENUES || []) { const id = lotAt(v.x, v.y); if (id && !DOORAT.has(id)) doorFor(id, { name: VENUE_NAME(v.use), venue: v.use }); }
-  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y); if (id && !DOORAT.has(id)) doorFor(id, { name: d.name, dealer: d.tier }); }
+  for (const d of C.DEALERS || []) { const id = lotAt(d.x, d.y) || (C.lots.find(l => (LOTB.get(l.id) || []).some(b => b.name === d.name)) || {}).id; if (id && !DOORAT.has(id)) doorFor(id, { name: d.name, dealer: d.tier }); }
   gridSolids(); }
 // ================= simulation =================
 let simT = 0;               // real seconds since start, drives lights
@@ -1682,6 +1682,8 @@ const CARTYPES = {
   bus: { L: 12, W: 2.55, hb: 1.1, hc: 3.1, cab: [.0, 1] },
   police: { L: 4.9, W: 1.88, hb: .8, hc: 1.46, cab: [.3, .78] },
   limo: { L: 7.6, W: 1.96, hb: .8, hc: 1.42, cab: [.2, .84] },
+  sport: { L: 4.45, W: 1.95, hb: .6, hc: 1.16, cab: [.36, .7] },
+  pickup: { L: 5.4, W: 2.0, hb: 1.0, hc: 1.86, cab: [.4, .78] },
 };
 const CARCOL = [[38, 40, 44], [28, 29, 31], [150, 152, 154], [104, 108, 112], [196, 196, 192], [44, 52, 70], [86, 30, 32], [60, 64, 58], [120, 112, 100], [214, 212, 206], [40, 52, 72]];
 const LIMIT = { local: 40, mid: 50, ind: 50, art: 60, major: 60 }; // km/h
