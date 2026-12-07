@@ -107,6 +107,7 @@ kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid rgba(
 .cr{font-family:Arial,Helvetica,sans-serif;color:#e8eaee}.crg{text-align:center;padding:6px 0 2px}.crg svg{width:min(260px,90%)}.crg p{font-size:11px;color:#9aa1aa;margin:2px 0 6px}.cr h4{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#a99ff0}
 .crf{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:5px;background:rgba(255,255,255,.05);border-left:3px solid #6b7078;border-radius:6px}.crf.good{border-left-color:#4f9e5a}.crf.bad{border-left-color:#c4523a}.crf b{font-size:13px;display:block}.crf span{font-size:12px;color:#a8afb8}.crf em{font-style:normal;font-size:10px;color:#9aa1aa;white-space:nowrap}
 .crsp{width:100%;height:70px;background:rgba(255,255,255,.04);border-radius:6px}
+.gigf{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.gigf button{border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer}.gigf button.on{background:#2f8f6f;border-color:#2f8f6f;color:#fff}.gigf i{font-style:normal;opacity:.6}.phbtn.ghost{background:transparent;border:1px solid rgba(255,255,255,.25)}.recard.picked{outline:3px solid #2f8f6f}
 .panel.tt{background:transparent;border:0;padding:0;width:min(780px,100%);gap:0}
 .ttbus{background:#f6f4ee;color:#1d2228;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
 .ttbar{display:flex;align-items:center;gap:14px;background:#2c689e;color:#fff;padding:12px 16px}.ttbar b{font-size:20px;display:block}.ttbar small{font-size:13px;opacity:.9}
@@ -7817,6 +7818,7 @@ window.GAME = (() => {
       + `<span style="white-space:normal">${logoKey(c) ? `<img class="adlogo" src="logos/${logoKey(c)}_i.webp" alt="">` : `<i class="adlogo" style="background:${c.col || '#567'}">${esc(c.name[0])}</i>`}${esc(c.name)} · ${esc(c.ind)} · ${esc(districtOf(j.co) || towerName(j.co))}</span>`
       + `<span style="white-space:normal;margin-top:4px">${esc(ADCO[c.id] || c.about)} ${esc(rl[Math.min(rl.length - 1, adTier(lad, j.level))])}</span>`
       + `<span style="white-space:normal;margin-top:4px"><b style="font-size:inherit">What we are looking for.</b> ${esc(need)}</span><span style="white-space:normal"><b style="font-size:inherit">How to apply.</b> ${esc(how)} Closes ${dayWord(j.closes * 1440)}.</span>`
+      + (() => { const hd = HQDOORS.find(q => q.lot === hqOf(j.co)); return hd ? `<span>${esc(towerName(j.co))} · ${kmFrom(hd.x, hd.y)} <button class="phbtn ghost" style="padding:2px 8px;margin-left:6px" data-act="gpin:${doorKey(hd)}">Map</button></span>` : ''; })()
       + (c.locked || mine ? '' : sent ? '<span>Applied</span>' : `<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="phbtn" data-act="apply:${j.id}">Apply</button><span>${f > .65 ? 'Good chance' : f > .35 ? 'Worth a try' : 'Long shot'}</span></div>`) + '</div>'; }
   const jobFit = j => { const c = coById(j.co), J = S.player.job, mg = gateMargin(j.co, j.level), exp = bestLevel(J) + (J.co && coById(J.co).small && !c.small ? -1 : 0), d = Math.floor(S.time / 1440);
     let p = .7 + Math.max(-3, Math.min(1, mg / 6)) * .2 - Math.max(0, j.level - 1 - exp) * .35 + ((J.perf || 60) - 60) / 120 - (J.firedAt != null && d - J.firedAt < 60 ? .3 : 0) - (c.small ? -.1 : 0); return clampv(p, .05, .95); };
@@ -8744,9 +8746,9 @@ window.GAME = (() => {
       <div><span>Area</span>${chip('redist:any', RF.dist === 'any', 'All')}${dists.map(d => chip('redist:' + d, RF.dist === d, DNAME[d])).join('')}</div>
       <div><span>Sort</span>${[['new', 'Newest'], ['lo', 'Lowest price'], ['hi', 'Highest price'], ...(destNow() ? [['cm', 'Shortest commute']] : [])].map(([k, n]) => chip('resort:' + k, RF.sort === k, n)).join('')}</div></div>`;
     const ix = R.hist.length > 13 ? (R.ix / R.hist[R.hist.length - 13][1] - 1) * 100 : 0;
-    return `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${f}
+    return `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${buy ? '' : gradSection()}${f}
       <p class="recount"><b>${L.length.toLocaleString('en-US')}</b> ${buy ? 'homes for sale' : 'homes for rent'} in Harbor City<span>Values ${ix >= 0 ? 'up' : 'down'} ${Math.abs(ix).toFixed(1)}% in a year · cash rate ${(S.mkt ? S.mkt.rate : 4.25).toFixed(2)}%</span></p>
-      <div class="regrid">${L.slice(0, RF.n).map(x => card(x, buy)).join('') || '<p class="phnote">Nothing matches. Try fewer filters.</p>'}</div>${L.length > RF.n ? `<button class="remore" data-act="remore:1">Show more</button>` : ''}</div>`; }
+<div class="regrid">${L.slice(0, RF.n).map(x => card(x, buy)).join('') || '<p class="phnote">Nothing matches. Try fewer filters.</p>'}</div>${L.length > RF.n ? `<button class="remore" data-act="remore:1">Show more</button>` : ''}</div>`; }
   const reTop = () => `<div class="retop"><i>${'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>'}</i><b>Keyhole</b><span>Harbor City homes</span></div>`;
   function homeDetail(id) { const p = propById(id); if (!p) return null; const R = reEnsure(), LS = listings(), apX = R.apps.find(a => a.pid === id && (a.status === 'pending' || a.status === 'approved')), rl = LS.rent.find(x => x.p === p) || (apX ? { p, rent: apX.rent, avail: apX.avail, since: apX.at / 1440 } : null), sl = LS.sale.find(x => x.p === p), mineNow = R.home === id, nextL = R.next && R.next.pid === id;
     const ph = RF.ph, kinds = [['front', 'Front'], ['aerial', 'Street'], ['inside', 'Inside'], ['room', 'Living'], ['plan', 'Floor plan']];
@@ -8757,19 +8759,20 @@ window.GAME = (() => {
     const n = sharers(p), rent = rl ? rl.rent : rentFull(p), share = Math.round(rent / n / 100) * 100, app = R.apps.find(a => a.pid === id && a.status !== 'lapsed');
     const facts = [['Type', `${RETN[p.type]}, ${RETIERN[p.tier].toLowerCase()} finish`], ['Bedrooms', p.beds || 'Studio'], ['Bathrooms', p.baths], ['Floor area', `${sqft(p.area).toLocaleString('en-US')} sq ft (${p.area} m²)`], ...(p.fl ? [['Building', `${p.bld.name}, ${p.bld.floors} floors`], ['Floor', ORD(p.fl)]] : []), ['Area', DNAME[p.d]]];
     let act = '';
-    if (mineNow) act = `<div class="rebox ok"><b>You live here.</b>${R.lease ? ` Your lease runs to ${CR.fmtDate(R.lease.end * 1440)}.` : ''}</div>`;
+    if (S.mode === 'college' && (R.short || []).includes(id)) act = gradBox(p);
+    else if (mineNow) act = `<div class="rebox ok"><b>You live here.</b>${R.lease ? ` Your lease runs to ${CR.fmtDate(R.lease.end * 1440)}.` : ''}</div>`;
     else if (nextL) act = `<div class="rebox ok"><b>Your new home from ${CR.fmtDate(R.next.start * 1440)}.</b> ${dayNow() >= R.next.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : ''}</div>`;
     else if (rl) { const sc = app && app.status === 'approved' ? signCosts(app) : null;
       act = `<div class="rebox"><div class="rerow"><span>Monthly rent</span><b>${kmoney(rent)}</b></div>${n > 1 ? `<div class="rerow"><span>Your share, split ${n} ways${robFits(p) ? ' with Rob' : ''}</span><b>${kmoney(share)}</b></div>` : '<div class="rerow"><span>Just you</span><b>Rob would need his own place</b></div>'}
         <div class="rerow"><span>Security deposit</span><b>${kmoney(share)}</b></div><div class="rerow"><span>Lease</span><b>12 months, from ${CR.fmtDate(rl.avail * 1440)}</b></div>
         <p class="refine">To be approved: income of 3× your share (${kmoney(share * 3)} a month before tax) or savings of a year’s rent, and a credit score of ${minCredit(p)}+. The check is a soft pull and does not touch your score.</p>
-        ${!app ? `<button class="rebtn" data-act="reapp:${id}">Apply now</button>` : app.status === 'pending' ? `<p class="restat">Application sent ${CR.fmtTime(app.at)}. The agent replies by tomorrow.</p>` : app.status === 'declined' ? `<p class="restat bad">Declined. ${esc(app.why)}</p>` : app.status === 'approved' ? `<p class="restat good">Approved. Sign by ${CR.fmtDate(app.until)}.</p>
+        ${S.mode === 'college' ? '<p class="restat">You can apply once you graduate.</p>' : !app ? `<button class="rebtn" data-act="reapp:${id}">Apply now</button>` : app.status === 'pending' ? `<p class="restat">Application sent ${CR.fmtTime(app.at)}. The agent replies by tomorrow.</p>` : app.status === 'declined' ? `<p class="restat bad">Declined. ${esc(app.why)}</p>` : app.status === 'approved' ? `<p class="restat good">Approved. Sign by ${CR.fmtDate(app.until)}.</p>
           <div class="rerow"><span>Deposit</span><b>${kmoney(sc.dep)}</b></div><div class="rerow"><span>Rent to the end of the first month</span><b>${kmoney(sc.first)}</b></div>${sc.brk ? `<div class="rerow"><span>Fee to break your current lease</span><b>${kmoney(sc.brk)}</b></div>` : ''}<div class="rerow tot"><span>Due now</span><b>${kmoney(sc.total)}</b></div>
           <button class="rebtn" data-act="resign:${app.id}">Sign the lease</button>` : ''}</div>`; }
     else if (sl) act = `<div class="rebox"><div class="rerow"><span>Asking price</span><b>${kmoney(sl.ask)}</b></div><div class="rerow"><span>Keyhole estimate</span><b>${kmoney(valueOf(p))}</b></div><div class="rerow"><span>Rent estimate</span><b>${kmoney(rentFull(p))}/mo</b></div><div class="rerow"><span>On the market</span><b>${dayNow() - sl.since} days</b></div>
       <p class="refine">Home loans arrive in a later update. For now you can browse, compare and watch prices move.</p></div>`;
     else act = `<div class="rebox"><b>Off the market.</b> Keyhole estimate ${kmoney(valueOf(p))}, or about ${kmoney(rentFull(p))} a month to rent.</div>`;
-    const html = `<div class="re redet">${gal}<div class="rehd"><b class="repr">${rl ? kmoney(rent) + '<small>/mo</small>' : sl ? kmoney(sl.ask) : kmoney(valueOf(p))}</b><span class="refa">${p.beds ? `<b>${p.beds}</b> bd` : '<b>Studio</b>'} · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]}${rl ? ' · For rent' : sl ? ' · For sale' : ''}</span></div>
+    const html = `<div class="re redet">${gal}<div class="rehd"><b class="repr">${S.mode === 'college' && (R.short || []).includes(id) ? kmoney(Math.round(rentFull(p) / sharers(p, true) / 100) * 100) + '<small>/mo your share</small>' : rl ? kmoney(rent) + '<small>/mo</small>' : sl ? kmoney(sl.ask) : kmoney(valueOf(p))}</b><span class="refa">${p.beds ? `<b>${p.beds}</b> bd` : '<b>Studio</b>'} · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]}${rl ? ' · For rent' : sl ? ' · For sale' : ''}</span></div>
       <p class="reblurb">${esc(blurb(p))}</p>${act}
       <h4>Facts</h4><div class="refacts">${facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
       ${c ? `<h4>Getting to ${esc(c.to)}</h4><div class="refacts">${[['Drive', c.car], ['Metro', c.metro], ['Bus', c.bus], ['Walk', c.walk]].map(([a, b]) => `<div><span>${a}</span><b>${b == null ? 'No easy route' : b + ' min'}</b></div>`).join('')}</div>` : ''}
@@ -8780,11 +8783,23 @@ window.GAME = (() => {
     const apps = R.apps.filter(a => a.status !== 'signed').sort((a, b) => b.at - a.at);
     const html = `<div class="re">${reTop()}<div class="retabs">${[['rent', 'Rent'], ['buy', 'Buy'], ['me', 'Your home']].map(([k, n]) => `<button data-act="retab:${k}" class="${RF.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${p ? `<button class="recard wide" data-go="homes:p.${p.id}">${photo(p, 'front')}<div class="recb"><span class="resu">Where you live</span><b class="repr">${esc(p.addr)}</b><span class="refa">${p.beds ? `${p.beds} bd` : 'Studio'} · ${p.baths} ba · ${sqft(p.area).toLocaleString('en-US')} sq ft · ${DNAME[p.d]}</span>
-        ${L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? 'You live in the residence hall until graduation. Keyhole is where you will find your first place.' : 'No home on record.'}</p>`}
+        ${L ? `<span class="read">Your share ${kmoney(L.rent)}/mo${L.n > 1 ? ` of ${kmoney(L.full)}` : ''} · lease to ${CR.fmtDate(L.end * 1440)} · deposit held ${kmoney(L.dep)}</span>` : ''}<span class="resu">${R.rob ? 'Rob lives with you' : 'Rob has his own place'}</span></div></button>` : `<p class="phnote">${S.mode === 'college' ? (R.gradPick ? `You live in the residence hall until graduation, then ${esc(propById(R.gradPick).addr)} with Rob from 5 July.` : gradOpen() ? 'You live in the residence hall until graduation. Rob’s shortlist for July is on the Rent tab.' : 'You live in the residence hall until graduation. Keyhole is where you will find your first place.') : 'No home on record.'}</p>`}
       ${N ? `<div class="rebox ok"><b>Moving to ${esc(np.addr)}</b><p>Lease from ${CR.fmtDate(N.start * 1440)}, your share ${kmoney(N.rent)} a month${N.rob ? ', Rob is coming' : ''}.</p>${dayNow() >= N.start ? '<button class="rebtn" data-act="remove:1">Move in</button>' : `<p class="refine">You can move in from ${CR.fmtDate(N.start * 1440)}. Until then rent on both places is yours.</p>`}</div>` : ''}
       <h4>Applications</h4>${apps.length ? apps.map(a => { const q = propById(a.pid); return `<button class="rerowb" data-go="homes:p.${q.id}"><b>${esc(q.addr)}</b><span class="restat ${a.status === 'approved' ? 'good' : a.status === 'declined' || a.status === 'lapsed' ? 'bad' : ''}">${{ pending: 'Waiting to hear', approved: 'Approved, sign by ' + CR.fmtDate(a.until), declined: 'Declined', lapsed: 'Approval lapsed' }[a.status]}</span></button>`; }).join('') : '<p class="phnote">None yet. Find a place on the Rent tab and apply.</p>'}
       <h4>Your credit</h4><button class="rerowb" data-go="credit"><b style="color:${b[2]}">${C.sc} · ${b[1]}</b><span>Open the Credit app</span></button></div>`;
     return { title: 'Keyhole', html }; }
+  // college: from week 11 Rob's shortlist of share houses sits at the top of the Rent tab, and picking one is how you learn the app
+  const gradOpen = () => S.mode === 'college' && S.week >= 11;
+  const gradList = () => { const R = reEnsure(); if (!R.short) R.short = gradPicks().map(p => p.id); return R.short.map(propById).filter(Boolean); };
+  function gradBox(p) { const R = S.re, full = rentFull(p), n = sharers(p, true), share = Math.round(full / n / 100) * 100, mine = R.gradPick === p.id;
+    return `<div class="rebox${mine ? ' ok' : ''}">${mine ? '<b>Your pick.</b> Rob is signing the lease with the agent.' : '<b>On Rob’s shortlist.</b>'}<div class="rerow"><span>Monthly rent</span><b>${kmoney(full)}</b></div><div class="rerow"><span>Your share, split ${n} ways${p.share ? ' with Rob and Jess' : ' with Rob'}</span><b>${kmoney(share)}</b></div>
+      <div class="rerow"><span>Security deposit, due at move-in</span><b>${kmoney(share)}</b></div><div class="rerow"><span>Lease</span><b>12 months from 5 July</b></div>
+      <p class="refine">Rent comes out of your bank account on the first of each month. The deposit comes back when you move out. Rob’s parents are guaranteeing this one, so there are no income checks.</p>
+      ${mine ? '' : `<button class="rebtn" data-act="regrad:${p.id}">${R.gradPick ? 'Switch to this one' : 'Pick this one with Rob'}</button>`}</div>`; }
+  function gradSection() { if (!gradOpen()) return ''; const R = S.re, L = gradList(), pk = R.gradPick && propById(R.gradPick);
+    return `<div class="rebox ok" style="margin-top:12px;margin-bottom:10px"><b>${pk ? `Moving to ${esc(pk.addr)} in July` : 'Rob’s shortlist'}</b><p>${pk ? 'You can still switch to another house on the shortlist before graduation.' : 'Rob saved four share houses for after graduation. Tap one to see its photos, floor plan, what your share of the rent comes to, and how long the trip to work is. Then pick one.'}</p></div>
+      <div class="regrid">${L.map(p => { const full = rentFull(p), n = sharers(p, true), x = { p, rent: Math.round(full / n / 100) * 100, since: dayNow() - 9 }; return card(x, false).replace('<small>/mo</small>', '<small>/mo your share</small>').replace(R.gradPick === p.id ? 'class="recard"' : '@@', 'class="recard picked"'); }).join('')}</div>
+      <p class="recount"><b>Everything else for rent</b><span>Browse now, filter below. You can apply for a place of your own once you graduate.</span></p>`; }
   function homesView(arg, bodyOf) { reEnsure(); if (arg && arg.startsWith('p.')) { const V = homeDetail(arg.slice(2)); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return V; }
     if (RF.tab === 'me') { const V = homesMe(); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return V; }
     const html = homesList(); setTimeout(() => fillPhotos(bodyOf && bodyOf()), 0); return { title: 'Keyhole', html }; }
@@ -8812,18 +8827,17 @@ window.GAME = (() => {
       toast('Application sent. The agent replies by tomorrow.', 3); return refreshApps(); }
     if (k === 'resign') { const a = R.apps.find(q => q.id === +arg); if (a && a.status === 'approved') signLease(a); return refreshApps(); }
     if (k === 'remove') { closePhone(); closeLaptop(); return moveMenu(); }
-    if (k === 'repin') { R.pin = arg; closePhone(); closeLaptop(); toggleMap(true); return; } }
+    if (k === 'repin') { R.pin = arg; S.pinAt = null; closePhone(); closeLaptop(); toggleMap(true); return; }
+    if (k === 'gigf') { GF.t = arg; GF.n = 8; return refreshApps(); } if (k === 'gigmore') { GF.n += 8; return refreshApps(); }
+    if (k === 'gpin') { const d = DOORS.find(q => doorKey(q) === arg); if (!d) return; S.pinAt = { x: d.x, y: d.y, t: (d.name || 'Here').toUpperCase() }; R.pin = null; closePhone(); closeLaptop(); toggleMap(true); return; }
+    if (k === 'regrad') { const p = propById(arg); if (!p || !gradOpen()) return; const was = R.gradPick; R.gradPick = arg; LST = null;
+      S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: false, text: was ? `Changed your mind? Fine. ${p.addr} it is. I will tell the agent.` : `${p.addr}! Good pick. I will sign it with the agent. We move in on the 5th of July, deposit comes out then.` }); phoneBadge();
+      toast(`You picked ${p.addr}. Rob is signing the lease for July.`, 4); return refreshApps(); } }
   // graduation: Rob has shortlisted a few share houses, and you pick
   function gradPicks() { const P = reg().props, r = rngFor(hash((S.player.name || 'x') + 'grad')), ok = p => (p.kind === 'house' || p.kind === 'terrace') && p.beds >= 2 && (p.tier === 'budget' || p.tier === 'mid') && ['inner', 'outer', 'west', 'east'].includes(p.d);
     const home = HOME && propById(HOME.id), pool = P.filter(p => ok(p) && p !== home).sort(() => r() - .5);
     const a = pool.find(p => p.d === 'outer' && p.tier === 'budget'), b = pool.find(p => p !== a && p.d === 'inner' && p.beds === 2), c = pool.find(p => p !== a && p !== b && p.kind === 'terrace');
     return [home, a, b, c].filter(Boolean); }
-  function gradHouses() { reEnsure(); return new Promise(res => { const L = gradPicks(), dest = destNow(); let done = false;
-    const cardG = p => { const full = rentFull(p), n = sharers(p, true), share = Math.round(full / n / 100) * 100, c = commute(p, dest || undefined), bt = bestTransit(c);
-      return `<div class="recard" role="button" tabindex="0" data-pick="${p.id}">${photo(p, 'front')}<div class="recb"><b class="repr">${kmoney(share)}<small>/mo your share</small></b><span class="refa"><b>${p.beds}</b> bd · <b>${p.baths}</b> ba · <b>${sqft(p.area).toLocaleString('en-US')}</b> sq ft</span><span class="read">${esc(p.addr)}</span><span class="resu">${RETN[p.type]} · ${DNAME[p.d]} · ${kmoney(full)} split ${n} ways${p.share ? ', with Jess' : ''}</span>${c ? `<span class="recm">${bt ? `${bt[0]} ${bt[1]} min · ` : ''}Drive ${c.car} min to ${esc(c.to)}</span>` : ''}</div></div>`; };
-    ttOpen(`<div class="re regrad">${reTop()}<p class="regh"><b>Rob’s shortlist</b><span>Leases from July. Pick one and Rob signs it with you.</span></p><div class="regrid">${L.map(cardG).join('')}</div></div>`, P2 => {
-      for (const bt of P2.querySelectorAll('[data-pick]')) bt.onclick = () => { done = true; closeMenu(); res(propById(bt.dataset.pick)); }; fillPhotos(P2); });
-    const iv = setInterval(() => { if (done) return clearInterval(iv); if ($('modal').hidden) { clearInterval(iv); res(L[0]); } }, 300); }); }
   // street carts: cheap food, mostly hot dogs, found as you walk around
   const CARTMENU = { 'HOT DOGS': [['Hot dog', 400, 25, 'A hot dog with mustard and onions.'], ['Two hot dogs and a soda', 950, 45, 'Two dogs and a cold soda.'], ['Soda', 200, 0, 'An ice cold soda.']],
     'PRETZELS': [['Soft pretzel', 350, 18, 'Warm, salty, perfect.'], ['Pretzel and a hot dog', 700, 38, 'The classic street lunch.']],
@@ -9785,7 +9799,7 @@ window.GAME = (() => {
     for (const b of $('phone').querySelectorAll('[data-act]')) b.onclick = () => phoneAct(b.dataset.act); bindForms($('phone')); }
   const ofIn = (k, ph) => `<input class="phin" data-of="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(OF[k])}">`;
   const dayWord = t => { const d = Math.floor(t / 1440) - Math.floor(S.time / 1440); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : CR.fmtDate(t); };
-  const RE_ACTS = new Set(['retab', 'rebeds', 'remax', 'redist', 'resort', 'remore', 'reph', 'reapp', 'resign', 'remove', 'repin']);
+  const RE_ACTS = new Set(['retab', 'rebeds', 'remax', 'redist', 'resort', 'remore', 'reph', 'reapp', 'resign', 'remove', 'repin', 'regrad', 'gigf', 'gigmore', 'gpin']);
   function phoneAct(a) { const [k, arg] = a.split(':'); if (RE_ACTS.has(k)) return reAct(k, arg);
     if (k === 'back') return back();
     if (k === 'study') { const [sk2, h2] = arg.split('.'); closeLaptop(); closePhone(); return study(sk2, +h2)(); }
@@ -10097,7 +10111,7 @@ window.GAME = (() => {
     if (S.week === 7 && !C.classes[1].length) { setTimeout(() => toast('Semester 2 has started. Choose your classes on your laptop.', 6), 0); return; }
     const ex = EXAMWK[S.week];
     let t = ex ? `Finals this morning at 9 in the Great Hall. Preparation: ${prepLine()}.` : `Week ${S.week}. Your lectures run all day at the Lecture Theatre. Go whenever suits you.`;
-    if (S.week === RECRUIT[0]) t += ' Graduate recruiting has opened. Firms are taking applications on the Jobs app.'; else if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
+    if (S.week === RECRUIT[1]) t += ' Last week for graduate applications.';
     toast(t, 8); }
   // ---------- college events: invitations, parties, clubs and trade-offs ----------
   // Each playable day draws a few events from the pool below. Most arrive as texts or emails with buttons in Messages. Saying yes
@@ -10369,11 +10383,13 @@ window.GAME = (() => {
     toast('', 0); await say('The chancellor', 'none', 'Ladies and gentlemen, the graduating class. Congratulations.', [{ text: 'Throw your cap in the air' }]);
     player.sit = null; S.player.degree = deg; S.player.gpa = g; CR.note(S, `Graduated: ${deg}${honors}${g != null ? `, GPA ${g.toFixed(2)}` : ''}.`);
     const off = (S.apps || []).find(a => a.status === 'accepted');
-    await say('Rob', VOICES.rob, off ? `We did it! And you have a job lined up at ${coById(off.co).name}. Show off. Now we need somewhere to live from July. I have saved a few share houses on Keyhole. You pick, I am easy.` : 'We did it! No idea what comes next, but we need somewhere to live from July. I have saved a few share houses on Keyhole. You pick, I am easy.', [{ text: 'Show me' }]);
-    G.hold = false; const pick = await gradHouses(); moveToShareHouse(pick); }
+        const R = reEnsure(), pk = R.gradPick && propById(R.gradPick), pick = pk || gradList()[0], home = pk ? `${pk.street}, here we come.` : `You never picked a place, so I signed us up for ${pick.addr}. The old share house. Jess says hi.`;
+    await say('Rob', VOICES.rob, off ? `We did it! And you have a job lined up at ${coById(off.co).name}. Show off. ${home}` : `We did it! No idea what comes next, but we have a roof. ${home}`, [{ text: 'July. Let’s go.' }]);
+    G.hold = false; moveToShareHouse(pick); }
   async function moveToShareHouse(pick) { await fadeTo('Seven weeks later', 'July. Moving day.', () => {
       S.mode = 'main'; const C = S.col; C.gradDay = false; CR.passMinutes(S, Math.max(0, MOVEIN - S.time), { asleep: false, drift: false }); dailyThings(MOVEIN - 1440, S.time);
-      { const R = reEnsure(), p = pick || (HOME && propById(HOME.id)); if (p) { R.home = p.id; R.lease = leaseFor(p, Math.floor(MOVEIN / 1440), true); R.rob = true; S.player.home = p.lot; LST = null; CR.note(S, `Signed a 12-month lease at ${p.addr} with Rob.`); } applyHome(); }
+      { const R = reEnsure(), p = pick || (HOME && propById(HOME.id)); if (p) { R.home = p.id; R.lease = leaseFor(p, Math.floor(MOVEIN / 1440), true); R.rob = true; S.player.home = p.lot; LST = null; CR.note(S, `Signed a 12-month lease at ${p.addr} with Rob.`);
+        const dep = R.lease.dep, paid = Math.max(0, Math.min(dep, S.player.bank)); S.player.bank -= paid; txn(`Security deposit, ${p.addr}`, -paid); if (paid < dep) { R.lease.dep = paid; S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: false, text: `I covered the rest of your deposit. ${money(dep - paid)}. No rush. Some rush.` }); } } applyHome(); }
       const N = S.player.needs; Object.assign(N, { energy: 82, mood: 68, hunger: 30 }); if (INSIDE) leaveInterior(); startAtHome(); skyForDay(); drawHud(); }, 1800);
     save('auto'); intro(); }
   // ---------- Rob shows you the basics, as they come up ----------
@@ -10384,6 +10400,10 @@ window.GAME = (() => {
     eat: { when: () => S.player.needs.hunger >= 55, rob: 'Was that your stomach? There is pasta in the kitchenette, and nobody has stolen it yet.', text: 'You eaten? There is pasta back at the dorm if you are broke.', key: 'The stove in the kitchenette cooks a cheap meal' },
     laptop: { when: () => roomKey() === 'dorm' && INSIDE && (() => { const f = INSIDE.furn.find(q => q.ck === 'desk'); return f && Math.hypot(player.x - (INSIDE.ox + f.x), player.y - (INSIDE.oy + f.y)) < 1.8; })(), rob: 'That laptop has been asleep all break. The study apps still work, apparently.', key: 'Walk up to your desk and press E' },
     study: { when: () => Object.keys(S.col.att).length > 0 && CR.parts(S.time).h < 20, rob: 'Library later? Finals sneak up on you.', text: 'Library later? Finals sneak up on you. Trust me, I am the expert on being surprised.', key: 'Study at the College Library. M opens the map' },
+    jobs: { when: () => recruiting(), msg: true, rob: 'Grad recruiting just opened. Every firm hiring graduates is on the Jobs app on your phone. Apply before week 10. The interviews are at their towers, so look sharp.', key: 'P opens your phone, then Jobs' },
+    broke: { when: () => !S.gig && S.player.bank + S.player.cash < 15000, msg: true, rob: 'Money tight? Same. The Jobs app has casual work under the grad jobs. Cafes, bars, the supermarket. You pick your own shifts around lectures.', key: 'Jobs app, Casual and part-time' },
+    home: { when: () => S.week >= 11 && !(S.re && S.re.gradPick), msg: true, rob: 'We need somewhere to live after graduation. I saved four share houses on Keyhole. Have a look, photos, floor plans, how far from work, and pick one. I am easy.', key: 'P opens your phone, then Keyhole' },
+    home2: { when: () => S.week >= 12 && !(S.re && S.re.gradPick), msg: true, rob: 'Last week of college and we still have nowhere to live. Keyhole. Pick a house. Please. I am begging.', key: 'Keyhole, Rob’s shortlist' },
     sleep: { when: () => S.player.needs.energy < 35 || CR.parts(S.time).h >= 22, rob: 'You look wrecked. Go to bed, the week is not going anywhere.', text: 'Do not stay out all night. Your bed misses you. I do not, but your bed does.', key: 'Sleeping in your bed ends the week' } };
   function tutShow() { const b = $('tut'); if (b) b.hidden = true; }
   function tutTick() { if (S && dormDoor) dormDoor.sub = S.mode === 'college' ? 'Your room with Rob' : 'Residents only'; const C = S && S.col; if (!C || C.tut == null || !isCol() || G.hold || FF || fading || !$('modal').hidden || !$('dlg').hidden) return; C.tips = C.tips || {};
@@ -10391,7 +10411,8 @@ window.GAME = (() => {
     if (C.tipAt && S.time - C.tipAt < 25) return;
     for (const [k, T] of Object.entries(TIPS)) { if (C.tips[k]) continue; let ok = false; try { ok = T.when(); } catch (e) { } if (!ok) continue;
       C.tips[k] = 'shown'; C.tipAt = S.time; const inDorm = roomKey() === 'dorm';
-      if (inDorm) say('Rob', VOICES.rob, T.rob, [{ text: 'Got it.' }]).then(() => toast(T.key, 4)); else toast(`Rob: ${T.text || T.rob}  ·  ${T.key}`, 7); return; } }
+      if (T.msg) { S.msgs.unshift({ cid: 'rob', me: false, t: S.time, read: inDorm, text: T.text || T.rob }); phoneBadge(); }
+      if (inDorm) say('Rob', VOICES.rob, T.rob, [{ text: 'Got it.' }]).then(() => toast(T.key, 4)); else toast(T.msg ? `New message from Rob  ·  ${T.key}` : `Rob: ${T.text || T.rob}  ·  ${T.key}`, 7); return; } }
   function tutRob() { }
   // Rob's walkthrough of the first morning, in order: eat, then enrol on the laptop, then a text from his own number.
   // Each step waits for the one before it and for any menu to close; skipping ahead (enrolling before eating) is fine.
@@ -10533,7 +10554,7 @@ window.GAME = (() => {
   const homeNow = () => !S ? null : S.mode === 'college' ? dormDoor : (S.player.home && DOORAT.get(S.player.home)) || homeDoor;
   const workNow = () => S && S.mode !== 'college' && S.player.job && S.player.job.co ? empDoor() : null;
   window.mapRole = d => d === homeNow() ? 'home' : d === workNow() ? 'work' : null;
-  window.mapPins = () => { const out = [[homeNow(), 'HOME'], [workNow(), 'WORK']].filter(([d]) => d).map(([d, t]) => ({ t, x: d.x, y: d.y })); const pp = S && S.re && S.re.pin && propById(S.re.pin); if (pp) out.push({ t: pp.beds ? pp.beds + ' BD ' + pp.street.toUpperCase() : 'STUDIO ' + pp.street.toUpperCase(), x: pp.x, y: pp.y }); return out; };
+  window.mapPins = () => { const out = [[homeNow(), 'HOME'], [workNow(), 'WORK']].filter(([d]) => d).map(([d, t]) => ({ t, x: d.x, y: d.y })); if (S && S.pinAt) out.push(Object.assign({}, S.pinAt)); const pp = S && S.re && S.re.pin && propById(S.re.pin); if (pp) out.push({ t: pp.beds ? pp.beds + ' BD ' + pp.street.toUpperCase() : 'STUDIO ' + pp.street.toUpperCase(), x: pp.x, y: pp.y }); return out; };
   // which inside a door leads to, whether it is open, and how busy it is at this hour
   const intKey = d => d.k === 'venue' ? ({ cafe: 'cafe', bar: 'bar', lounge: 'lounge', restaurant: 'rest', takeout: 'slice', club: 'club' })[d.vk] : d.k === 'store' ? ({ gym: 'gym', super: 'market', conv: 'conv' })[d.sk] : d.k === 'dealer' ? 'dealer' : d.k === 'place' ? (d.to === 'hall' ? hallKey() : d.to) : null;
   const placeOpen = d => { const h = gHour(), vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23);
@@ -10588,17 +10609,29 @@ window.GAME = (() => {
     clerk: { t: 'Night clerk', key: 'conv', door: d => d.sk === 'conv', rate: 1900, night: 300, tips: [0, 0], spot: [11.0, 9.6, 0, -1], tired: 6, about: 'Any hours you like, $3 an hour more after 10 pm.' } };
   const openAtH = (d, h) => { h = ((h % 24) + 24) % 24; const vk = d.vk; if (d.k === 'venue') return vk === 'club' ? (h >= 21 || h < 3) : vk === 'cafe' ? (h >= 6 && h < 17) : (vk === 'bar' || vk === 'lounge') ? (h >= 11 || h < 1) : (h >= 11 && h < 23); if (d.k === 'store') return STORE[d.sk].open(h); return true; };
   const gigDoor = () => S.gig && DOORS.find(d => doorKey(d) === S.gig.door);
-  // this week's openings: one venue for each kind of casual work, the same all week
-  function gigOpenings() { const wk = Math.floor((Math.floor(S.time / 1440) + 3) / 7), out = [];
-    for (const [id, G2] of Object.entries(GIGS)) { const ds = DOORS.filter(G2.door); if (!ds.length) continue; const d = ds[hash(id + wk) % ds.length]; out.push({ id, d, G: G2 }); } return out; }
+  // openings come and go at every venue: someone quits, a busy season starts, a new owner hires. Each venue and role has its own
+  // seeded staffing churn, so on any day roughly one in eight places is advertising, an ad runs one to three weeks, then it is filled.
+  const GIGWHY = ['Someone just quit.', 'Busy season, adding staff.', 'Replacing a staff member who moved away.', 'Covering a parental leave.', 'New owner, hiring a fresh team.', 'A regular shift came free.', 'Their last hire did not work out.', 'Extending opening hours.'];
+  function gigOpenings() { const d = Math.floor(S.time / 1440); if (gigOpenings.c && gigOpenings.c.d === d) return gigOpenings.c.L; const out = [];
+    for (const [id, G2] of Object.entries(GIGS)) { const ds = DOORS.filter(G2.door), q = Math.min(1, Math.max(.38, 3.5 / (ds.length || 1))); for (const door of ds) { const key = doorKey(door), P = 40, b0 = Math.floor(d / P);
+      for (const b of [b0 - 1, b0]) { const r = rngFor(hash(id + key + 'b' + b)); if (r() > q) continue; const st = b * P + Math.floor(r() * P), len = 6 + Math.floor(r() * 15);
+        if (d >= st && d < st + len) { out.push({ id, d: door, G: G2, since: st, closes: st + len, why: GIGWHY[Math.floor(r() * GIGWHY.length)] }); break; } } } }
+    gigOpenings.c = { d, L: out }; return out; }
+  const GF = { t: 'all', n: 8 };
+  const homeSpot = () => { const h = S.mode === 'college' ? dormDoor : homeNow(); return h ? [h.x, h.y] : [player.x, player.y]; };
+  const kmFrom = (x, y) => { const [hx, hy] = homeSpot(), m = Math.hypot(x - hx, y - hy) * 1.3; return m < 950 ? `${Math.round(m / 80) || 1} min walk from home` : `${(m / 1000).toFixed(1)} km from home`; };
   function takeGig(id, key) { const G2 = GIGS[id], d = DOORS.find(q => doorKey(q) === key); if (!G2 || !d) return;
     if (S.gig && S.gigAsk !== id + key) { S.gigAsk = id + key; return toast(`You already work at ${S.gig.name}. Tap again to quit that and start here.`, 3.5); }
     S.gigAsk = null; S.gig = { id, door: key, name: d.name, since: S.time, shifts: 0, earned: 0 }; txn(`Started as ${G2.t.toLowerCase()}, ${d.name}`, 0); S.tx.shift();
     S.mail = S.mail || []; S.mail.unshift({ t: S.time, subj: `${G2.t} at ${d.name}`, text: `Great to have you. Pick your own hours. Come in any time we are open, find the counter and start a shift. Pay is ${money(G2.rate)} an hour${G2.tips[1] ? ' plus tips' : ''}, into your account after each shift.`, read: false });
     toast(`You start as ${G2.t.toLowerCase()} at ${d.name}. Work whenever they are open.`, 4); }
   const gigSection = () => '<p class="phsec">Casual and part-time</p>' + (S.gig ? `<div class="phrow" style="cursor:default"><b>${esc(GIGS[S.gig.id].t)}, ${esc(S.gig.name)} <span style="float:right">yours</span></b><span>${S.gig.shifts} shift${S.gig.shifts === 1 ? '' : 's'}, ${money(S.gig.earned)} earned</span><button class="phbtn" data-act="gigquit">Quit</button></div>` : '')
-    + gigOpenings().filter(o => !(S.gig && S.gig.door === doorKey(o.d))).map(o => `<div class="phrow" style="cursor:default"><b>${esc(o.G.t)} <span style="float:right">${money(o.G.rate)} an hour</span></b><span>${esc(o.d.name)}${o.G.tips[1] ? ', plus tips' : ''} · ${esc(DNAME[districtAt(o.d.x, o.d.y)] || '')}</span><span style="white-space:normal">${esc(o.G.about)}</span><button class="phbtn" data-act="gig:${o.id}.${doorKey(o.d)}">Take it, start any time</button></div>`).join('')
-    + '<p class="phnote">Casual work fits around a career. Choose your own shifts while the place is open.</p>';
+    + (() => { const all = gigOpenings().filter(o => !(S.gig && S.gig.door === doorKey(o.d))), [hx, hy] = homeSpot(), dist = o => Math.hypot(o.d.x - hx, o.d.y - hy), d0 = Math.floor(S.time / 1440);
+      const cnt = id => all.filter(o => o.id === id).length, L = all.filter(o => GF.t === 'all' || o.id === GF.t).sort((a, b) => dist(a) - dist(b));
+      return `<div class="gigf">${[['all', 'All', all.length], ...Object.entries(GIGS).map(([id, G2]) => [id, G2.t, cnt(id)])].map(([id, n, c]) => `<button class="${GF.t === id ? 'on' : ''}" data-act="gigf:${id}">${esc(n)} <i>${c}</i></button>`).join('')}</div>`
+        + (L.slice(0, GF.n).map(o => `<div class="phrow" style="cursor:default"><b>${esc(o.G.t)} <span style="float:right">${money(o.G.rate)} an hour</span></b><span>${esc(o.d.name)}${o.G.tips[1] ? ', plus tips' : ''} · ${esc(DNAME[districtAt(o.d.x, o.d.y)] || '')}</span><span style="white-space:normal;color:#7fd1ae">${kmFrom(o.d.x, o.d.y)}</span><span style="white-space:normal">${esc(o.why)} ${esc(o.G.about)} ${d0 - o.since < 1 ? 'Posted today.' : `Posted ${d0 - o.since} day${d0 - o.since === 1 ? '' : 's'} ago.`}</span><div style="display:flex;gap:8px;margin-top:6px"><button class="phbtn" data-act="gig:${o.id}.${doorKey(o.d)}">Take it, start any time</button><button class="phbtn ghost" data-act="gpin:${doorKey(o.d)}">Map</button></div></div>`).join('') || '<p class="phnote">Nobody is hiring for that right now. Ads come and go every few days.</p>')
+        + (L.length > GF.n ? '<button class="phbtn ghost" data-act="gigmore:1" style="width:100%">Show more</button>' : ''); })()
+    + '<p class="phnote">Closest to home first. Places hire as staff come and go, so check back. Casual work fits around a career or classes. Choose your own shifts while the place is open.</p>';
   function quitGig() { if (!S.gig) return; toast(`You hand in your apron at ${S.gig.name}.`, 3); S.gig = null; }
   const gigHere = () => { const d = savedOut && savedOut.door, G2 = S.gig && GIGS[S.gig.id]; return G2 && d && doorKey(d) === S.gig.door && roomKey() === G2.key ? G2 : null; };
   const standAt = (x, y, hx, hy) => on => { if (on) { player.saved = { x: player.x, y: player.y, hx: player.hx, hy: player.hy }; player.x = INSIDE.ox + x; player.y = INSIDE.oy + y; player.sit = null; player.hx = hx; player.hy = hy; player.moving = false; } else Object.assign(player, player.saved || {}); };
@@ -10883,7 +10916,7 @@ window.GAME = (() => {
 
   // ---------------- start ----------------
   const G = { hold: false, key, tick, say, drawOver: g => { try { drawObjective(g); } catch (e) { } }, get S() { return S; }, music, HOME, WORK, homeDoor, workDoor, save, load, interact, roomKey, openPhone, closePhone, openLaptop, closeLaptop, startGame, ffwd, get FF() { return FF; }, get phoneOpen() { return phoneOpen; }, use: f => useRoom(f), dev: { col: { colSvc, colBed, lecture, sitExam, endWeek, postExam, ceremony, tutDone, gpa, degreeOf, evReply: (id, i) => colEvReply(id, i), evScene: (id) => colScene(id), ev: () => evC(), enterDoor: k => enterPlace(k === 'dorm' ? dormDoor : k === 'lecture' ? lectureDoor : DOORS.find(d => d.to === k)), refreshJobs, applyJob, acceptOffer, interview: () => { const a = S.apps.find(q => q.status === 'interview'); return a && interview(a, DOORS.find(d => d.k === 'hq' && d.co === a.co)); }, weekStart }, dailyThings: (a, b) => dailyThings(a, b), bookLeave, WORK_EVENTS, setForce: id => { forceEvent = id; }, stat, gainSkill, gateText, gateMargin, ladderFor, promoGaps, workXP, pauseMenu, hrsTo, ptsFrom }, get busy() { return !!(modalOpen || dlgOpen || FF || fading); } };
-  G.RE = { reg, listings, valueOf, rentFull, snap, propById, commute, reEnsure, applyHome, leaseFor, sharers, gradPicks, planSVG, reDay, ixAt, reTick, gradHouses, gradMove: async () => moveToShareHouse(await gradHouses()), pass: m => { const t0 = S.time; CR.passMinutes(S, m); dailyThings(t0, S.time); }, get RF() { return RF; } };
+  G.RE = { reg, listings, valueOf, rentFull, snap, propById, commute, reEnsure, applyHome, leaseFor, sharers, gradPicks, planSVG, reDay, ixAt, reTick, gradList, gigOpenings, ceremony: () => ceremony(), tutTick: () => tutTick(), get GF() { return GF; }, pass: m => { const t0 = S.time; CR.passMinutes(S, m); dailyThings(t0, S.time); }, get RF() { return RF; } };
   setTimeout(showTitle, 0);
   return G;
 })();
