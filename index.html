@@ -2734,11 +2734,10 @@ const PXM = 14;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; W2 = W / 2; H2 = H / 2; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); shCv.width = cv.width; shCv.height = cv.height; }
 addEventListener('resize', resize); resize();
 let ROT = 0, CT = 1, ST = 0;
-// ELEV: a straight-on view of a facade for listing photos. Screen x runs along the street, height goes up the screen, and depth
-// lifts a little so roofs show as a thin strip, as from a camera across the road
+// ELEV: a street-level photo of a facade for listing photos, a camera across the road looking straight at it, in true perspective
 let ELEV = null;
 function P(x, y, z) { if (ELEV) { const A = LOCALF ? (ELEV.lf === LOCALF ? ELEV.la : (ELEV.lf = LOCALF, ELEV.la = toL(LOCALF, ELEV.ax, ELEV.ay))) : [ELEV.ax, ELEV.ay], ex = x - A[0], ey = y - A[1];
-    let dd = ex * ST + ey * CT; if (dd < -ELEV.d0) dd = -ELEV.d0 + (dd + ELEV.d0) * .12; return [W2 + (ex * CT - ey * ST) * k, H2 - z * k + dd * k * ELEV.q]; }
+    const dd = ex * ST + ey * CT, f = ELEV.D / Math.max(.5, ELEV.D - dd); return [W2 + (ex * CT - ey * ST) * k * f, ELEV.hor + (ELEV.ch - z) * k * f]; }
   const dx = x - cx, dy = y - cy;
   if (INSIDE || PFLAT) return [W2 + (dx * CT - dy * ST) * k, H2 + (dx * ST + dy * CT) * k - z * k * (INSIDE ? .42 : TILT)];
   const s = k * (1 + z / LEAN); return [W2 + (dx * CT - dy * ST) * s, H2 + (dx * ST + dy * CT) * s]; }
@@ -3216,6 +3215,7 @@ function patFace(b, T, pt, L, zb, zt, z0, FH, sh2, fi, ti, litP, lf) {
   return anyLit;
 }
 // tower tops from the reference sheet
+function polyContains(P0, x, y) { let c = false; for (let i = 0, j = P0.length - 1; i < P0.length; j = i++) { const [xi, yi] = P0[i], [xj, yj] = P0[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 function drawTop(b, T, zt) {
   const t = b.top, n = ENV.night, poly = T.poly || polyRect(T.x0, T.y0, T.x1, T.y1), [cxm, cym] = polyCentroid(poly), w = T.x1 - T.x0, d = T.y1 - T.y0, m = Math.min(w, d), snow = ENV.snow;
   const sortEdges = () => poly.map((a, i) => { const c = poly[(i + 1) % poly.length]; return { a, c, d: Math.hypot(cx - (a[0] + c[0]) / 2, cy - (a[1] + c[1]) / 2) }; }).sort((A, B) => B.d - A.d);
@@ -3237,7 +3237,10 @@ function drawTop(b, T, zt) {
     ctx.save(); ctx.translate(cc[0], cc[1]); ctx.rotate(ROT + Math.atan2(b.F.s, b.F.c)); ctx.fillStyle = tone([236, 236, 230], z); ctx.font = `700 ${rr * .9}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', 0, 0); ctx.restore();
     if (n > .2) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; beacon(P(cxm + Math.cos(a) * r, cym + Math.sin(a) * r, z), [120, 255, 140], 2.4); } }
   else if (t.type === 'garden') { const deck = polyXform(poly, cxm, cym, .92); fillPoly(deck.map(q => P(q[0], q[1], zt + .15)), tone(snow ? [230, 232, 236] : [150, 120, 92], zt));
-    const nb = 4, bw = w * .6 / nb; for (let i = 0; i < nb; i++) { const x0 = cxm - w * .3 + i * bw + .6, x1 = x0 + bw - 1.2; drawBox(x0, cym - d * .3, x1, cym + d * .3, zt, zt + .7, [96, 90, 84], tone(snow ? [236, 238, 240] : [84, 124, 66], zt + .7)); for (let j = 0; j < 3; j++) { const y = cym - d * .2 + j * d * .2; drawCyl((x0 + x1) / 2, y, Math.min(1.4, bw * .32), zt + .7, zt + 2.2, snow ? [220, 226, 230] : [70, 116, 60]); } } }
+    // planter beds inside the largest box that fits the deck, so L and court shapes keep them on the roof
+    let gx0 = cxm - w * .3, gx1 = cxm + w * .3, gy0 = cym - d * .3, gy1 = cym + d * .3; const inD = (x, y) => polyContains(deck, x, y);
+    for (let it = 0; it < 12 && !(inD(gx0, gy0) && inD(gx1, gy0) && inD(gx0, gy1) && inD(gx1, gy1)); it++) { gx0 = cxm + (gx0 - cxm) * .85; gx1 = cxm + (gx1 - cxm) * .85; gy0 = cym + (gy0 - cym) * .85; gy1 = cym + (gy1 - cym) * .85; }
+    const nb = 4, gw = gx1 - gx0, gd = gy1 - gy0, bw = gw / nb; for (let i = 0; i < nb; i++) { const x0 = gx0 + i * bw + .6, x1 = x0 + bw - 1.2; if (x1 - x0 < .6) continue; drawBox(x0, gy0, x1, gy1, zt, zt + .7, [96, 90, 84], snow ? [236, 238, 240] : [84, 124, 66]); for (let j = 0; j < 3; j++) { const y = gy0 + gd * (.17 + j * .33); drawCyl((x0 + x1) / 2, y, Math.min(1.4, bw * .32, gd * .14), zt + .7, zt + 2.2, snow ? [220, 226, 230] : [70, 116, 60]); } } }
   else if (t.type === 'pool') { const deck = polyXform(poly, cxm, cym, .94); fillPoly(deck.map(q => P(q[0], q[1], zt + .1)), tone([196, 192, 182], zt));
     const pw = w * .5, pd = d * .4, pr = polyRect(cxm - pw / 2, cym - pd / 2, cxm + pw / 2, cym + pd / 2); fillPoly(pr.map(q => P(q[0], q[1], zt + .12)), snow ? tone([200, 214, 224], zt) : n > .3 ? `rgba(80,200,230,${.6 + .3 * n})` : tone([98, 176, 196], zt));
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i < 4; i++) { const y = cym - pd / 2 + pd * i / 4, a = P(cxm - pw / 2 + .5, y, zt + .13), c = P(cxm + pw / 2 - .5, y, zt + .13); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); } ctx.stroke();
@@ -3404,6 +3407,7 @@ function roofPoly(x0, y0, x1, y1, z) { return [P(x0, y0, z), P(x1, y0, z), P(x1,
 function fillPoly(pts, style) { ctx.fillStyle = style; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
 function drawRoof(b, T, top) {
   const zt = T.zt, snow = ENV.snow;
+  if (ELEV && !b.pitched && zt > ELEV.ch) { if (b.top && top && b.top.type === 'gables') drawTop(b, T, zt); return; } // a flat roof above the camera cannot be seen from the street
   const rc0 = T.roofC || b.roofC, rc = snow ? [222, 226, 232] : ENV.wet ? mulc(rc0, .78) : rc0;
   if (b.pitched) { drawPitched(b, T, rc); return; }
   const zv = j => T.ztv ? T.ztv[j] : zt;
@@ -8691,26 +8695,25 @@ window.GAME = (() => {
     const Wc = 720, Hc = 480, gy = Math.round(Hc * .7), side = ['N', 'S', 'E', 'W'].find(q => b.st[q]) || 'N';
     const f = faceW(b, b.tiers[0], side), fx = (f.ax + f.bx) / 2, fy = (f.ay + f.by) / 2, nx = f.nx, ny = f.ny, tx = -ny, ty = nx;
     let u0 = 1e9, u1 = -1e9; for (const T of b.tiers) for (const s2 of ['N', 'S', 'E', 'W']) { const q = faceW(b, T, s2); for (const [x, y] of [[q.ax, q.ay], [q.bx, q.by]]) { const u = (x - fx) * tx + (y - fy) * ty; u0 = Math.min(u0, u); u1 = Math.max(u1, u); } }
-    const fw = Math.max(6, u1 - u0), Htot = b.H + (b.pitched ? b.pitched.h : b.top ? 2.6 : 0) + 2, sc = Math.min(Wc * .6 / fw, (gy - 34) / Htot), mid = (u0 + u1) / 2, ax = fx + tx * mid, ay = fy + ty * mid;
+    const fw = Math.max(6, u1 - u0), Htot = b.H + (b.pitched ? b.pitched.h : b.top ? 2.6 : 0) + 2, sc = Math.min(Wc * .46 / fw, (gy - 34) / Htot), mid = (u0 + u1) / 2, ax = fx + tx * mid, ay = fy + ty * mid;
     const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather }; let url = null;
     try {
       W = Wc; H = Hc; W2 = Wc / 2; H2 = gy; DPR = 1; cv.width = Wc; cv.height = Hc; shCv.width = Wc; shCv.height = Hc;
       hour = 10.5; weather = 'clear'; INSIDE = null; computeEnv(); ROT = Math.atan2(nx, ny); CT = Math.cos(ROT); ST = Math.sin(ROT); k = sc; zoom = sc / PXM;
-      cx = ax + nx * 4000; cy = ay + ny * 4000; const q = .2, d0 = b.house ? 14 : 10; ELEV = { ax, ay, q, d0 };
-      const g = ctx; g.setTransform(1, 0, 0, 1, 0, 0);
-      const sk = g.createLinearGradient(0, 0, 0, gy); sk.addColorStop(0, '#86aed3'); sk.addColorStop(1, '#d9e4ec'); g.fillStyle = sk; g.fillRect(0, 0, Wc, Hc);
-      // the ground, front yard to kerb, then the road, in the game's own colours
-      const yardM = b.house ? 7 : 3.5, Y = d => gy + d * sc * q;
-      const gt = Y(-d0 - 2), rr = rngFor(p.seed % 9973 + 5), urban = ['cbd', 'core', 'mid', 'hside', 'east', 'west', 'docks'].includes(p.d);
-      if (['hills', 'hvillage', 'ranges'].includes(p.d)) { g.fillStyle = '#9fb1a0'; g.beginPath(); g.moveTo(0, gt); for (let x = 0; x <= Wc; x += 24) g.lineTo(x, gt - 50 - Math.sin(x / 90 + rr()) * 26); g.lineTo(Wc, gt); g.fill(); }
-      else { g.fillStyle = urban ? '#b9c5cf' : '#c4cfcc'; for (let x = 0; x < Wc; x += 16 + rr() * 26) { const h = urban ? 50 + rr() * 140 : 10 + rr() * 22; g.fillRect(x, gt - h, 14 + rr() * 36, h); } }
-      g.fillStyle = b.house ? '#7d9868' : '#a9a69d'; g.fillRect(0, gt, Wc, Y(yardM) - gt);
-      g.fillStyle = '#c3bfb4'; g.fillRect(0, Y(yardM), Wc, Math.max(6, 3 * sc * q)); g.fillStyle = '#86837c'; g.fillRect(0, Y(yardM + 3), Wc, 3); g.fillStyle = '#4b4d51'; g.fillRect(0, Y(yardM + 3) + 3, Wc, Hc);
-      g.fillStyle = '#d9c97a'; for (let x = 12; x < Wc; x += 70) g.fillRect(x, Y(yardM + 3) + 26, 34, 3);
-      // everything near, drawn back to front
-      const near = [], lat = Wc / 2 / sc + 25;
-      for (const bb of buildings) { const bx = (bb.wb.x0 + bb.wb.x1) / 2, by = (bb.wb.y0 + bb.wb.y1) / 2, u = (bx - ax) * tx + (by - ay) * ty, d = (bx - ax) * nx + (by - ay) * ny; if (bb === b || (Math.abs(u) < lat + 30 && d > -45 && d < 6)) near.push([bb === b ? d + .01 : d, () => drawBuilding(bb)]); }
-      for (const pp of props) { if (pp.x == null) continue; const u = (pp.x - ax) * tx + (pp.y - ay) * ty, d = (pp.x - ax) * nx + (pp.y - ay) * ny; if (Math.abs(u) < lat && d > -1 && d < yardM + 3.5) near.push([d, () => drawProp(pp)]); }
+      const yardM = b.house ? 7 : 3.5, D = yardM + 3 + 15, ch = b.house ? 2.4 : 3.2, hor = gy - ch * sc; ELEV = { ax, ay, D, ch, hor }; cx = ax + nx * D; cy = ay + ny * D;
+      const g = ctx, Yd = dd => hor + ch * sc * D / Math.max(.5, D - dd); g.setTransform(1, 0, 0, 1, 0, 0);
+      const sk = g.createLinearGradient(0, 0, 0, hor); sk.addColorStop(0, '#86aed3'); sk.addColorStop(1, '#dbe5ec'); g.fillStyle = sk; g.fillRect(0, 0, Wc, Hc);
+      // the far city or hills on the horizon, then the ground from the horizon to the kerb, the footpath and the road
+      const rr = rngFor(p.seed % 9973 + 5), urban = ['cbd', 'core', 'mid', 'hside', 'east', 'west', 'docks'].includes(p.d);
+      if (['hills', 'hvillage', 'ranges'].includes(p.d)) { g.fillStyle = '#a3b5a4'; g.beginPath(); g.moveTo(0, hor); for (let x = 0; x <= Wc; x += 24) g.lineTo(x, hor - 34 - Math.sin(x / 90 + rr()) * 18); g.lineTo(Wc, hor); g.fill(); }
+      else { g.fillStyle = urban ? '#bcc7d0' : '#c7d1ce'; for (let x = 0; x < Wc; x += 12 + rr() * 22) { const h = urban ? 20 + rr() * 70 : 4 + rr() * 12; g.fillRect(x, hor - h, 10 + rr() * 26, h); } }
+      const gd = g.createLinearGradient(0, hor, 0, Yd(0)); gd.addColorStop(0, b.house ? '#a7b39c' : '#b9b8b2'); gd.addColorStop(1, b.house ? '#7d9868' : '#a9a69d'); g.fillStyle = gd; g.fillRect(0, hor, Wc, Yd(yardM) - hor);
+      g.fillStyle = '#c3bfb4'; g.fillRect(0, Yd(yardM), Wc, Yd(yardM + 3) - Yd(yardM)); g.fillStyle = '#86837c'; g.fillRect(0, Yd(yardM + 3), Wc, 3); g.fillStyle = '#4b4d51'; g.fillRect(0, Yd(yardM + 3) + 3, Wc, Hc);
+      // everything near, drawn back to front: the buildings in frame beside and behind it, then street furniture in front
+      const near = [], halfAt = dd => Wc / 2 / (sc * D / Math.max(.5, D - dd)) + 4;
+      for (const bb of buildings) { if (bb.bowl) continue; let lo = 1e9, hi = -1e9, dn = 1e9, dx2 = -1e9; for (const [x, y] of [[bb.wb.x0, bb.wb.y0], [bb.wb.x1, bb.wb.y0], [bb.wb.x0, bb.wb.y1], [bb.wb.x1, bb.wb.y1]]) { const u = (x - ax) * tx + (y - ay) * ty, d = (x - ax) * nx + (y - ay) * ny; lo = Math.min(lo, u); hi = Math.max(hi, u); dn = Math.min(dn, d); dx2 = Math.max(dx2, d); }
+        const hw = halfAt(dx2); if (bb === b || (hi > -hw && lo < hw && dx2 > -180 && dn < 4 && dx2 < yardM + 2)) near.push([(dn + dx2) / 2, () => drawBuilding(bb)]); }
+      for (const pp of props) { if (pp.x == null) continue; const u = (pp.x - ax) * tx + (pp.y - ay) * ty, d = (pp.x - ax) * nx + (pp.y - ay) * ny; if (Math.abs(u) < halfAt(d) && d > -1 && d < yardM + 3.5) near.push([d, () => drawProp(pp)]); }
       near.sort((a2, b2) => a2[0] - b2[0]); for (const [, fn] of near) { try { fn(); } catch (e) { } g.setTransform(1, 0, 0, 1, 0, 0); }
       url = cv.toDataURL('image/jpeg', .86);
     } catch (e) { console.error(e); }
@@ -8730,7 +8733,7 @@ window.GAME = (() => {
       else { INSIDE = null; LEAN = 84; ROT = Math.atan2(p.nx, p.ny); const bh = p.bld ? p.bld.H : 6;
         // the front: a low, wide-angle shot from the street, the building rising into the top of the frame
         if (kind === 'front') { if (p.bld) { LEAN = bh / 1.3; zoom = .8; } else { LEAN = 18; zoom = p.kind === 'mansion' ? 1.2 : 2; } const D = p.bld ? 110 / (PXM * .8) - 1.5 : p.kind === 'mansion' ? 8 : 5; cx = p.x + p.nx * D; cy = p.y + p.ny * D; up = Math.min(p.bld ? 330 : 370, H2 - 2); }
-        else { zoom = p.kind === 'tower' ? .32 : p.bld ? .5 : p.kind === 'mansion' ? .6 : .85; const back = p.bld ? 14 : 6; cx = p.x - p.nx * back; cy = p.y - p.ny * back; } }
+        else { const bl = LOTB.get(p.lot) || [], wb = bl.length ? bl.reduce((o, q) => ({ x0: Math.min(o.x0, q.wb.x0), y0: Math.min(o.y0, q.wb.y0), x1: Math.max(o.x1, q.wb.x1), y1: Math.max(o.y1, q.wb.y1) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }) : null, span = wb ? Math.max(wb.x1 - wb.x0, wb.y1 - wb.y0) : 20, bh = Math.max(6, ...bl.map(q => q.H || 6)); zoom = Math.max(.06, Math.min(.9, 480 * .5 / (span * (1 + bh / 84) + 16) / PXM)); cx = wb ? (wb.x0 + wb.x1) / 2 + p.nx * span * .12 : p.x; cy = wb ? (wb.y0 + wb.y1) / 2 + p.ny * span * .12 : p.y; } }
       k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT);
       if (INSIDE) renderInterior(); else renderScene();
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
