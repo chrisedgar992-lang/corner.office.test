@@ -80,6 +80,27 @@ kbd{display:inline-block;min-width:16px;text-align:center;border:1px solid rgba(
 #radio span{color:var(--muted)}
 #menuBtn{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:12}
 .modal{position:fixed;inset:0;background:rgba(8,9,11,.55);display:grid;place-items:center;z-index:20;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.panel.tt{background:transparent;border:0;padding:0;width:min(780px,100%);gap:0}
+.ttbus{background:#f6f4ee;color:#1d2228;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}
+.ttbar{display:flex;align-items:center;gap:14px;background:#2c689e;color:#fff;padding:12px 16px}.ttbar b{font-size:20px;display:block}.ttbar small{font-size:13px;opacity:.9}
+.ttnum{background:#fff;color:#2c689e;font:900 28px Arial,sans-serif;border-radius:6px;min-width:54px;text-align:center;padding:4px 8px}.ttlogo{margin-left:auto;display:flex;flex-direction:column;align-items:center;font-size:11px}.ttlogo svg{width:26px;height:26px}
+.ttstop{display:flex;gap:8px;align-items:baseline;padding:8px 16px;border-bottom:2px solid #2c689e;font-size:13px;color:#4a525c}.ttstop b{font-size:16px;color:#1d2228}.ttstop span{margin-left:auto;font-size:11px}
+.ttnext{padding:10px 16px;background:#fff8dc;border-bottom:1px solid #e2dccb}.ttnext b{font-size:22px;color:#1d2228;display:block}.ttnext small{font-size:13px;color:#4a525c}
+.ttcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 16px}.ttcols h4,.ttmet h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#2c689e}
+.ttcols table{border-collapse:collapse;width:100%;font-size:13px}.ttcols th{text-align:right;padding:3px 10px 3px 0;color:#2c689e;width:46px;border-right:2px solid #2c689e}.ttcols td{padding:3px 0 3px 10px;font-variant-numeric:tabular-nums;letter-spacing:.04em}.ttfine{font-size:11px;color:#6a727c;margin:8px 0 0}
+.ttline{list-style:none;margin:0;padding:0 0 0 14px;border-left:4px solid #2c689e;max-height:240px;overflow:auto}.ttline li{position:relative;display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}
+.ttline li::before{content:'';position:absolute;left:-21px;top:8px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #2c689e}.ttline li.here b{color:#b4421e}.ttline li.here::before{background:#f0c75e;width:12px;height:12px;left:-22px;top:6px}.ttline li.gone{opacity:.45}
+.ttline li span{color:#6a727c;font-variant-numeric:tabular-nums}.ttline li.go button{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:2px 6px;border-radius:5px}.ttline li.go button:hover,.ttline li.go button:focus{background:#dfe9f3}
+.ttm{display:inline-block;font:800 9px Arial;background:#c43b36;color:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;text-align:center;font-style:normal;vertical-align:1px}
+.ttbtns{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;background:rgba(0,0,0,.05)}.ttbtns button{background:#2c689e;color:#fff;border:0;border-radius:7px;padding:8px 14px;font:700 13px Arial,sans-serif;cursor:pointer}.ttbtns button small{opacity:.75;font-weight:400}.ttbtns button[data-x]{background:#5a626c}
+.ttmet{background:#14181f;color:#eef1f5;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);font-family:Arial,Helvetica,sans-serif}.ttmet .ttbtns{background:#0e1116}
+.ttmbar{display:flex;gap:14px;align-items:center;padding:14px 16px;background:#0b0e13;border-bottom:3px solid #c43b36}.ttmbar b{font-size:22px;display:block}.ttmbar small{font-size:13px;color:#b8c0ca}.ttmM{font:900 26px Arial;background:#c43b36;color:#fff;border-radius:50%;width:44px;height:44px;line-height:44px;text-align:center;font-style:normal;flex:none}
+.ttl{display:inline-block;width:18px;height:6px;border-radius:3px;margin:0 6px 1px 0;vertical-align:middle}
+.ttdep{width:calc(100% - 32px);margin:10px 16px;border-collapse:collapse;font-size:14px}.ttdep th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8b95a1;padding:4px 6px;border-bottom:1px solid #2a313b}.ttdep td{padding:6px;border-bottom:1px solid #222934}.ttw{color:#ffd166;font-weight:800;font-variant-numeric:tabular-nums}.ttw2{color:#8b95a1;font-variant-numeric:tabular-nums}
+.ttmet h4{padding:4px 16px 0;color:#ffd166}.ttmet h4 small{text-transform:none;letter-spacing:0;color:#8b95a1;font-weight:400;margin-left:6px}.ttdest{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px 16px 12px;max-height:250px;overflow:auto}
+.ttdest button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:7px 10px;border-radius:7px;background:#1c222b}.ttdest button:hover,.ttdest button:focus{background:#28303b}.ttdest b{font-size:14px}.ttdest span{font-size:12px;color:#9aa4b0;margin-left:24px}.ttclosed{padding:10px 16px;color:#ffd166}
+.ttmap{background:#14181f;border-radius:10px;overflow:hidden;color:#eef1f5;font-family:Arial,sans-serif}.ttmaph{padding:10px 16px}.ttmaph b{font-size:17px;display:block}.ttmaph small{color:#9aa4b0}.ttmap canvas{display:block;margin:0 auto}.ttmap .ttbtns{background:#0e1116}
+@media (max-width:640px){.ttcols,.ttdest{grid-template-columns:1fr}}
 .panel{background:#1a1d21;border:1px solid var(--line);border-radius:14px;padding:16px 18px;width:min(520px,100%);max-height:calc(100% - 40px);overflow:auto;display:flex;flex-direction:column;gap:10px}
 .panel h2{margin:0;font-size:17px}
 .panel .sub2{color:var(--muted);font-size:12.5px;margin:0;text-wrap:pretty}
@@ -8359,6 +8380,51 @@ window.GAME = (() => {
   function busRide(st, q, mins, bus) { if (!spend(FARE.bus, 'Bus fare')) return toast('You cannot afford the fare.'); closeMenu();
     fadeTo(`The ${st.route.num} to ${esc(q.name)}`, `${mins} min`, () => { const t0 = S.time; CR.passMinutes(S, mins); dailyThings(t0, S.time); const x = q.x + q.nx * 1.4, y = q.y + q.ny * 1.4; player.x = x; player.y = y; cx = x; cy = y; S.rides = (S.rides || 0) + 1; }, 1200).then(() => toast(`${q.name}. ${money(FARE.bus)} on your card.`, 3)); }
   let stationNow = null, stopNow = null;
+  // ---- stop and station boards: a printed bus timetable at the stop, a lit sign in the station, and a route map from either
+  function ttOpen(html, bind) { modalOpen = true; G.hold = true; const P2 = $('panel'); P2.className = 'panel tt'; P2.innerHTML = html; $('modal').hidden = false; menu.keys = null; lastMenu = null;
+    for (const b of P2.querySelectorAll('[data-x]')) b.onclick = () => closeMenu(); if (bind) bind(P2); }
+  const hm = t => CR.fmtTime ? CR.fmtTime(Math.round(t)) : String(t);
+  const SVGBUS = '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H5zM6 6h12v5H6zM7 19.5a1.5 1.5 0 1 0 0-.01M17 19.5a1.5 1.5 0 1 0 0-.01M5 16h14v2H5z" fill="currentColor"/></svg>';
+  function busBoard(st) { const R = st.route, D = R.dirs[st.dir], t = S.time, bus = TRANSIT.busAt(st), ahead = D.stops.filter(q => q.k > st.k), behind = D.stops.filter(q => q.k < st.k);
+    const deps = []; { let tt = t; for (let i = 0; i < 40 && deps.length < 30; i++) { const n = TRANSIT.nextBus(st, tt); if (!n || n.at - t > 6 * 60) break; deps.push(n.at); tt = n.at + 1; } }
+    const byHour = new Map(); for (const a of deps) { const h = Math.floor(((a % 1440) + 1440) % 1440 / 60); if (!byHour.has(h)) byHour.set(h, []); byHour.get(h).push(String(Math.round(a) % 60).padStart(2, '0')); }
+    const w = deps.length ? Math.max(0, Math.round(deps[0] - t)) : null, stName = q => { const sn = TRANSIT.stations.find(s => Math.hypot(s.x - q.x, s.y - q.y) < 160); return esc(q.name) + (sn ? ' <i class="ttm">M</i>' : ''); };
+    const stopRow = (q, cls, mins) => `<li class="${cls}"><b>${stName(q)}</b>${mins != null ? `<span>${mins} min</span>` : ''}</li>`;
+    const list = [...behind.slice(-2).map(q => stopRow(q, 'gone')), stopRow(st, 'here', null), ...ahead.map(q => bus ? `<li class="go"><button data-to="${q.id}"><b>${stName(q)}</b><span>${Math.max(2, Math.round((q.dist - st.dist) / TRANSIT.BUSV))} min</span></button></li>` : stopRow(q, '', Math.max(2, Math.round((q.dist - st.dist) / TRANSIT.BUSV))))].join('');
+    const html = `<div class="ttbus"><div class="ttbar"><div class="ttnum">${R.num}</div><div><b>${esc(R.name)}</b><small>towards ${esc(D.to)}</small></div><div class="ttlogo">${SVGBUS}<small>City Bus</small></div></div>
+      <div class="ttstop">Stop <b>${esc(st.name)}</b><span>Stop ${String(st.id).padStart(4, '0')}</span></div>
+      <div class="ttnext">${bus ? `<b>The ${R.num} is here</b><small>Pick your stop below to get on. ${money(FARE.bus)} a ride.</small>` : w == null ? '<b>No more buses tonight</b><small>Buses start again around 5:30 am. Taxis run all night.</small>' : `<b>${w ? w + ' min' : 'Due'}</b><small>Next bus at ${hm(deps[0])}${deps[1] ? `, then ${hm(deps[1])}` : ''}. ${money(FARE.bus)} a ride.</small>`}</div>
+      <div class="ttcols"><div><h4>Departures from this stop</h4><table>${[...byHour].map(([h, ms]) => `<tr><th>${h % 12 || 12}${h < 12 ? 'am' : 'pm'}</th><td>${ms.join(' ')}</td></tr>`).join('') || '<tr><td>None in the next six hours</td></tr>'}</table><p class="ttfine">Every ${TRANSIT.headway('bus', t) || '-'} min now. Every 12 min at peak, 15 in the day, 30 after 8 pm. No service midnight to 5:30 am.</p></div>
+        <div><h4>${bus ? 'Get on, ride to' : 'This route from here'}</h4><ol class="ttline">${list}</ol></div></div>
+      <div class="ttbtns">${!bus && w != null && ahead.length ? `<button id="ttWait">Wait for the bus${w > 1 ? ` <small>${w} min</small>` : ''}</button>` : ''}<button id="ttMap">Route map</button><button data-x>Close <small>Esc</small></button></div></div>`;
+    ttOpen(html, P2 => { const wb = P2.querySelector('#ttWait'); if (wb) wb.onclick = () => { closeMenu(); if (w > 1) fadeTo(`Waiting for the ${R.num}`, `${w} min`, () => { const t0 = S.time; CR.passMinutes(S, w - 1); dailyThings(t0, S.time); TRANSIT.tick(0, player.x, player.y); }, 900).then(() => toast(`The ${R.num} is coming. Press E to get on when it stops.`, 4)); else toast(`The ${R.num} is coming. Press E to get on when it stops.`, 3); };
+      P2.querySelector('#ttMap').onclick = () => routeMap({ bus: st }, () => busBoard(st));
+      for (const b of P2.querySelectorAll('[data-to]')) b.onclick = () => { const q = TRANSIT.stops[+b.dataset.to]; busRide(st, q, Math.max(2, Math.round((q.dist - st.dist) / TRANSIT.BUSV)), bus); }; }); }
+  function stationBoard(st) { const t = S.time, H = TRANSIT.headway('metro', t), cols = id => LINE(id).col;
+    const dirs = st.lines.flatMap(id => { const L = LINE(id), i = L.stations.indexOf(st); return [[L, L.stations[L.stations.length - 1], i < L.stations.length - 1], [L, L.stations[0], i > 0]].filter(x => x[2]).map(([L2, end]) => { const w = waitFor('metro', t, id.length * 3 + (end === L2.stations[0] ? 3 : 0)); return `<tr><td><i class="ttl" style="background:rgb(${L2.col})"></i>${esc(L2.name)}</td><td>to <b>${esc(end.name)}</b></td><td class="ttw">${H ? `${w} min` : 'Closed'}</td><td class="ttw2">${H ? `${w + H} min` : ''}</td></tr>`; }); });
+    const opts = H ? TRANSIT.stations.filter(o => o !== st).map(o => { const P0 = metroPlan(st, o); if (!P0) return null; const first = P0.legs[0], w = waitFor('metro', t + 2, first.line.length * 3), mins = Math.round(2 + w + P0.cost + 1); return { o, P0, mins, line: first.line }; }).filter(Boolean).sort((a, b) => a.mins - b.mins) : [];
+    const html = `<div class="ttmet"><div class="ttmbar"><i class="ttmM">M</i><div><b>${esc(st.name)}</b><small>${st.lines.map(id => `<i class="ttl" style="background:rgb(${cols(id)})"></i>${esc(LINE(id).name)}`).join(' ')}</small></div></div>
+      <table class="ttdep"><tr><th>Line</th><th>Destination</th><th>Next</th><th>Then</th></tr>${dirs.join('')}</table>
+      ${H ? `<h4>Where to <small>${money(FARE.metro)} a trip, changes included</small></h4><div class="ttdest">${opts.map((q, i) => `<button data-i="${i}"><i class="ttl" style="background:rgb(${cols(q.line)})"></i><b>${esc(q.o.name)}</b><span>${q.mins} min${q.P0.legs.length > 1 ? ` · change at ${q.P0.legs.slice(0, -1).map(l => esc(l.to.name)).join(', ')}` : ''}</span></button>`).join('')}</div>` : '<p class="ttclosed">The metro is closed. Trains run from 5 am until 1 am. Taxis run all night.</p>'}
+      <div class="ttbtns"><button id="ttMap">Line map</button><button data-x>Close <small>Esc</small></button></div></div>`;
+    ttOpen(html, P2 => { P2.querySelector('#ttMap').onclick = () => routeMap({ station: st }, () => stationBoard(st)); for (const b of P2.querySelectorAll('[data-i]')) b.onclick = () => metroRide(st, opts[+b.dataset.i]); }); }
+  // the route map: the city plan with this bus route, or the whole metro, drawn over it and the stop you are at marked
+  function routeMap(o, back) { const W0 = 760, H0 = 520; let pts = [], title = '', sub = '';
+    if (o.bus) { const st = o.bus, D = st.route.dirs[st.dir]; for (const p of D.path) { const P = p.d ? p.e.pts.slice().reverse() : p.e.pts; pts.push(...P); } title = `Route ${st.route.num} ${st.route.name}`; sub = `${D.from} to ${D.to}, ${D.stops.length} stops`; }
+    else { for (const L of TRANSIT.lines) for (const s of L.stations) pts.push([s.x, s.y]); title = 'Metro lines'; sub = 'Red, Blue and Green. Change at Central and Harborside.'; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const sc = Math.min((W0 - 240) / Math.max(1, x1 - x0), (H0 - 90) / Math.max(1, y1 - y0)), ox = (x0 + x1) / 2 + 50 / sc, oy = (y0 + y1) / 2;
+    ttOpen(`<div class="ttmap"><div class="ttmaph"><b>${esc(title)}</b><small>${esc(sub)}</small></div><canvas id="ttCv"></canvas><div class="ttbtns"><button id="ttBack">Back to the ${o.bus ? 'timetable' : 'board'}</button><button data-x>Close <small>Esc</small></button></div></div>`, P2 => {
+      P2.querySelector('#ttBack').onclick = back; const cv = P2.querySelector('#ttCv'), dpr = devicePixelRatio || 1; cv.width = W0 * dpr; cv.height = H0 * dpr; cv.style.width = '100%'; cv.style.maxWidth = W0 + 'px'; cv.style.aspectRatio = W0 + ' / ' + H0; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      drawCityMap(g, ox, oy, sc, 0, W0, H0, { big: true }); g.fillStyle = 'rgba(14,16,20,.35)'; g.fillRect(0, 0, W0, H0);
+      g.save(); g.translate(W0 / 2, H0 / 2); g.scale(sc, sc); g.translate(-ox, -oy); g.lineCap = 'round'; g.lineJoin = 'round';
+      const dot = (x, y, r, fill, stroke) => { g.beginPath(); g.arc(x, y, r / sc, 0, TAU); g.fillStyle = fill; g.fill(); if (stroke) { g.lineWidth = 2 / sc; g.strokeStyle = stroke; g.stroke(); } };
+      const label = (x, y, t2, bold) => { g.save(); g.translate(x, y); g.scale(1 / sc, 1 / sc); g.font = `${bold ? 800 : 600} ${bold ? 13 : 11}px Arial,sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,12,14,.9)'; g.strokeText(t2, 9, 0); g.fillStyle = '#fff'; g.fillText(t2, 9, 0); g.restore(); };
+      if (o.bus) { const st = o.bus, D = st.route.dirs[st.dir]; g.strokeStyle = '#2c689e'; g.lineWidth = 7 / sc; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.strokeStyle = '#7fb6e6'; g.lineWidth = 2.5 / sc; g.stroke();
+        for (const q of D.stops) { dot(q.x, q.y, q === st ? 7 : 4.5, q === st ? '#f0c75e' : '#fff', '#2c689e'); if (q === st || q.k % 2 === 0 || q.k === D.stops.length - 1) label(q.x, q.y, q === st ? 'You are here, ' + q.name : q.name, q === st); } }
+      else { for (const L of TRANSIT.lines) { g.strokeStyle = `rgb(${L.col})`; g.lineWidth = 7 / sc; g.beginPath(); L.stations.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.stroke(); }
+        for (const s of TRANSIT.stations) { const here = s === o.station; dot(s.x, s.y, here ? 8 : s.lines.length > 1 ? 6.5 : 5, here ? '#f0c75e' : '#fff', '#222'); label(s.x, s.y, here ? 'You are here, ' + s.name : s.name, here); } }
+      g.restore(); }); }
   // street carts: cheap food, mostly hot dogs, found as you walk around
   const CARTMENU = { 'HOT DOGS': [['Hot dog', 400, 25, 'A hot dog with mustard and onions.'], ['Two hot dogs and a soda', 950, 45, 'Two dogs and a cold soda.'], ['Soda', 200, 0, 'An ice cold soda.']],
     'PRETZELS': [['Soft pretzel', 350, 18, 'Warm, salty, perfect.'], ['Pretzel and a hot dog', 700, 38, 'The classic street lunch.']],
@@ -8371,7 +8437,7 @@ window.GAME = (() => {
 
   // ---------------- menus ----------------
   let modalOpen = false, lastMenu = null;
-  function menu(title, sub, opts) { lastMenu = [title, sub, opts]; modalOpen = true; G.hold = true; const P2 = $('panel'); P2.innerHTML = `<h2></h2><p class="sub2"></p><div class="opts"></div>`; P2.querySelector('h2').textContent = title; P2.querySelector('.sub2').textContent = sub || '';
+  function menu(title, sub, opts) { lastMenu = [title, sub, opts]; modalOpen = true; G.hold = true; const P2 = $('panel'); P2.className = 'panel'; P2.innerHTML = `<h2></h2><p class="sub2"></p><div class="opts"></div>`; P2.querySelector('h2').textContent = title; P2.querySelector('.sub2').textContent = sub || '';
     const box = P2.querySelector('.opts'); opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<span>${i + 1}. ${o.t}</span><small>${o.s || ''}</small>`; b.disabled = !!o.off || !o.fn; b.onclick = () => o.fn(); box.appendChild(b); });
     const lv = document.createElement('button'); lv.innerHTML = '<span>Leave</span><small>Esc</small>'; lv.onclick = closeMenu; box.appendChild(lv); $('modal').hidden = false; menu.keys = opts.map(o => o.off || !o.fn ? null : o.fn); }
   const drawMenuAgain = () => { if (lastMenu && modalOpen) menu(...lastMenu); };
@@ -10323,8 +10389,8 @@ window.GAME = (() => {
     if (INSIDE) { if (near) useRoom(near); return; }
     if (player.driving) { if (Math.abs(PCAR.speed) > 1.5) return toast('Slow down to get out.', 1.5); toggleCar(); music.drive(false); parkCheck(); return; }
     if (LOOKOUT.near(player.x, player.y)) { LOOKOUT.show({ L: player.L, sync: lookoutSync, onClose: () => { G.hold = !!(modalOpen || dlgOpen || fading); } }); G.hold = true; return; }
-    if (stationNow) return metroMenu(stationNow);
-    if (stopNow) return busMenu(stopNow);
+    if (stationNow) return stationBoard(stationNow);
+    if (stopNow) return busBoard(stopNow);
     if (taxiNear()) return rideTaxi();
     if (!S.taxi && freeCab()) return hailCab(freeCab());
     if (doorNow) { const d = doorNow;
