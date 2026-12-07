@@ -8621,8 +8621,10 @@ window.GAME = (() => {
   const specOf = p => ({ type: p.type, tier: p.tier, plan: p.plan, seed: p.seed % 100000, name: p.addr });
   const IPC = new Map(); function interiorOf(p) { if (IPC.has(p.id)) return IPC.get(p.id); const I = p.share ? buildShareHouse(60000, 60000) : buildHome(specOf(p), 60000, 60000); if (IPC.size > 30) IPC.delete(IPC.keys().next().value); IPC.set(p.id, I); return I; }
   function snap(p, kind) { const key = p.id + '|' + kind; if (PHC.has(key)) return PHC.get(key); const w = 480, h = 320;
-    if (W < w + 4 || H < h + 4) return null; if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind);
+    if (kind === 'aerial' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind); if (kind === 'front' && p.bld && p.bld.units[0] !== p) return snap(p.bld.units[0], kind);
     const sv = { cx, cy, zoom, ROT, INSIDE, LEAN, hour, weather, ENVa: ENV.amb };
+    // photos are taken on a canvas of a fixed size, so they come out the same on a phone, a laptop or a small window
+    W = 520; H = 780; W2 = W / 2; H2 = H / 2; DPR = 1; cv.width = W; cv.height = H; shCv.width = W; shCv.height = H;
     let url = null, up = h / 2;
     try {
       hour = 10.5; weather = 'clear';
@@ -8639,7 +8641,7 @@ window.GAME = (() => {
       g.drawImage(cv, (W2 - w / 2) * DPR, (H2 - up) * DPR, w * DPR, h * DPR, 0, 0, w, h);
       url = c.toDataURL('image/jpeg', .8);
     } catch (e) { console.error(e); }
-    cx = sv.cx; cy = sv.cy; zoom = sv.zoom; ROT = sv.ROT; INSIDE = sv.INSIDE; LEAN = sv.LEAN; hour = sv.hour; weather = sv.weather; k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT);
+    cx = sv.cx; cy = sv.cy; zoom = sv.zoom; ROT = sv.ROT; INSIDE = sv.INSIDE; LEAN = sv.LEAN; hour = sv.hour; weather = sv.weather; k = PXM * zoom; CT = Math.cos(ROT); ST = Math.sin(ROT); resize();
     if (url) { PHC.set(key, url); if (PHC.size > 220) PHC.delete(PHC.keys().next().value); } return url; }
   // fill in the pictures a view asked for, one at a time so the app stays responsive
   let phQ = null; function fillPhotos(root) { if (!root) return; const imgs = [...root.querySelectorAll('img[data-ph]')].filter(im => !im.src || im.dataset.done !== '1'); if (!imgs.length) return;
@@ -8869,6 +8871,8 @@ window.GAME = (() => {
   const inq12 = () => FINS().inq.filter(q => dayNow() - q[0] < 365).length;
   // what lenders count as your monthly debts: loan payments, 3% of any card balance
   const debtsMo = (skip) => { const F = FINS(); return F.loans.filter(l => l !== skip).reduce((s, l) => s + l.pay, 0) + (F.card ? Math.max(F.card.bal > 0 ? 2500 : 0, Math.round(F.card.bal * .03)) : 0); };
+  // housing lenders count: rent on a lease, plus tax, insurance and HOA on every home you own
+  const housingMo = () => { const R = S.re; if (!R) return 0; return (R.lease && !R.lease.own ? R.lease.rent : 0) + (R.own || []).reduce((s, o) => s + carryOf(propById(o.pid)).all, 0); };
   const carryOf = p => { const v = valueOf(p), tax = Math.round(v * .011 / 12), ins = Math.round(v * ({ house: .0045, terrace: .0035, mansion: .005 }[p.type] || .0012) / 12), hoa = p.bld ? Math.round(sqft(p.area) * ({ budget: .3, mid: .45, upscale: .6, lux: .9 }[p.tier]) * 100) : 0; return { tax, ins, hoa, all: tax + ins + hoa }; };
   // ---------- the credit card: a statement on the first, due on the 25th, interest only if you carry a balance ----------
   function cardOffer() { const sc = scoreNow(), inc = incomeYr(); if (sc < 600) return null; const base = S.mode === 'college' ? 50000 : Math.max(100000, Math.min(2500000, Math.round(inc * .12 / 5) * 500)), mult = sc >= 740 ? 1.3 : sc >= 680 ? 1 : .6;
@@ -8895,7 +8899,7 @@ window.GAME = (() => {
   const persRate = sc => sc >= 760 ? 9.49 : sc >= 700 ? 12.49 : sc >= 660 ? 16.99 : sc >= 620 ? 22.99 : null;
   function personalLoan(amt, term) { const sc = scoreNow(), r = persRate(sc); hardPull('Personal loan application'); const pay = Math.round(amort(amt, r || 30, term)), inc = incomeMo();
     if (!r) return [false, `A score of 620 or better is needed. Yours is ${sc}.`]; if (!inc) return [false, 'We need to see a regular income.'];
-    if ((debtsMo() + pay + (S.re.lease ? S.re.lease.rent : 0)) / inc > .43) return [false, `Your debts and rent would be more than 43% of your income.`];
+    if ((debtsMo() + pay + housingMo()) / inc > .43) return [false, `Your debts and housing costs would be more than 43% of your income.`];
     addLoan({ kind: 'personal', name: 'Personal loan', bal: amt, rate: r, term }); S.player.bank += amt; txn('Personal loan funds', amt); return [true, `Approved at ${r}% for ${term / 12} years, ${money(pay)} a month.`]; }
   // ---------- home loans: what you can borrow, and what it costs each month ----------
   function homeCost(p, price, down, term, sc = scoreNow()) { const loan = Math.round(price * (1 - down)), rate = mortRate(term, sc), pi = down >= 1 ? 0 : Math.round(amort(loan, rate, term * 12)), pmi = down < .2 && down < 1 ? Math.round(loan * .006 / 12) : 0, cy = carryOf(p);
@@ -8905,7 +8909,7 @@ window.GAME = (() => {
     if (down >= 1) return [true, 'Cash purchase. No loan needed.', C];
     if (sc < 620) return [false, `Lenders want a credit score of 620 or better. Yours is ${sc}.`, C];
     if (!inc) return [false, 'Lenders need to see a regular income.', C];
-    const front = C.month / inc, back = (C.month + debtsMo()) / inc;
+    const keep = (S.re.own || []).reduce((s, o) => s + carryOf(propById(o.pid)).all, 0), front = C.month / inc, back = (C.month + debtsMo() + keep) / inc;
     if (front > .31) return [false, `The home would cost ${Math.round(front * 100)}% of your income each month. Lenders stop at 31%.`, C];
     if (back > .43) return [false, `With your other debts, payments would be ${Math.round(back * 100)}% of your income. Lenders stop at 43%.`, C];
     return [true, `Pre-qualified at ${pctR(C.rate)} for ${term} years.`, C]; }
@@ -8990,7 +8994,7 @@ window.GAME = (() => {
       for (const b of P2.querySelectorAll('[data-fin]')) b.onclick = () => { CF.fin = b.dataset.fin === 'fin'; showroom(sp); }; for (const b of P2.querySelectorAll('[data-down]')) b.onclick = () => { CF.down = +b.dataset.down; showroom(sp); }; for (const b of P2.querySelectorAll('[data-term]')) b.onclick = () => { CF.term = +b.dataset.term; showroom(sp); };
       P2.querySelector('#srBuy').onclick = () => buyCar(sp, c, { due, cashNeed, loan: CF.fin && rate ? loan : 0, rate, oldLoan, trade }); }); }
   function buyCar(sp, c, o) { const P = S.player;
-    if (o.loan > 0) { const inc = incomeMo(), pay = Math.round(amort(o.loan, o.rate, CF.term)); hardPull('Car loan application'); if (!inc || (debtsMo(o.oldLoan) + pay + (S.re.lease ? S.re.lease.rent : 0)) / inc > .45) return toast('The lender declined the loan. Your debts and rent would be too much of your income.', 5); }
+    if (o.loan > 0) { const inc = incomeMo(), pay = Math.round(amort(o.loan, o.rate, CF.term)); hardPull('Car loan application'); const tot = debtsMo(o.oldLoan) + pay + housingMo(); if (!inc) return toast('The lender declined the loan. They need to see a regular income. Pay cash, or come back with a job.', 6); if (tot / inc > .45) return toast(`The lender declined the loan. With it, your debts and housing would take ${inc ? Math.round(tot / inc * 100) : 100}% of your income before tax. The limit is 45%.`, 6); }
     if (o.cashNeed > 0 && !spend(o.cashNeed, `${c.name}${o.loan ? ', deposit' : ''}`, true)) return toast(`You need ${kmoney(o.cashNeed)} today.`, 3);
     if (o.due < 0) { P.bank += -o.due; txn('Trade-in difference', -o.due); }
     if (o.oldLoan) FINS().loans.splice(FINS().loans.indexOf(o.oldLoan), 1);
